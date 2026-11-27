@@ -176,6 +176,23 @@ public final class SelfNews {
         return alerts;
     }
 
+    /**
+     * Warnings for the Stream Deck: only title and how serious - MRadmin's warnings and Kuma's "danger" are critical,
+     * Kuma's "warning" a warning; Kuma's notes (info) are no warning there.
+     */
+    List<Map<String, Object>> deckAlerts(String lang) {
+        List<Map<String, Object>> alerts = new ArrayList<>();
+        for (News.Post p : server.news().activeAlerts()) {
+            alerts.add(Map.of("title", p.heading(lang), "critical", true));
+        }
+        for (KumaIncidents.Incident i : plugin.newsDelivery().incidents().current()) {
+            if (!"info".equals(i.level())) {
+                alerts.add(Map.of("title", i.title(), "critical", i.critical()));
+            }
+        }
+        return alerts;
+    }
+
     /** A post in the viewer's language; a changelog with its entries. */
     private static Map<String, Object> post(News.Post p, String lang) {
         Map<String, Object> m = new LinkedHashMap<>();

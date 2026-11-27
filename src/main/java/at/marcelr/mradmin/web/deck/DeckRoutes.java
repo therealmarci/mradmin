@@ -315,6 +315,10 @@ public final class DeckRoutes {
             Map<String, Object> srv = new LinkedHashMap<>();
             srv.put("online", s.get("online"));
             srv.put("max", s.get("max"));
+            // TPS of the last minute for everyone (server key of the players).
+            if (s.get("tps") instanceof List<?> tps && !tps.isEmpty()) {
+                srv.put("tps", tps.getFirst());
+            }
             result.put("server", srv);
             // Who is online (like the online widget of the start page); the team also sees ping and world.
             List<Map<String, Object>> players = new ArrayList<>();
@@ -341,6 +345,7 @@ public final class DeckRoutes {
         if (snapshot.get("maintenance") instanceof Map<?, ?> m) {
             result.put("maintenance", m);
         }
+        result.put("alerts", self.deckAlerts(lang));
 
         // The own things of the player area.
         if (playerPage) {

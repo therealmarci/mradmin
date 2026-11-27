@@ -80,6 +80,11 @@ public final class SelfRoutes {
         return inbox.summary(player, lang);
     }
 
+    /** Active warnings for everyone (MRadmin and Uptime Kuma): [{title, critical}] (Stream Deck). */
+    public List<Map<String, Object>> deckAlerts(String lang) {
+        return news.deckAlerts(lang);
+    }
+
     /** All game statistics of the player, formatted for the language: [{key, value}] (Stream Deck). */
     public List<Map<String, Object>> allStats(UUID player, String lang) throws Exception {
         return stats.all(player, lang);
