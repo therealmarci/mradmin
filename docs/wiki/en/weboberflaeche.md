@@ -81,7 +81,7 @@ On phones and tablets held upright the web interface looks like an app (tablets 
 
 ## Appearance (Server, `mradmin.appearance`)
 The web interface carries the name and colours of your server - players never see "MRadmin".
-- **Name** and **tagline** (sign-in page), **accent colour** (buttons, highlights; the text colour on it is chosen by the page), **text and up to 4 links** in the footer (e.g. Discord, website, rules), **festive look** (see [Winter look](#winter-look)).
+- **Name** and **tagline** (sign-in page), **accent colour** (buttons, highlights; the text colour on it is chosen by the page), **text and up to 4 links** in the footer (e.g. Discord, website, rules).
 - **Logo** (sign-in page, mails) and **browser icon** (tab, bar, "add to home screen"): PNG, WebP or SVG, at most 512 KB. Without an own icon the logo is used. SVGs with scripts or embedded content are refused.
 - One tile each for brand, logo and icon, accent colour (with suggested colours), footer and links, and the start page; on the right a **preview** of the sign-in and start page, light and dark, that stays in view while scrolling. Unsaved changes show a bar at the bottom with **Save** and **Discard**; after saving everything applies to everyone right away.
 - The name shows in the browser tab, on the sign-in page, in the bar, in mails, in the 2FA app and for passkeys.
@@ -89,7 +89,7 @@ The web interface carries the name and colours of your server - players never se
 - **Mails** (confirmation, forgot password, unban, contact, test mail) come in the same look: header with logo and name in the accent colour, links as a button, footer with text, links, imprint and privacy - plus always a plain text version. For the logo in mails `web.public-url` is needed.
 
 ### Winter look
-Under **Settings → Appearance → Festive look** (`branding.season`) there are three levels:
+Under **Content → Festive events** (`events.winter.mode`, permission `mradmin.events`) there are three levels - what happens in game (Advent calendar, greeting, snow, fireworks) is on the page [Festive events](https://mrtechnology.marcelr.at/wiki/mradmin/events/):
 - **Off** (`none`) - the normal look.
 - **Automatic** (`auto`) - only from the 1st Sunday of Advent to the 6th of January.
 - **Always** (`winter`) - all year.
@@ -103,7 +103,7 @@ The winter look only applies to the player area (not the administration, not the
 
 On the **map** there is a light version: less snow, the lights close to the bar, the hat and now and then Santa over the map. On **phones** there is only the snow. **Trying it out:** `?season-date=2026-12-24` in the address sets the date of the winter look for this tab (e.g. `2026-12-13` Advent, `2026-12-24` Christmas, `2026-12-31` New Year's Eve, `2027-01-02` New Year, `2027-01-07` over), `?season-date=off` ends it; the doors of the Advent calendar keep following the server's real date. The days are counted by the player's browser in their local time. With "reduce motion" in the operating system snow and firework stay away, lights and candles stand still.
 
-**Advent calendar:** a widget with 24 doors in mixed order. Enter the texts (Markdown, up to 600 characters each) in the widget's settings ⚙ while editing the start page. A door can only be opened on its day (in January all of them); the server does not even send the text of a door that is still closed (counted in `general.timezone`). The browser remembers opened doors. Outside of Advent and without the winter look the widget is invisible.
+**Advent calendar:** a widget with 24 doors in mixed order. Set the texts and items of the doors under **Content → Festive events → Advent calendar**; open doors show their text and items, collecting only works in game with `/adventkalender` (see [Festive events](https://mrtechnology.marcelr.at/wiki/mradmin/events/)). The content of doors that are still closed is not even sent. The browser remembers opened doors. Outside of Advent and without the winter look the widget is invisible.
 
 ### Start page (widgets)
 There are **two start pages** (`/`): one for **visitors** (not signed in) and one for **signed-in players**. Both are made of **widgets** in a grid with 12 columns; each widget has a width (1-12 columns) and a height (1-8 rows). Personal widgets exist only on the signed-in page, the log-in call only on the visitors' page. On tablets small widgets get half the width and bigger ones the full width, on phones all are one below the other.

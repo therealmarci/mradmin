@@ -142,6 +142,8 @@ public final class MRAdmin extends JavaPlugin implements Listener {
     private final at.marcelr.mradmin.branding.Landing landing = new at.marcelr.mradmin.branding.Landing(this);
     private final at.marcelr.mradmin.events.AdventCalendar advent = new at.marcelr.mradmin.events.AdventCalendar(this);
     private final at.marcelr.mradmin.events.GameFireworks gameFireworks = new at.marcelr.mradmin.events.GameFireworks(this);
+    private final at.marcelr.mradmin.events.FestiveSnow festiveSnow = new at.marcelr.mradmin.events.FestiveSnow(this);
+    private final at.marcelr.mradmin.events.FestiveDate festiveDate = new at.marcelr.mradmin.events.FestiveDate(this);
     private HealthMonitor health;
     /** The waiting room server read through its agent (performance, since 1.6). */
     private at.marcelr.mradmin.network.RoomAgent roomAgent;
@@ -250,6 +252,9 @@ public final class MRAdmin extends JavaPlugin implements Listener {
         pm.registerEvents(new at.marcelr.mradmin.events.FestiveGreeting(this), this);
         pm.registerEvents(gameFireworks, this);
         gameFireworks.start();
+        pm.registerEvents(festiveSnow, this);
+        // after the worlds are loaded
+        getServer().getScheduler().runTask(this, festiveSnow::start);
         pm.registerEvents(waitingRoom, this);
         // despawns and deaths for the area part of ticket logs, and the logging service (last 30 minutes of play)
         pm.registerEvents(tickets.logs().area(), this);
@@ -279,6 +284,7 @@ public final class MRAdmin extends JavaPlugin implements Listener {
         if (starter != null) {
             starter.stop();
         }
+        festiveSnow.stop();
         eventLog.shutdown();
         waitingRoom.stop();
         if (backups != null) {
@@ -577,6 +583,16 @@ public final class MRAdmin extends JavaPlugin implements Listener {
     /** The public start page in front of the sign-in. */
     public at.marcelr.mradmin.branding.Landing landing() {
         return landing;
+    }
+
+    /** "Today" for the festive events (real date or the test date of /mradmin events testdate). */
+    public at.marcelr.mradmin.events.FestiveDate festiveDate() {
+        return festiveDate;
+    }
+
+    /** The snow of the festive events in game. */
+    public at.marcelr.mradmin.events.FestiveSnow festiveSnow() {
+        return festiveSnow;
     }
 
     /** The Advent calendar (festive events). */

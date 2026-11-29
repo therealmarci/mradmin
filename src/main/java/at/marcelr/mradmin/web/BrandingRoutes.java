@@ -168,7 +168,7 @@ public final class BrandingRoutes {
         String lang = "en".equals(http.query().get("lang")) ? "en" : "de";
         com.google.gson.JsonArray guests = plugin.landing().widgets("guests");
         com.google.gson.JsonArray members = plugin.landing().widgets("members");
-        java.time.LocalDate today = java.time.LocalDate.now(plugin.settings().zone());
+        java.time.LocalDate today = plugin.festiveDate().today();
         com.google.gson.JsonArray widgets = new com.google.gson.JsonArray();
         widgets.addAll(guests);
         widgets.addAll(members);

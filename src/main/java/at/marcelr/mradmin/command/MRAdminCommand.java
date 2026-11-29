@@ -145,6 +145,11 @@ public final class MRAdminCommand implements TabExecutor {
             }
             case "restart", "neustart", "stop", "shutdown", "starter" -> serverCommand.handle(sender, args);
             case "backup", "backups", "sicherung" -> backupCommand.handle(sender, args);
+            case "events", "event" -> {
+                if (check(sender, at.marcelr.mradmin.Perms.EVENTS)) {
+                    events(sender, args);
+                }
+            }
             case "version", "ver" -> {
                 // For players too (in mradmin.player).
                 if (sender.hasPermission("mradmin.version")) {
@@ -215,6 +220,36 @@ public final class MRAdminCommand implements TabExecutor {
      * /mradmin map - link to the map of the player page (players); with mradmin.map.admin also the state of squaremap
      * (version, waiting update, installation problem). /mradmin map setup - apply the recommended squaremap settings again.
      */
+    /** /mradmin events [testdate <yyyy-mm-dd|off>]: state of the festive events in game, test date for trying them out. */
+    private void events(CommandSender sender, String[] args) {
+        var date = plugin.festiveDate();
+        if (args.length >= 3 && args[1].equalsIgnoreCase("testdate")) {
+            if (args[2].equalsIgnoreCase("off")) {
+                date.set(null);
+                messages().send(sender, "events-testdate-off");
+            } else {
+                try {
+                    date.set(java.time.LocalDate.parse(args[2]));
+                    messages().send(sender, "events-testdate-set", tag("date", args[2]));
+                } catch (java.time.format.DateTimeParseException e) {
+                    messages().send(sender, "events-usage");
+                    return;
+                }
+            }
+        } else if (args.length >= 2) {
+            messages().send(sender, "events-usage");
+            return;
+        }
+        var e = plugin.settings().events();
+        java.time.LocalDate today = date.today();
+        String pack = plugin.festiveSnow().active() ? "on" : "off";
+        messages().send(sender, "events-status", tag("mode", e.winterMode()), tag("date", today.toString()),
+                tag("test", date.test() != null ? "(test)" : ""), tag("snow", pack),
+                tag("advent", at.marcelr.mradmin.events.WinterCalendar.openDoors(today)),
+                tag("greeting", String.valueOf(at.marcelr.mradmin.events.WinterCalendar.greeting(today))),
+                tag("fireworks", String.valueOf(at.marcelr.mradmin.events.WinterCalendar.fireworkTime(today))));
+    }
+
     private void map(CommandSender sender, String[] args) {
         var map = plugin.map();
         boolean admin = sender.hasPermission(at.marcelr.mradmin.Perms.MAP_ADMIN);
@@ -711,6 +746,7 @@ public final class MRAdminCommand implements TabExecutor {
             addIf(sender, at.marcelr.mradmin.Perms.NOTIFY_MUTE, options, "mute");
             addIf(sender, at.marcelr.mradmin.Perms.SERVER_RESTART, options, "restart", "stop", "starter");
             addIf(sender, at.marcelr.mradmin.Perms.BACKUP_VIEW, options, "backup");
+            addIf(sender, at.marcelr.mradmin.Perms.EVENTS, options, "events");
             addIf(sender, at.marcelr.mradmin.Perms.ADMIN_STORAGE, options, "storage");
             addIf(sender, at.marcelr.mradmin.Perms.WEB_MANAGE, options, "mail");
             options.add("help");
@@ -766,6 +802,13 @@ public final class MRAdminCommand implements TabExecutor {
                 }
                 case "restart", "neustart", "stop", "shutdown", "starter" -> options.addAll(ServerCommand.complete(sender, args));
                 case "backup", "backups", "sicherung" -> options.addAll(BackupCommand.complete(plugin, sender, args));
+                case "events", "event" -> {
+                    if (args.length == 2) {
+                        options.add("testdate");
+                    } else if (args.length == 3 && args[1].equalsIgnoreCase("testdate")) {
+                        options.addAll(List.of("2026-12-13", "2026-12-23", "2026-12-24", "2026-12-31", "2027-01-01", "2027-01-03", "off"));
+                    }
+                }
                 case "mail" -> {
                     if (args.length == 2) {
                         options.add("test");

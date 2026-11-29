@@ -4,6 +4,7 @@
 |---|---|---|
 | `/mradmin` (`/mra`) | Admin-Dashboard · `/mradmin help` zeigt alle Befehle | `mradmin.dashboard` |
 | `/report [spieler]` (`/melden`, `/ticket`, `/support`) | Ticket-Menü: Spieler melden, Fehler melden, sonstige Anliegen, eigene Tickets | `mradmin.tickets.create` |
+| `/adventkalender` (`/advent`) | Adventskalender: Items der Türchen abholen (ab dem Tag des Türchens, nachholen bis 6. Januar) | `mradmin.advent` |
 | `/web [status\|devices\|logout\|reset]` (`/me`) | Link und 6-stelliger Code für die eigene Seite · eigenes Konto (Anmeldungen, Geräte) · alle Geräte abmelden · eigene Anmeldungen entfernen (mit Bestätigung) | `mradmin.web.self` oder `mradmin.web` |
 | `/web link <Code>` | Stream Deck mit dem eigenen Konto verbinden - zeigt Name und Adresse des Stream Decks; Klick auf **[Nur anzeigen]** oder **[Anzeigen und schalten]** bestätigt | `mradmin.deck` |
 | `/sc [nachricht]` | Staff-Chat (ohne Nachricht: an/aus) | `mradmin.staffchat` |
@@ -21,6 +22,7 @@
 | `/mradmin restart [zeit\|now\|cancel] [grund]` · `stop [zeit\|now\|cancel] [grund]` | Server mit Countdown neu starten bzw. stoppen (optional mit Grund), Countdown abbrechen | `mradmin.server.restart` |
 | `/mradmin starter [setup [modus]]` | Zustand des [Starters](starter.md), nächster geplanter Neustart, Paper-Update · Starter im Serverordner einrichten | `mradmin.server.restart` · `mradmin.server.setup` |
 | `/mradmin backup [list\|run <auftrag>\|cancel]` | [Backups](backups.md): Zustand, die neuesten Backups, Auftrag jetzt starten, laufendes Backup abbrechen | `mradmin.backup.view` · `mradmin.backup.run` |
+| `/mradmin events [testdate <JJJJ-MM-TT\|off>]` | [Festliche Events](events.md): Stand anzeigen, Testdatum für die Events im Spiel setzen bzw. entfernen | `mradmin.events` |
 | `/mradmin reload` · `version` | Config und Sprachdateien neu laden · Version | `mradmin.admin.reload` · `mradmin.version` |
 
 Einzelheiten: [Wartungsarbeiten](wartung.md), [Ankündigungen](ankuendigungen.md), [Dashboard & Admin-Modus](dashboard.md), Web-Befehle unter [Weboberfläche](/docs/WEBOBERFLAECHE.md#einrichten).

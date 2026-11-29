@@ -81,7 +81,7 @@ Auf Handys und hochkant gehaltenen Tablets sieht die Weboberfläche aus wie eine
 
 ## Aussehen (Einstellungen, `mradmin.appearance`)
 Die Weboberfläche trägt den Namen und die Farben deines Servers - für Spieler taucht „MRadmin“ nirgends auf.
-- **Name** und **Spruch** (Anmeldeseite), **Akzentfarbe** (Knöpfe, Hervorhebungen; die Schriftfarbe darauf wählt die Seite selbst), **Text und bis zu 4 Links** in der Fußzeile (z.B. Discord, Website, Regeln), **Festliches Design** (siehe [Winterlook](#winterlook)).
+- **Name** und **Spruch** (Anmeldeseite), **Akzentfarbe** (Knöpfe, Hervorhebungen; die Schriftfarbe darauf wählt die Seite selbst), **Text und bis zu 4 Links** in der Fußzeile (z.B. Discord, Website, Regeln).
 - **Logo** (Anmeldeseite, Mails) und **Browser-Symbol** (Tab, Leiste, „Zum Startbildschirm hinzufügen“): PNG, WebP oder SVG, höchstens 512 KB. Ohne eigenes Symbol gilt das Logo. SVGs mit Skripten oder eingebetteten Inhalten werden abgelehnt.
 - Je eine Kachel für Marke, Logo und Symbol, Akzentfarbe (mit Farbvorschlägen), Fußzeile und Links sowie die Startseite; rechts eine **Vorschau** der Anmelde- und Startseite, hell und dunkel, die beim Scrollen stehen bleibt. Ungespeicherte Änderungen zeigen unten eine Leiste mit **Speichern** und **Verwerfen**; nach dem Speichern gilt alles sofort für alle.
 - Der Name erscheint im Browser-Tab, auf der Anmeldeseite, in der Leiste, in den Mails, in der 2FA-App und bei Passkeys.
@@ -89,7 +89,7 @@ Die Weboberfläche trägt den Namen und die Farben deines Servers - für Spieler
 - **Mails** (Bestätigung, Passwort vergessen, Entbannung, Kontakt, Testmail) kommen im selben Aussehen: Kopf mit Logo und Name in der Akzentfarbe, Links als Knopf, Fußzeile mit Text, Links, Impressum und Datenschutz - dazu immer eine reine Textfassung. Damit das Logo in Mails erscheint, braucht es `web.public-url`.
 
 ### Winterlook
-Unter **Einstellungen → Aussehen → Festliches Design** (`branding.season`) gibt es drei Stufen:
+Unter **Inhalte → Festliche Events** (`events.winter.mode`, Permission `mradmin.events`) gibt es drei Stufen - was dabei im Spiel passiert (Adventskalender, Gruß, Schnee, Feuerwerk), steht auf der Seite [Festliche Events](https://mrtechnology.marcelr.at/wiki/mradmin/events/):
 - **Aus** (`none`) - das normale Aussehen.
 - **Automatisch** (`auto`) - nur vom 1. Advent bis zum 6. Januar.
 - **Immer** (`winter`) - das ganze Jahr.
@@ -103,7 +103,7 @@ Der Winterlook gilt nur im Spielerbereich (nicht in der Verwaltung, nicht auf de
 
 Auf der **Karte** gibt es eine leichte Fassung: weniger Schnee, die Lichterkette eng an der Leiste, die Mütze und ab und zu der Weihnachtsmann über der Karte. Am **Handy** gibt es nur den Schnee. **Ausprobieren:** `?season-date=2026-12-24` in der Adresse stellt das Datum für den Winterlook in diesem Tab um (z.B. `2026-12-13` Advent, `2026-12-24` Weihnachten, `2026-12-31` Silvester, `2027-01-02` Neujahr, `2027-01-07` vorbei), `?season-date=off` beendet es; die Türchen des Adventskalenders richten sich weiter nach dem echten Datum des Servers. Die Tage rechnet der Browser des Spielers nach seiner Uhrzeit. Bei „Bewegung reduzieren“ im Betriebssystem fallen Schnee und Feuerwerk weg, Lichter und Kerzen stehen still.
 
-**Adventskalender:** ein Widget mit 24 Türchen in gemischter Reihenfolge. Die Texte (Markdown, je bis 600 Zeichen) trägst du beim Bearbeiten der Startseite in den Einstellungen ⚙ des Widgets ein. Ein Türchen lässt sich erst an seinem Tag öffnen (im Januar alle); den Text eines noch geschlossenen Türchens schickt der Server gar nicht erst mit (gerechnet nach `general.timezone`). Geöffnete Türchen merkt sich der Browser. Außerhalb der Adventszeit und ohne Winterlook ist das Widget unsichtbar.
+**Adventskalender:** ein Widget mit 24 Türchen in gemischter Reihenfolge. Texte und Items der Türchen stellst du unter **Inhalte → Festliche Events → Adventskalender** ein; geöffnete Türchen zeigen ihren Text und ihre Items, abholen geht nur im Spiel mit `/adventkalender` (siehe [Festliche Events](https://mrtechnology.marcelr.at/wiki/mradmin/events/)). Den Inhalt noch geschlossener Türchen schickt der Server gar nicht erst mit. Geöffnete Türchen merkt sich der Browser. Außerhalb der Adventszeit und ohne Winterlook ist das Widget unsichtbar.
 
 ### Startseite (Widgets)
 Es gibt **zwei Startseiten** (`/`): eine für **Gäste** (nicht angemeldet) und eine für **angemeldete Spieler**. Beide bestehen aus **Widgets** in einem Raster mit 12 Spalten; jedes Widget hat eine Breite (1-12 Spalten) und eine Höhe (1-8 Reihen). Persönliche Widgets gibt es nur auf der Seite der Angemeldeten, die Log-In-Aufforderung nur auf der Seite der Gäste. Auf dem Tablet werden kleine Widgets halb breit und größere voll breit, auf dem Handy liegen alle untereinander.

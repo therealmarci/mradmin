@@ -38,9 +38,10 @@ public interface MRadminService {
      * {@link WebModule#webConfig}, {@link WebConfig}; 13: the log - {@link #log}; 14: restarts - {@link #nextRestart()},
      * {@link RestartInfo}; 15: team notices - {@link #teamNotice}, {@link #teamNoticeDone}, {@link #teamNoticeInGame}; 16: an own part in
      * the ticket log of a report - {@link AdminModule#reportLog}; 17: Stream Deck keys - {@link WebModule#deckTiles},
-     * {@link WebModule#deckPress}, {@link DeckTile}).
+     * {@link WebModule#deckPress}, {@link DeckTile}; 18: festive snow - {@link #festiveSnow()},
+     * {@link #festiveSnowFree}).
      */
-    int API_VERSION = 17;
+    int API_VERSION = 18;
 
     /** The running MRadmin, or null if it is not enabled. Only call while the MRadmin plugin is installed. */
     static @Nullable MRadminService get() {
@@ -194,5 +195,40 @@ public interface MRadminService {
      */
     default boolean teamNoticeInGame(java.util.UUID player, String kind) {
         return true;
+    }
+
+    // ------------------------------------------------------------------ festive snow (since API 18)
+
+    /**
+     * Whether the snow of the festive events falls right now (23rd December - 2nd January, after the restart that
+     * switched it on). Only then {@link #festiveSnowFree} has an effect; false with an older MRadmin.
+     */
+    default boolean festiveSnow() {
+        return false;
+    }
+
+    /**
+     * Keeps an area free of the event snow (e.g. a chunk loader): with {@code free} the snow that fell through the
+     * event is removed there right away and no new snow stays there; without it snow falls again. Snow that was
+     * there before the event (snowy biomes, placed by players) is never touched. The setting stays until it is
+     * switched again or the event ends.
+     *
+     * @param moduleId the module, e.g. mrchunks
+     * @param areaId   its id of the area, e.g. loader:12
+     * @param world    the world
+     * @param minChunkX first chunk (x) of the area
+     * @param minChunkZ first chunk (z) of the area
+     * @param maxChunkX last chunk (x) of the area
+     * @param maxChunkZ last chunk (z) of the area
+     * @return number of snow layers removed
+     */
+    default int festiveSnowFree(String moduleId, String areaId, org.bukkit.World world, int minChunkX, int minChunkZ,
+                                int maxChunkX, int maxChunkZ, boolean free) {
+        return 0;
+    }
+
+    /** Whether an area of a module is kept free of the event snow ({@link #festiveSnowFree}). */
+    default boolean festiveSnowFree(String moduleId, String areaId) {
+        return false;
     }
 }

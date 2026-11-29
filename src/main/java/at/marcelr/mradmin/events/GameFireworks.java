@@ -58,7 +58,7 @@ public final class GameFireworks implements Listener {
 
     private void tick() {
         var settings = plugin.settings().events();
-        LocalDate today = LocalDate.now(plugin.settings().zone());
+        LocalDate today = plugin.festiveDate().today();
         if (!settings.fireworks() || "none".equals(settings.winterMode()) || !WinterCalendar.fireworkTime(today)) {
             return;
         }

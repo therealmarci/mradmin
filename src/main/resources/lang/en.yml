@@ -1135,3 +1135,9 @@ advent-claimed: "<prefix><green>🎁 Door <n> collected!"
 advent-full: "<prefix><hover:show_text:'<gray>You need <n> free slots in your inventory.'><red>No room in your inventory.</hover>"
 advent-door-closed: "<prefix><hover:show_text:'<gray>It opens on the <n>th of December.'><red>This door is still closed.</hover>"
 advent-closed: "<prefix><hover:show_text:'<gray>From the 1st of December to the 6th of January.'><red>The Advent calendar is closed right now.</hover>"
+
+# /mradmin events
+events-status: "<prefix><gold>Festive events <gray>(<mode>) <hover:show_text:'<gray>Date: <date> <test><newline>Snow active: <snow><newline>Open doors: <advent><newline>Greeting today: <greeting><newline>Fireworks today: <fireworks>'><dark_gray>[Details]</dark_gray></hover>"
+events-testdate-set: "<prefix><hover:show_text:'<gray>Snow only follows after a restart. Back to the real date with /mradmin events testdate off.'><yellow>Test date <white><date></white> set.</hover>"
+events-testdate-off: "<prefix><green>Test date removed - the real date applies again."
+events-usage: "<prefix><red>/mradmin events [testdate <YYYY-MM-DD|off>]"

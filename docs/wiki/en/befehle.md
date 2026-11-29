@@ -4,6 +4,7 @@
 |---|---|---|
 | `/mradmin` (`/mra`) | Admin dashboard · `/mradmin help` shows all commands | `mradmin.dashboard` |
 | `/report [player]` (`/melden`, `/ticket`, `/support`) | Ticket menu: report players, report bugs, other concerns, own tickets | `mradmin.tickets.create` |
+| `/adventkalender` (`/advent`) | Advent calendar: collect the items of the doors (from the day of the door, catching up until the 6th of January) | `mradmin.advent` |
 | `/web [status\|devices\|logout\|reset]` (`/me`) | Link and 6-digit code for your own page · own account (sign-ins, devices) · sign out all devices · remove own sign-ins (with confirmation) | `mradmin.web.self` or `mradmin.web` |
 | `/web link <code>` | Connect a Stream Deck to your own account - shows the name and address of the Stream Deck; a click on **[View only]** or **[View and switch]** confirms | `mradmin.deck` |
 | `/sc [message]` | Staff chat (without a message: on/off) | `mradmin.staffchat` |
@@ -21,6 +22,7 @@
 | `/mradmin restart [time\|now\|cancel] [reason]` · `stop [time\|now\|cancel] [reason]` | Restart or stop the server with a countdown (optionally with a reason), cancel the countdown | `mradmin.server.restart` |
 | `/mradmin starter [setup [mode]]` | State of the [starter](starter.md), next planned restart, Paper update · set up the starter in the server folder | `mradmin.server.restart` · `mradmin.server.setup` |
 | `/mradmin backup [list\|run <job>\|cancel]` | [Backups](backups.md): state, the newest backups, start a job now, stop the running backup | `mradmin.backup.view` · `mradmin.backup.run` |
+| `/mradmin events [testdate <YYYY-MM-DD\|off>]` | [Festive events](events.md): show the state, set or remove a test date for the events in game | `mradmin.events` |
 | `/mradmin reload` · `version` | Reload config and language files · version | `mradmin.admin.reload` · `mradmin.version` |
 
 Details: [Maintenance](wartung.md), [Announcements](ankuendigungen.md), [Dashboard & admin mode](dashboard.md), web commands under [Web interface](/docs/WEBOBERFLAECHE.md#setup).

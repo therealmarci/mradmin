@@ -406,6 +406,18 @@ Das MRadmin-Plugin für das Stream Deck fragt alle paar Sekunden `GET /api/deck/
 
 `deckPress` prüft alles neu wie im Spiel und gibt `null` (erledigt) oder den Grund in `viewer.lang()` zurück. Team-Tasten zeigt ein Modul nur, wenn der Spieler das Recht dafür hat, und markiert sie mit `team`.
 
+## Festlicher Schnee (`festiveSnow`, ab API 18)
+
+Vom 23. Dezember bis 2. Januar lässt MRadmin es in der Oberwelt schneien ([Festliche Events](https://mrtechnology.marcelr.at/wiki/mradmin/events/)). Plugins können Bereiche davon freihalten, z.B. MRchunks den Bereich eines Chunkloaders:
+
+| Methode | Bedeutung |
+|---|---|
+| `festiveSnow()` | Fällt der Event-Schnee gerade? Nur dann wirkt `festiveSnowFree`. |
+| `festiveSnowFree(modul, bereich, welt, minChunkX, minChunkZ, maxChunkX, maxChunkZ, frei)` | Mit `frei` wird der Event-Schnee im Bereich sofort entfernt (geladene Chunks, der Rest beim Laden) und bleibt dort keiner mehr liegen; ohne schneit es wieder. Gibt die Zahl der entfernten Schichten zurück. Dieselbe Bereichs-Id erneut aufrufen ersetzt den Bereich (z.B. nach einer Größenänderung). Normaler Schnee wird nie angefasst. |
+| `festiveSnowFree(modul, bereich)` | Wird der Bereich gerade freigehalten? |
+
+Die Bereiche gelten bis zum Ende der Schneezeit. Vorher immer `apiVersion() >= 18` prüfen.
+
 ## Versionen
 
 - API-Version im Code: `MRadminService.API_VERSION` (beim Bauen), `service.apiVersion()` (des laufenden MRadmin).
@@ -417,7 +429,7 @@ Das MRadmin-Plugin für das Stream Deck fragt alle paar Sekunden `GET /api/deck/
   SQLite oder MySQL je nach `storage.type`; eine Zeile Text im eigenen Format, Schreiben im Hintergrund, Lesen nur beim
   Aktivieren. So nutzt es MRchunks für den Verlauf der Chunkloader), Version 7 = `api-1.6.0` (Webkarte: `mapLayers`,
   `mapIcons`, `MapLayer`, `MapMarker`, `mapChanged` - nach MRadmin 1.1 ohne Wirkung; `mapUrl`), Version 8 = `api-1.7.0` (Karte der Spielerseite: `selfMap`,
-  `selfMapAction`, `SelfMapLayer`), Version 9 = `api-1.8.0` (`SelfMapLayer.group`, `Action.choice`, `Action.icon`), Version 10 = `api-1.9.0` (`Marker.y`), Version 11 = `api-1.10.0` (`Marker.card`, `Marker.area`), Version 12 = `api-1.11.0` (`webConfig`, `WebConfig`: Konfiguration im Browser), Version 13 = `api-1.12.0` (`log`: Protokoll), Version 14 = `api-1.13.0` (`nextRestart`, `RestartInfo`), Version 15 = `api-1.14.0` (`teamNotice`, `teamNoticeDone`, `teamNoticeInGame`), Version 16 = `api-1.15.0` (`reportLog`: eigener Teil im Ticket-Log), Version 17 = `api-1.16.0` (`deckTiles`, `deckPress`, `DeckTile`: Tasten für das Stream Deck; `api-1.16.1`: `DeckTile.team`).
+  `selfMapAction`, `SelfMapLayer`), Version 9 = `api-1.8.0` (`SelfMapLayer.group`, `Action.choice`, `Action.icon`), Version 10 = `api-1.9.0` (`Marker.y`), Version 11 = `api-1.10.0` (`Marker.card`, `Marker.area`), Version 12 = `api-1.11.0` (`webConfig`, `WebConfig`: Konfiguration im Browser), Version 13 = `api-1.12.0` (`log`: Protokoll), Version 14 = `api-1.13.0` (`nextRestart`, `RestartInfo`), Version 15 = `api-1.14.0` (`teamNotice`, `teamNoticeDone`, `teamNoticeInGame`), Version 16 = `api-1.15.0` (`reportLog`: eigener Teil im Ticket-Log), Version 17 = `api-1.16.0` (`deckTiles`, `deckPress`, `DeckTile`: Tasten für das Stream Deck; `api-1.16.1`: `DeckTile.team`), Version 18 = `api-1.17.0` (`festiveSnow`, `festiveSnowFree`: Bereiche vom Weihnachtsschnee freihalten).
 - Neue Methoden kommen nur als `default`-Methoden mit einer höheren Version dazu – ein Modul für eine ältere API läuft
   weiter. Wer neuere Methoden nutzt, prüft vorher `apiVersion()`.
 - Veröffentlicht wird die API über **JitPack** mit einem Git-Tag `api-<version>` im MRadmin-Repo (z.B. `api-1.0.0`);

@@ -1,0 +1,46 @@
+# Festliche Events
+
+Zur Weihnachtszeit bekommt dein Server einen Winterlook – im Browser und im Spiel. Eingestellt wird alles im Browser unter **Inhalte → Festliche Events** (Permission `mradmin.events`, in `mradmin.groups.admin`). Später kommen dort weitere Events dazu (z.B. Ostern).
+
+## Für Spieler
+
+- **Adventskalender:** Mit `/adventkalender` (auch `/advent`) öffnest du den Kalender mit 24 Türchen. Ab dem 1. Dezember geht jeden Tag ein Türchen auf; ein Klick holt die Geschenke ins Inventar. Verpasste Türchen kannst du **bis zum 6. Januar nachholen**, jedes Türchen einmal. Ist dein Inventar zu voll, bleibt das Türchen offen – nichts fällt auf den Boden. Auf der Startseite im Browser siehst du die Türchen auch, abholen geht aber nur im Spiel.
+- **Gruß:** An Adventssonntagen, vom 24. bis 27. Dezember, an Silvester und an Neujahr begrüßt dich der Server beim Betreten mit einer kurzen Chatzeile.
+- **Schnee:** Vom 23. Dezember bis 2. Januar schneit es in der ganzen Oberwelt. Wasser friert dabei nicht zu, und es bleibt höchstens eine dünne Schicht liegen. Danach räumt der Server diesen Schnee wieder weg.
+- **Schnee am Chunkloader:** In dieser Zeit gibt es in den Einstellungen deines Chunkloaders (MRchunks) den Knopf **❄ Schnee entfernen** – er entfernt den Event-Schnee im Bereich des Loaders und hält ihn bis Januar schneefrei. Normaler Schnee (verschneite Biome, selbst gesetzter) bleibt immer unangetastet.
+- **Feuerwerk:** Am 31. Dezember und 1. Januar steigen nachts im Spiel ab und zu Raketen in der Ferne auf.
+
+## Für Admins
+
+### Reiter Winter
+
+| Einstellung | Schlüssel | Bedeutung |
+|---|---|---|
+| Winterlook | `events.winter.mode` | **Aus** (`none`) · **Automatisch** (`auto`, vom 1. Advent bis 6. Januar) · **Immer** (`winter`). „Aus“ schaltet auch alles im Spiel ab. |
+| Gruß beim Betreten | `events.winter.greeting` | Chatzeile an besonderen Tagen, nur für den Spieler, einmal am Tag |
+| Schnee | `events.winter.snow` | Echter Schnee vom 23. Dezember bis 2. Januar (siehe unten) |
+| Feuerwerk | `events.winter.fireworks` | Raketen am 31. Dezember und 1. Januar, nur in Minecraft-Nächten |
+
+Was der Winterlook im Browser zeigt, steht in der Anleitung der [Weboberfläche](https://mrtechnology.marcelr.at/wiki/mradmin/web/#winterlook).
+
+### Reiter Adventskalender
+
+24 Türchen, je mit einem **Text** (Markdown, bis 600 Zeichen) und bis zu **9 Items** aus dem Item-Editor (wie im Kit-Editor von MRpvp). Das Widget **Adventskalender** auf der Startseite zeigt die Texte und Items geöffneter Türchen; den Inhalt noch geschlossener Türchen schickt der Server gar nicht erst mit. Abgeholt wird nur im Spiel (`/adventkalender`, Permission `mradmin.advent`, in `mradmin.player`). Wer was abgeholt hat, merkt sich MRadmin pro Weihnachtszeit – im nächsten Jahr beginnt alles von vorn.
+
+### So funktioniert der Schnee
+
+> [!WARNING]
+> Der Schnee beginnt und endet mit einem **Neustart**. Minecraft lässt es nur in kalten Biomen schneien – das stellt ein Datapack ein, und Datapacks liest der Server nur beim Start.
+
+- **Ab dem 23. Dezember** legt MRadmin beim Herunterfahren das Datapack `mradmin-winter` in den Ordner `datapacks` der Hauptwelt. Es macht alle warmen Biome der Oberwelt kalt (Original-Daten des Servers, nur Temperatur, Niederschlag und das Gefrieren der Weltgenerierung geändert). Ab dem nächsten Start schneit es.
+- **Solange es aktiv ist:** Dauerschnee (Wetterwechsel aus, kein Gewitter), höchstens eine Schicht, Wasser gefriert nicht. Wo es auch ohne Event schneien würde (verschneite Biome, hohe Berge), bleibt alles wie in Vanilla.
+- **Nur Event-Schnee wird je entfernt:** MRadmin schreibt jede Schicht mit, die nur wegen des Events entsteht (`plugins/MRadmin/festive-snow/`). Setzt ein Spieler an dieser Stelle selbst Schnee, gehört er ihm.
+- **Ab dem 3. Januar** wird das Datapack beim Herunterfahren entfernt; nach dem nächsten Start ist das Wetter wie vorher und der Event-Schnee verschwindet nach und nach, sobald die Chunks geladen werden.
+- Nur in der Oberwelt, nicht in Welten anderer Plugins (z.B. der Arena-Welt von MRpvp).
+
+> [!NOTE]
+> Während der Schneezeit sind Gras und Blätter etwas bläulicher – Minecraft färbt sie nach der Temperatur des Bioms. Felder, die nur vom Regen bewässert wurden, bekommen in der Zeit keinen Regen.
+
+### Ausprobieren
+
+`/mradmin events` zeigt den Stand (Datum, Schnee aktiv, offene Türchen, Gruß und Feuerwerk heute). Mit `/mradmin events testdate 2026-12-24` stellst du das Datum der Events im Spiel um (bleibt auch über Neustarts, für den Schnee braucht es einen Neustart), `/mradmin events testdate off` beendet es. Im Browser geht dasselbe mit `?season-date=2026-12-24` in der Adresse.

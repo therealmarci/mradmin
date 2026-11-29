@@ -1135,3 +1135,9 @@ advent-claimed: "<prefix><green>🎁 Türchen <n> abgeholt!"
 advent-full: "<prefix><hover:show_text:'<gray>Du brauchst <n> freie Plätze im Inventar.'><red>Kein Platz im Inventar.</hover>"
 advent-door-closed: "<prefix><hover:show_text:'<gray>Es öffnet sich am <n>. Dezember.'><red>Dieses Türchen ist noch zu.</hover>"
 advent-closed: "<prefix><hover:show_text:'<gray>Vom 1. Dezember bis 6. Januar.'><red>Der Adventskalender ist gerade geschlossen.</hover>"
+
+# /mradmin events
+events-status: "<prefix><gold>Festliche Events <gray>(<mode>) <hover:show_text:'<gray>Datum: <date> <test><newline>Schnee aktiv: <snow><newline>Offene Türchen: <advent><newline>Gruß heute: <greeting><newline>Feuerwerk heute: <fireworks>'><dark_gray>[Details]</dark_gray></hover>"
+events-testdate-set: "<prefix><hover:show_text:'<gray>Schnee folgt erst nach einem Neustart. Mit /mradmin events testdate off zurück zum echten Datum.'><yellow>Testdatum <white><date></white> gesetzt.</hover>"
+events-testdate-off: "<prefix><green>Testdatum entfernt - es gilt wieder das echte Datum."
+events-usage: "<prefix><red>/mradmin events [testdate <JJJJ-MM-TT|off>]"

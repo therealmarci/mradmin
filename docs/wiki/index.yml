@@ -25,6 +25,7 @@ sections:
       - {id: web, file: /docs/WEBOBERFLAECHE.md, fileEn: en/weboberflaeche.md, title: {de: Weboberfläche, en: Web interface}}
       - {id: plugins, file: plugins.md, title: {de: Plugins & Updates, en: Plugins & updates}}
       - {id: karte, file: karte.md, title: {de: Karte (squaremap), en: Map (squaremap)}}
+      - {id: events, file: events.md, title: {de: Festliche Events, en: Festive events}}
   - title: {de: Für Admins - Einrichtung, en: For admins - setup}
     audience: admin
     pages:

@@ -30,7 +30,7 @@ public final class AdventCommand implements TabExecutor {
             plugin.messages().send(player, "no-permission");
             return true;
         }
-        if (!plugin.advent().open(LocalDate.now(plugin.settings().zone()))) {
+        if (!plugin.advent().open(plugin.festiveDate().today())) {
             plugin.messages().send(player, "advent-closed");
             return true;
         }

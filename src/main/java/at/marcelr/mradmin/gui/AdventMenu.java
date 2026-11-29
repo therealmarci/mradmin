@@ -45,7 +45,7 @@ public final class AdventMenu extends Menu {
     protected void draw() {
         Messages m = plugin.messages();
         m.run(viewer, () -> {
-            LocalDate today = LocalDate.now(plugin.settings().zone());
+            LocalDate today = plugin.festiveDate().today();
             int open = WinterCalendar.openDoors(today);
             Set<Integer> taken = plugin.advent().claimed(viewer.getUniqueId(), today);
             AdventCalendar calendar = plugin.advent();
@@ -131,7 +131,7 @@ public final class AdventMenu extends Menu {
     }
 
     private void take(int n) {
-        LocalDate today = LocalDate.now(plugin.settings().zone());
+        LocalDate today = plugin.festiveDate().today();
         Messages m = plugin.messages();
         switch (plugin.advent().claim(viewer, n, today)) {
             case OK -> {

@@ -15,7 +15,7 @@ description: Admin tools - maintenance mode with Uptime Kuma, tickets, announcem
 commands:
   mradmin:
     description: Management of MRadmin (announcements, admin mode, maintenance).
-    usage: /mradmin [announce|mode|player|tp|status|tickets|maintenance|mail|map|mute|discord|storage|reload|restart|stop|starter|version|help]
+    usage: /mradmin [announce|mode|player|tp|status|tickets|maintenance|mail|map|mute|discord|storage|reload|restart|stop|starter|backup|events|version|help]
     aliases: [mra]
   report:
     description: Ticket menu - report players, report bugs, other requests, own tickets.

@@ -38,7 +38,7 @@ public final class FestiveGreeting implements Listener {
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
         var settings = plugin.settings().events();
-        LocalDate today = LocalDate.now(plugin.settings().zone());
+        LocalDate today = plugin.festiveDate().today();
         String kind = WinterCalendar.greeting(today);
         if (kind == null || !settings.greeting() || "none".equals(settings.winterMode()) || Npcs.is(player)) {
             return;

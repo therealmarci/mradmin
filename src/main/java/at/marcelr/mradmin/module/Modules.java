@@ -173,6 +173,22 @@ public final class Modules implements MRadminService {
     }
 
     @Override
+    public boolean festiveSnow() {
+        return plugin.festiveSnow().active();
+    }
+
+    @Override
+    public int festiveSnowFree(String moduleId, String areaId, org.bukkit.World world, int minChunkX, int minChunkZ,
+                               int maxChunkX, int maxChunkZ, boolean free) {
+        return plugin.festiveSnow().free(moduleId + ":" + areaId, world, minChunkX, minChunkZ, maxChunkX, maxChunkZ, free);
+    }
+
+    @Override
+    public boolean festiveSnowFree(String moduleId, String areaId) {
+        return plugin.festiveSnow().isFree(moduleId + ":" + areaId);
+    }
+
+    @Override
     public @Nullable RestartInfo nextRestart() {
         var restarts = plugin.restarts();
         if (restarts == null) {
