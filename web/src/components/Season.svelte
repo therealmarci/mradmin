@@ -2,7 +2,8 @@
   // Festive look of the player area (branding.season = christmas): gentle snow, a string of lights under the top bar
   // and a warm glow at the top of the page. Only decoration - it never catches a click. With "reduce motion" the snow
   // and the blinking stand still.
-  let { season = 'none' } = $props();
+  // on phones only the snow (lights and glow need the room of a big screen)
+  let { season = 'none', mobile = false } = $props();
 
   // the same flakes on every render (no flicker when the page updates)
   let seed = 7;
@@ -25,6 +26,7 @@
 </script>
 
 {#if season === 'christmas'}
+  {#if !mobile}
   <div class="glow" aria-hidden="true"></div>
   <div class="lights" aria-hidden="true">
     <svg class="wire" viewBox="0 0 1000 24" preserveAspectRatio="none"><path d="M0 4 Q 12.5 18 25 4 T 50 4 T 75 4 T 100 4 T 125 4 T 150 4 T 175 4 T 200 4 T 225 4 T 250 4 T 275 4 T 300 4 T 325 4 T 350 4 T 375 4 T 400 4 T 425 4 T 450 4 T 475 4 T 500 4 T 525 4 T 550 4 T 575 4 T 600 4 T 625 4 T 650 4 T 675 4 T 700 4 T 725 4 T 750 4 T 775 4 T 800 4 T 825 4 T 850 4 T 875 4 T 900 4 T 925 4 T 950 4 T 975 4 T 1000 4" /></svg>
@@ -32,6 +34,7 @@
       <span class="bulb" style="left: {(i + 0.5) * 2.5}%; --c: {b.color}; animation-delay: {b.delay}s"></span>
     {/each}
   </div>
+  {/if}
   <div class="snow" aria-hidden="true">
     {#each flakes as f, i (i)}
       <span style="left: {f.left}%; width: {f.size}px; height: {f.size}px; opacity: {f.opacity}; --drift: {f.drift}px;

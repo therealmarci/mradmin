@@ -648,7 +648,7 @@
 
 
 <!-- Festive look of the player area (Appearance -> Festive look); never in the administration or on the map -->
-<Season season={!admin && area !== 'map' ? brand.season : 'none'} />
+<Season season={!admin && area !== 'map' ? brand.season : 'none'} mobile={device.mobile} />
 <style>
   .center {
     min-height: 100vh;
