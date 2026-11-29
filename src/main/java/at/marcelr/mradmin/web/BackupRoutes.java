@@ -14,7 +14,9 @@ import com.google.gson.JsonObject;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 
+import java.io.IOException;
 import java.io.OutputStream;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -191,10 +193,29 @@ public final class BackupRoutes {
             throw new Http.WebException(503, "server-stopping");
         }
         out.put("worlds", worlds);
+        out.put("pluginFolders", pluginFolders());
+        out.put("serverFiles", Collector.SERVER_FILES.stream()
+                .filter(f -> f.endsWith("/") ? Files.isDirectory(Path.of(f)) : Files.isRegularFile(Path.of(f))).toList());
         out.put("defaults", Map.of("exclude", BackupConfig.DEFAULT_EXCLUDES, "serverFiles", Collector.SERVER_FILES));
         out.put("may", Map.of("run", may(http, Perms.BACKUP_RUN), "manage", may(http, Perms.BACKUP_MANAGE),
                 "download", may(http, Perms.BACKUP_DOWNLOAD), "restore", may(http, Perms.BACKUP_RESTORE)));
         http.json(200, out);
+    }
+
+    /** The folders in plugins/ (what "Plugins: choose" lists). */
+    private List<String> pluginFolders() {
+        Path folder = plugin.getDataFolder().toPath().toAbsolutePath().getParent();
+        try (java.util.stream.Stream<Path> list = Files.list(folder)) {
+            return list.filter(Files::isDirectory).map(p -> p.getFileName().toString())
+                    .filter(n -> !n.startsWith(".") && !n.equals("update"))
+                    .sorted(String.CASE_INSENSITIVE_ORDER).toList();
+        } catch (IOException e) {
+            return List.of();
+        }
+    }
+
+    private static List<String> allIfEmpty(List<String> list) {
+        return list.isEmpty() ? List.of("*") : list;
     }
 
     private static Map<String, Object> job(BackupConfig.Job j) {
@@ -205,8 +226,10 @@ public final class BackupRoutes {
         m.put("worlds", j.worlds());
         m.put("skipWorlds", j.skipWorlds());
         m.put("plugins", j.plugins());
+        m.put("pluginFolders", j.pluginFolders());
         m.put("pluginJars", j.pluginJars());
         m.put("serverFiles", j.serverFiles());
+        m.put("serverFileList", j.serverFileList());
         m.put("exclude", j.exclude());
         m.put("times", j.times());
         m.put("intervalHours", j.intervalHours());
@@ -349,8 +372,9 @@ public final class BackupRoutes {
         }
         JsonObject keep = o.has("keep") && o.get("keep").isJsonObject() ? o.getAsJsonObject("keep") : new JsonObject();
         BackupConfig.Job job = new BackupConfig.Job(id, name.isEmpty() ? id : name, bool(o, "enabled"),
-                strings(o, "worlds", 100, 100), strings(o, "skipWorlds", 100, 100), bool(o, "plugins"), bool(o, "pluginJars"),
-                bool(o, "serverFiles"), strings(o, "exclude", 50, 200), List.copyOf(times), number(o, "intervalHours", 0, 168),
+                strings(o, "worlds", 100, 100), strings(o, "skipWorlds", 100, 100), bool(o, "plugins"),
+                allIfEmpty(strings(o, "pluginFolders", 300, 100)), bool(o, "pluginJars"), bool(o, "serverFiles"),
+                allIfEmpty(strings(o, "serverFileList", 50, 100)), strings(o, "exclude", 50, 200), List.copyOf(times), number(o, "intervalHours", 0, 168),
                 bool(o, "onlyIfPlayed"), bool(o, "beforeRestart"), bool(o, "beforeUpdates"), targets,
                 new Retention.Policy(keep.has("mode") ? keep.get("mode").getAsString() : Retention.RULES,
                         number(keep, "last", 1, 1000), number(keep, "allDays", 0, 1000), number(keep, "hourly", 0, 1000),

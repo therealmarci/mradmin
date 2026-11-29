@@ -62,9 +62,13 @@ public final class BackupConfig {
         }
     }
 
-    /** What, when and where to. Worlds by their name, {@code *} = all. */
+    /**
+     * What, when and where to. Worlds by their name, plugin folders by their name, server files as in
+     * {@link Collector#SERVER_FILES}; {@code *} = all (also ones added later).
+     */
     public record Job(String id, String name, boolean enabled, List<String> worlds, List<String> skipWorlds,
-                      boolean plugins, boolean pluginJars, boolean serverFiles, List<String> exclude,
+                      boolean plugins, List<String> pluginFolders, boolean pluginJars, boolean serverFiles,
+                      List<String> serverFileList, List<String> exclude,
                       List<String> times, int intervalHours, boolean onlyIfPlayed, boolean beforeRestart,
                       boolean beforeUpdates, List<String> targets, Retention.Policy keep, boolean incremental) {
 
@@ -74,6 +78,18 @@ public final class BackupConfig {
 
         public boolean includesWorld(String world) {
             return !skipWorlds.contains(world) && (allWorlds() || worlds.contains(world));
+        }
+
+        public boolean allPlugins() {
+            return pluginFolders.contains("*");
+        }
+
+        public boolean includesPlugin(String folder) {
+            return plugins && (allPlugins() || pluginFolders.contains(folder));
+        }
+
+        public boolean includesServerFile(String file) {
+            return serverFiles && (serverFileList.contains("*") || serverFileList.contains(file));
         }
     }
 
@@ -92,8 +108,8 @@ public final class BackupConfig {
     public static BackupConfig defaults() {
         BackupConfig c = new BackupConfig();
         c.targets.put("local", new Target("local", "Local", "local", Map.of("path", "backups"), 0));
-        c.jobs.put("server", new Job("server", "Server", true, List.of("*"), List.of("mrpvp_arenas"), true, false,
-                true, DEFAULT_EXCLUDES, List.of("04:00"), 0, true, false, true, List.of("local"), Retention.Policy.DEFAULT,
+        c.jobs.put("server", new Job("server", "Server", true, List.of("*"), List.of("mrpvp_arenas"), true, List.of("*"),
+                false, true, List.of("*"), DEFAULT_EXCLUDES, List.of("04:00"), 0, true, false, true, List.of("local"), Retention.Policy.DEFAULT,
                 false));
         return c;
     }
@@ -158,14 +174,20 @@ public final class BackupConfig {
                         s.getInt("keep.yearly", 0), s.getInt("keep.newest", 0));
                 c.jobs.put(id, new Job(id, s.getString("name", id), s.getBoolean("enabled", true),
                         strings(s.getStringList("worlds")), strings(s.getStringList("skip-worlds")),
-                        s.getBoolean("plugins", true), s.getBoolean("plugin-jars", false), s.getBoolean("server-files", true),
-                        strings(s.getStringList("exclude")), List.copyOf(times),
+                        s.getBoolean("plugins", true), all(strings(s.getStringList("plugin-folders"))),
+                        s.getBoolean("plugin-jars", false), s.getBoolean("server-files", true),
+                        all(strings(s.getStringList("server-file-list"))), strings(s.getStringList("exclude")), List.copyOf(times),
                         Math.max(0, Math.min(168, s.getInt("interval-hours", 0))), s.getBoolean("only-if-played", true),
                         s.getBoolean("before-restart", false), s.getBoolean("before-updates", true),
                         strings(s.getStringList("targets")), keep, s.getBoolean("incremental", false)));
             }
         }
         return c;
+    }
+
+    /** An empty list (older files, nothing chosen) means all. */
+    private static List<String> all(List<String> list) {
+        return list.isEmpty() ? List.of("*") : list;
     }
 
     /** "4:30", "04:30" or a number YAML 1.1 read from an unquoted 4:30 (sexagesimal: 270) -> "04:30"; null if invalid. */
@@ -204,7 +226,8 @@ public final class BackupConfig {
                 "  s3: endpoint, region, bucket, prefix, access-key, secret-key, path-style",
                 "  gdrive / onedrive / dropbox: client-id (+ client-secret for Google, tenant for OneDrive); refresh-token",
                 "        and account are set by \"Connect\" in the web interface",
-                "jobs.<id>: name, enabled, worlds ([\"*\"] = all), skip-worlds, plugins, plugin-jars, server-files, exclude,",
+                "jobs.<id>: name, enabled, worlds ([\"*\"] = all), skip-worlds, plugins, plugin-folders ([\"*\"] = all), plugin-jars,",
+                "  server-files, server-file-list ([\"*\"] = all), exclude,",
                 "  times (HH:MM) or interval-hours, only-if-played, before-restart, before-updates, targets,",
                 "  keep (mode all | last | rules; last; all-days, hourly, daily, weekly, monthly, yearly = how many of them back;",
                 "  newest = always the newest n), incremental (between full backups only changed files; MRadmin picks",
@@ -225,8 +248,10 @@ public final class BackupConfig {
             y.set(p + "worlds", j.worlds());
             y.set(p + "skip-worlds", j.skipWorlds());
             y.set(p + "plugins", j.plugins());
+            y.set(p + "plugin-folders", j.pluginFolders());
             y.set(p + "plugin-jars", j.pluginJars());
             y.set(p + "server-files", j.serverFiles());
+            y.set(p + "server-file-list", j.serverFileList());
             y.set(p + "exclude", j.exclude());
             y.set(p + "times", j.times());
             y.set(p + "interval-hours", j.intervalHours());

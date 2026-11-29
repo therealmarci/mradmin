@@ -11,7 +11,7 @@ MRadmin backs up your **worlds**, the **plugin folders** and the **server files*
 - **Jobs & targets** opens a side panel with the jobs (▶ = back up now, click = edit) and the targets (fill level, test connection).
 
 ## At a glance
-- **Jobs** decide *what* is backed up, *when* and *where to*. You can have several, e.g. "worlds hourly" and "everything daily". They are made with a **four-step assistant** (What → When → Where to → Retention); a sentence on top always sums up the job.
+- **Jobs** decide *what* is backed up, *when* and *where to*. You can have several, e.g. "worlds hourly" and "everything daily". They are made with a **three-page assistant**: **Selection** (tiles worlds, plugins, server files - each on/off and "Everything" or "Choose"), **Target** (one or more targets) and **Planning** (tiles When, How, How long). A sentence at the bottom always sums up the job.
 - **Targets** are the places backups go: a folder, an SFTP server (e.g. Hetzner Storage Box), S3 storage, Google Drive, OneDrive or Dropbox. A job can go to several targets at once.
 - **Retention:** MRadmin cleans up old backups itself - by rules like "the newest per day for 7 days", plus a size limit per target. Backups **started by hand** and **pinned** ones always stay.
 - **Restoring** works in the browser - everything or only single worlds, plugins or server files. The [starter](starter.md) puts the files back on the restart.
@@ -20,9 +20,11 @@ MRadmin backs up your **worlds**, the **plugin folders** and the **server files*
 | Part | Content |
 |---|---|
 | **World data** | `level.dat`, player data (`players/`), `data/`, datapacks - belong to all worlds and come along as soon as a world is backed up |
-| **Worlds** | Each world on its own, default: all except MRpvp's arena world (MRpvp builds it again itself) |
-| **Plugins** | All folders in `plugins/` with configs and data. The plugin **JARs** only if you switch them on |
-| **Server files** | `server.properties`, `bukkit.yml`, `spigot.yml`, `config/` (Paper), whitelist, ops, bans, `mrserver.properties` |
+| **Worlds** | "Everything" (also worlds added later) or a choice. Default: all except the arena world of MRpvp (MRpvp builds it again itself) |
+| **Plugins** | "Everything" = all folders in `plugins/` with configs and data (also ones added later), or a choice of single plugin folders. The plugin **JARs** only if you switch them on |
+| **Server files** | "Everything" or a choice of `server.properties`, `bukkit.yml`, `spigot.yml`, `config/` (Paper), whitelist, ops, bans, `mrserver.properties` |
+
+Each of the three tiles can also be switched off completely - a job "only worlds" switches plugins and server files off.
 
 **Never backed up:** the starter's folder (`plugins/MRadmin/starter/`), `session.lock` and the backup folders themselves.
 
@@ -52,13 +54,13 @@ Only one backup runs at a time, more wait. If a restart countdown ends while a b
 
 ## Saving space
 - **What is compressed already is not packed again:** JARs, pictures and archives go into the ZIP without compressing them again - packing them a second time saves nothing but costs time. Everything else, also the world files (they hold a lot of empty space), is packed with `backup.compression-level`.
-- **Save space** (per job, in the step "Retention"): between two full backups a backup only holds the files that changed since the last full backup (Δ in the list). When a complete backup is made again, MRadmin decides itself: once a week, more often when the retention is shorter than two weeks (about after half of it). With hourly backups this mostly saves the bigger part of the space. When restoring, MRadmin puts full backup and changes together itself; a full backup stays as long as backups of changes build on it, and if it is deleted, they go with it.
+- **Save space** (per job, page "Planning", tile "How"): between two full backups a backup only holds the files that changed since the last full backup (Δ in the list). When a complete backup is made again, MRadmin decides itself: once a week, more often when the retention is shorter than two weeks (about after half of it). With hourly backups this mostly saves the bigger part of the space. When restoring, MRadmin puts full backup and changes together itself; a full backup stays as long as backups of changes build on it, and if it is deleted, they go with it.
 
 > [!NOTE]
 > A backup of changes on its own (e.g. downloaded) only holds the changed files - to unpack it by hand you first need the full backup it builds on.
 
 ## How long do backups stay?
-You set the retention per job in the last step of the assistant. There are three choices:
+You set the retention per job on the page **Planning** in the tile **How long**. There are three choices:
 
 | Choice | What stays |
 |---|---|

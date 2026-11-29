@@ -121,6 +121,9 @@ public final class Collector {
                             continue;
                         }
                         if (Files.isDirectory(c)) {
+                            if (!job.includesPlugin(name)) {
+                                continue;
+                            }
                             parts.put("plugin:" + name, new Part("plugin:" + name, "plugin", name, List.of(path + "/")));
                         } else {
                             loose.add(path);
@@ -136,6 +139,9 @@ public final class Collector {
         if (job.serverFiles()) {
             List<String> paths = new ArrayList<>();
             for (String f : SERVER_FILES) {
+                if (!job.includesServerFile(f)) {
+                    continue;
+                }
                 Path p = root.resolve(f);
                 if (f.endsWith("/") ? Files.isDirectory(p) : Files.isRegularFile(p)) {
                     paths.add(f);

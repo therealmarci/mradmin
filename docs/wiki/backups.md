@@ -11,7 +11,7 @@ MRadmin sichert deine **Welten**, die **Plugin-Ordner** und die **Server-Dateien
 - **Aufträge & Ziele** öffnet ein Seitenpanel mit den Aufträgen (▶ = jetzt sichern, Klick = bearbeiten) und den Zielen (Füllstand, Verbindung testen).
 
 ## Auf einen Blick
-- **Aufträge** legen fest, *was* gesichert wird, *wann* und *wohin*. Du kannst mehrere haben, z.B. „Welten stündlich“ und „alles täglich“. Angelegt werden sie mit einem **Assistenten in vier Schritten** (Was → Wann → Wohin → Aufbewahrung); oben steht immer ein Satz, der den Auftrag zusammenfasst.
+- **Aufträge** legen fest, *was* gesichert wird, *wann* und *wohin*. Du kannst mehrere haben, z.B. „Welten stündlich“ und „alles täglich“. Angelegt werden sie mit einem **Assistenten in drei Seiten**: **Auswahl** (Kacheln Welten, Plugins, Server-Dateien - je an/aus und „Alles“ oder „Auswahl“), **Ziel** (ein oder mehrere Ziele) und **Planung** (Kacheln Wann, Wie, Wie lange). Unten steht immer ein Satz, der den Auftrag zusammenfasst.
 - **Ziele** sind die Orte, an denen Backups landen: ein Ordner, ein SFTP-Server (z.B. Hetzner Storage Box), ein S3-Speicher, Google Drive, OneDrive oder Dropbox. Ein Auftrag kann an mehrere Ziele gleichzeitig gehen.
 - **Aufbewahrung:** Alte Backups räumt MRadmin selbst weg - nach Regeln wie „das neueste pro Tag für 7 Tage“, dazu eine Größengrenze pro Ziel. **Von Hand gestartete** und **angeheftete** Backups bleiben immer.
 - **Wiederherstellen** geht im Browser - ganz oder nur einzelne Welten, Plugins oder Server-Dateien. Der [Starter](starter.md) spielt die Dateien beim Neustart ein.
@@ -20,9 +20,11 @@ MRadmin sichert deine **Welten**, die **Plugin-Ordner** und die **Server-Dateien
 | Teil | Inhalt |
 |---|---|
 | **Weltdaten** | `level.dat`, Spielerdaten (`players/`), `data/`, Datapacks - gehören zu allen Welten und kommen mit, sobald eine Welt gesichert wird |
-| **Welten** | Jede Welt einzeln wählbar, Standard: alle außer der Arena-Welt von MRpvp (die baut MRpvp selbst wieder auf) |
-| **Plugins** | Alle Ordner in `plugins/` mit Configs und Daten. Die Plugin-**JARs** nur, wenn du sie zuschaltest |
-| **Server-Dateien** | `server.properties`, `bukkit.yml`, `spigot.yml`, `config/` (Paper), Whitelist, Ops, Bans, `mrserver.properties` |
+| **Welten** | „Alles“ (auch später neue Welten) oder eine Auswahl. Standard: alle außer der Arena-Welt von MRpvp (die baut MRpvp selbst wieder auf) |
+| **Plugins** | „Alles“ = alle Ordner in `plugins/` mit Configs und Daten (auch später neue), oder eine Auswahl einzelner Plugin-Ordner. Die Plugin-**JARs** nur, wenn du sie zuschaltest |
+| **Server-Dateien** | „Alles“ oder eine Auswahl aus `server.properties`, `bukkit.yml`, `spigot.yml`, `config/` (Paper), Whitelist, Ops, Bans, `mrserver.properties` |
+
+Jede der drei Kacheln lässt sich auch ganz ausschalten - ein Auftrag „nur Welten“ schaltet Plugins und Server-Dateien aus.
 
 **Nie gesichert:** der Ordner des Starters (`plugins/MRadmin/starter/`), `session.lock` und die Backup-Ordner selbst.
 
@@ -52,13 +54,13 @@ Es läuft immer nur ein Backup gleichzeitig, weitere warten. Endet ein Neustart-
 
 ## Speicher sparen
 - **Bereits Komprimiertes wird nicht noch einmal gepackt:** JARs, Bilder und Archive legt MRadmin ohne erneute Kompression ins ZIP - ein zweites Mal packen spart dort nichts, kostet aber Zeit. Alles andere, auch die Weltdateien (sie enthalten viel Leerraum), wird mit `backup.compression-level` gepackt.
-- **Platz sparen** (pro Auftrag, im Schritt „Aufbewahrung“): Zwischen zwei Voll-Backups enthält ein Backup nur die Dateien, die sich seit dem letzten Voll-Backup geändert haben (Δ in der Liste). Wann wieder ein vollständiges Backup entsteht, legt MRadmin selbst fest: einmal pro Woche, bei einer Aufbewahrung unter zwei Wochen öfter (etwa nach der halben Aufbewahrungszeit). Bei stündlichen Backups spart das meist den Großteil des Platzes. Beim Wiederherstellen setzt MRadmin Voll-Backup und Änderungen selbst zusammen; ein Voll-Backup bleibt so lange liegen, wie Änderungs-Backups darauf aufbauen, und wird es gelöscht, gehen diese mit.
+- **Platz sparen** (pro Auftrag, Seite „Planung“, Kachel „Wie“): Zwischen zwei Voll-Backups enthält ein Backup nur die Dateien, die sich seit dem letzten Voll-Backup geändert haben (Δ in der Liste). Wann wieder ein vollständiges Backup entsteht, legt MRadmin selbst fest: einmal pro Woche, bei einer Aufbewahrung unter zwei Wochen öfter (etwa nach der halben Aufbewahrungszeit). Bei stündlichen Backups spart das meist den Großteil des Platzes. Beim Wiederherstellen setzt MRadmin Voll-Backup und Änderungen selbst zusammen; ein Voll-Backup bleibt so lange liegen, wie Änderungs-Backups darauf aufbauen, und wird es gelöscht, gehen diese mit.
 
 > [!NOTE]
 > Ein Änderungs-Backup allein (z.B. heruntergeladen) enthält nur die geänderten Dateien - zum Entpacken von Hand brauchst du zuerst das Voll-Backup, auf dem es aufbaut.
 
 ## Wie lange bleiben Backups?
-Die Aufbewahrung stellst du pro Auftrag im letzten Schritt des Assistenten ein. Es gibt drei Möglichkeiten:
+Die Aufbewahrung stellst du pro Auftrag auf der Seite **Planung** in der Kachel **Wie lange** ein. Es gibt drei Möglichkeiten:
 
 | Auswahl | Was bleibt |
 |---|---|

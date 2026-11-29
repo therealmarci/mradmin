@@ -1,15 +1,16 @@
 <script>
-  // A backup job in four steps - What, When, Where to, How long - with a sentence on top that says what the job
-  // does. New jobs go step by step; when editing, every step can be opened directly and saved from anywhere.
-  // POST /api/backups/jobs (checked again by the server).
+  // A backup job in three pages: Selection (worlds, plugins, server files - each "everything" or "choose"), Target
+  // (where it goes) and Planning (when, how, how long). Every topic sits in its own tile. New jobs go page by page;
+  // when editing, every page can be opened directly and saved from anywhere. POST /api/backups/jobs (checked again by
+  // the server).
   import { api } from '../../lib/api.js';
   import { t, errorText } from '../../lib/i18n.js';
-  import { DEFAULT_KEEP } from '../../lib/retention.js';
+  import { DEFAULT_KEEP, fullEveryDays } from '../../lib/retention.js';
   import KeepStep from './KeepStep.svelte';
 
   let { data, ondone, size = (n) => n + ' B' } = $props();
 
-  const STEPS = ['what', 'when', 'where', 'keep'];
+  const STEPS = ['select', 'target', 'plan'];
   let dialog = $state();
   let isNew = $state(false);
   let step = $state(0);
@@ -22,41 +23,42 @@
   const slug = (name) => name.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
     .replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32);
 
+  const worldList = $derived(data?.worlds ?? []);
+  const pluginList = $derived(data?.pluginFolders ?? []);
+  const serverList = $derived(data?.serverFiles ?? data?.defaults?.serverFiles ?? []);
+
+  /** One of the three content tiles as the page edits it: on, everything or a choice. */
+  function area(on, list, skip = []) {
+    const all = list.includes('*');
+    return { on, mode: all || !list.length ? 'all' : 'pick', pick: all ? [] : [...list], skip: [...skip] };
+  }
+
   export function open(job, at = 0) {
     isNew = !job;
     idTouched = false;
     const j = job ?? {
-      id: '', name: '', enabled: true, worlds: ['*'], skipWorlds: data.worlds.includes('mrpvp_arenas') ? ['mrpvp_arenas'] : [],
-      plugins: true, pluginJars: false, serverFiles: true, exclude: data.defaults.exclude, times: ['04:00'], intervalHours: 0,
-      onlyIfPlayed: true, beforeRestart: false, beforeUpdates: true, targets: data.targets.slice(0, 1).map((x) => x.id),
-      keep: { ...DEFAULT_KEEP }, incremental: false,
+      id: '', name: '', enabled: true, worlds: ['*'], skipWorlds: worldList.includes('mrpvp_arenas') ? ['mrpvp_arenas'] : [],
+      plugins: true, pluginFolders: ['*'], pluginJars: false, serverFiles: true, serverFileList: ['*'],
+      exclude: data.defaults.exclude, times: ['04:00'], intervalHours: 0, onlyIfPlayed: true, beforeRestart: false,
+      beforeUpdates: true, targets: data.targets.slice(0, 1).map((x) => x.id), keep: { ...DEFAULT_KEEP }, incremental: false,
     };
-    f = { ...j, worlds: [...j.worlds], skipWorlds: [...j.skipWorlds], times: [...j.times], targets: [...j.targets],
-      keep: { ...DEFAULT_KEEP, ...j.keep }, incremental: !!j.incremental, excludeText: j.exclude.join('\n'), intervalHours: j.intervalHours || 6,
-      when: j.intervalHours > 0 ? 'interval' : j.times.length ? 'times' : 'manual' };
+    f = {
+      id: j.id, name: j.name, enabled: j.enabled, pluginJars: j.pluginJars,
+      worlds: area(j.worlds.length > 0, j.worlds, j.skipWorlds),
+      plugins: area(j.plugins, j.pluginFolders ?? ['*']),
+      server: area(j.serverFiles, j.serverFileList ?? ['*']),
+      excludeText: j.exclude.join('\n'), times: [...j.times], intervalHours: j.intervalHours || 6,
+      when: j.intervalHours > 0 ? 'interval' : j.times.length ? 'times' : 'manual',
+      onlyIfPlayed: j.onlyIfPlayed, beforeRestart: j.beforeRestart, beforeUpdates: j.beforeUpdates,
+      targets: [...j.targets], keep: { ...DEFAULT_KEEP, ...j.keep }, incremental: !!j.incremental,
+    };
     step = at;
     error = '';
     dialog?.showModal();
   }
 
   const close = () => dialog?.close();
-  const allWorlds = $derived(f?.worlds.includes('*'));
   const toggle = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
-  const worldOn = (w) => (allWorlds ? !f.skipWorlds.includes(w) : f.worlds.includes(w));
-
-  function setWorld(w) {
-    if (allWorlds) f.skipWorlds = toggle(f.skipWorlds, w);
-    else f.worlds = toggle(f.worlds, w);
-  }
-
-  function setAll(on) {
-    if (on) {
-      f.worlds = ['*'];
-    } else {
-      f.worlds = data.worlds.filter((w) => !f.skipWorlds.includes(w));
-      f.skipWorlds = [];
-    }
-  }
 
   function addTime() {
     if (/^([01]\d|2[0-3]):[0-5]\d$/.test(newTime) && !f.times.includes(newTime)) f.times = [...f.times, newTime].sort();
@@ -64,38 +66,49 @@
 
   const names = (ids) => ids.map((id) => data.targets.find((x) => x.id === id)?.name ?? id);
   const join = (list) => (list.length <= 1 ? list.join('') : list.slice(0, -1).join(', ') + ' ' + t('bk.wz.and') + ' ' + list.at(-1));
+  const areaOk = (a) => !a.on || a.mode === 'all' || a.pick.length > 0;
 
-  /** "Backs up all worlds and plugins daily at 04:00 to Local, keeps 7 days daily, 4 weeks weekly, 3 months monthly." */
+  /** "Backs up all worlds, the plugins and the server files daily at 04:00 to Local and keeps …" */
   const summary = $derived.by(() => {
     if (!f) return '';
     const what = [];
-    if (allWorlds) what.push(f.skipWorlds.length ? t('bk.wz.s.allWorldsBut', { list: f.skipWorlds.join(', ') }) : t('bk.wz.s.allWorlds'));
-    else if (f.worlds.length) what.push(t('bk.wz.s.worlds', { list: join(f.worlds) }));
-    if (f.plugins) what.push(f.pluginJars ? t('bk.wz.s.pluginsJars') : t('bk.wz.s.plugins'));
-    if (f.serverFiles) what.push(t('bk.wz.s.server'));
+    const w = f.worlds;
+    if (w.on) {
+      if (w.mode === 'pick') what.push(t('bk.wz.s.worlds', { list: join(w.pick) }));
+      else what.push(w.skip.length ? t('bk.wz.s.allWorldsBut', { list: w.skip.join(', ') }) : t('bk.wz.s.allWorlds'));
+    }
+    if (f.plugins.on) {
+      what.push(f.plugins.mode === 'pick' ? t('bk.wz.s.pluginsSome', { n: f.plugins.pick.length })
+        : f.pluginJars ? t('bk.wz.s.pluginsJars') : t('bk.wz.s.plugins'));
+    }
+    if (f.server.on) what.push(f.server.mode === 'pick' ? t('bk.wz.s.serverSome', { n: f.server.pick.length }) : t('bk.wz.s.server'));
     const when = f.when === 'times' && f.times.length ? t('bk.wz.s.at', { times: join(f.times) })
-      : f.when === 'interval' ? t('bk.wz.s.every', { n: f.intervalHours }) : t('bk.wz.s.manual');
+      : f.when === 'interval' ? (Number(f.intervalHours) === 1 ? t('bk.wz.s.hourly') : t('bk.wz.s.every', { n: f.intervalHours })) : t('bk.wz.s.manual');
     const keep = [];
     if (f.keep.mode === 'all') keep.push(t('bk.wz.s.keep.all'));
     else if (f.keep.mode === 'last') keep.push(t('bk.wz.s.keep.last', { n: f.keep.last }));
     else for (const k of ['allDays', 'hourly', 'daily', 'weekly', 'monthly', 'yearly', 'newest']) if (Number(f.keep[k]) > 0) keep.push(t('bk.wz.s.keep.' + k, { n: f.keep[k] }));
-    const inc = f.incremental ? ' ' + t('bk.wz.s.incremental') : '';
     return t('bk.wz.s.sentence', {
       what: what.length ? join(what) : t('bk.wz.s.nothing'), when,
       where: f.targets.length ? join(names(f.targets)) : '…', keep: keep.length ? join(keep) : t('bk.wz.s.keepNewest'),
-    }) + inc;
+    }) + (f.incremental ? ' ' + t('bk.wz.s.incremental') : '');
   });
 
-  const stepOk = (i) => i === 0 ? (f.worlds.length > 0 || f.plugins || f.serverFiles) && f.name.trim() && f.id.trim()
-    : i === 1 ? f.when !== 'times' || f.times.length > 0 : i === 2 ? f.targets.length > 0 : true;
+  const stepOk = (i) => i === 0
+    ? f.name.trim() && f.id.trim() && (f.worlds.on || f.plugins.on || f.server.on) && areaOk(f.worlds) && areaOk(f.plugins) && areaOk(f.server)
+    : i === 1 ? f.targets.length > 0 : f.when !== 'times' || f.times.length > 0;
 
   async function save() {
     busy = true;
     error = '';
     try {
+      const w = f.worlds;
       await api('POST', '/backups/jobs', {
-        isNew, id: f.id.trim().toLowerCase(), name: f.name.trim(), enabled: f.enabled, worlds: f.worlds, skipWorlds: f.skipWorlds,
-        plugins: f.plugins, pluginJars: f.plugins && f.pluginJars, serverFiles: f.serverFiles,
+        isNew, id: f.id.trim().toLowerCase(), name: f.name.trim(), enabled: f.enabled,
+        worlds: !w.on ? [] : w.mode === 'all' ? ['*'] : w.pick, skipWorlds: w.on && w.mode === 'all' ? w.skip : [],
+        plugins: f.plugins.on, pluginFolders: f.plugins.mode === 'all' ? ['*'] : f.plugins.pick,
+        pluginJars: f.plugins.on && f.pluginJars,
+        serverFiles: f.server.on, serverFileList: f.server.mode === 'all' ? ['*'] : f.server.pick,
         exclude: f.excludeText.split('\n').map((x) => x.trim()).filter(Boolean),
         times: f.when === 'times' ? f.times : [], intervalHours: f.when === 'interval' ? Number(f.intervalHours) || 1 : 0,
         onlyIfPlayed: f.onlyIfPlayed, beforeRestart: f.beforeRestart, beforeUpdates: f.beforeUpdates, targets: f.targets,
@@ -124,112 +137,136 @@
       busy = false;
     }
   }
+
+  /** Where a target puts its backups, in one line. */
+  function where(x) {
+    const o = x.options || {};
+    if (x.type === 'local') return o.path || '';
+    if (x.type === 'sftp') return (o.user ? o.user + '@' : '') + (o.host || '') + (o.path ? ':' + o.path : '');
+    if (x.type === 's3') return (o.bucket || '') + (o.prefix ? '/' + o.prefix : '');
+    return o.account || t('bk.wz.notConnected');
+  }
+
+  const AREAS = [
+    { key: 'worlds', ico: '🌍', list: () => worldList, info: 'bk.wz.allWorldsInfo', mono: false },
+    { key: 'plugins', ico: '🧩', list: () => pluginList, info: 'bk.wz.allPluginsInfo', mono: false },
+    { key: 'server', ico: '⚙️', list: () => serverList, info: 'bk.wz.allServerInfo', mono: true },
+  ];
 </script>
 
 <dialog bind:this={dialog} aria-labelledby="bk-wz-title">
   {#if f}
     <div class="wz">
-      <div class="top">
-        <h3 id="bk-wz-title">{isNew ? t('bk.jobs.new') : f.name}</h3>
+      <header class="top">
+        <div class="title">
+          <span class="eyebrow">{isNew ? t('bk.jobs.new') : t('bk.wz.edit')}</span>
+          <input id="bk-wz-title" class="name" type="text" maxlength="60" bind:value={f.name} placeholder={t('bk.wz.namePlaceholder')}
+            aria-label={t('bk.f.name')} oninput={() => { if (isNew && !idTouched) f.id = slug(f.name); }} />
+          {#if isNew}
+            <label class="id">{t('bk.f.id')}: <input type="text" maxlength="32" bind:value={f.id} oninput={() => (idTouched = true)} /></label>
+          {/if}
+        </div>
         {#if !isNew}<label class="switch"><input type="checkbox" bind:checked={f.enabled} /> <span>{t('bk.f.enabled')}</span></label>{/if}
         <button type="button" class="x" onclick={close} aria-label={t('common.close')}>✕</button>
-      </div>
+      </header>
 
       <ol class="steps">
         {#each STEPS as s, i (s)}
           <li>
-            <button type="button" class:on={step === i} class:done={i < step || !isNew}
+            <button type="button" class:on={step === i} class:done={!isNew || i < step}
               disabled={isNew && i > step && !STEPS.slice(0, i).every((_, k) => stepOk(k))}
-              onclick={() => (step = i)}><span class="num">{i + 1}</span>{t('bk.wz.step.' + s)}</button>
+              onclick={() => (step = i)}>
+              <span class="num">{i + 1}</span>
+              <span class="st"><strong>{t('bk.wz.step.' + s)}</strong><small>{t('bk.wz.stepHint.' + s)}</small></span>
+            </button>
           </li>
         {/each}
       </ol>
 
-      <p class="summary">{summary}</p>
       {#if error}<div class="error">{error}</div>{/if}
 
       <div class="body">
         {#if step === 0}
-          <div class="grid2">
-            <label class="field"><span class="label">{t('bk.f.name')}</span>
-              <input type="text" maxlength="60" bind:value={f.name} placeholder={t('bk.wz.namePlaceholder')}
-                oninput={() => { if (isNew && !idTouched) f.id = slug(f.name); }} /></label>
-            {#if isNew}
-              <label class="field"><span class="label">{t('bk.f.id')}</span>
-                <input type="text" maxlength="32" bind:value={f.id} oninput={() => (idTouched = true)} /></label>
-            {/if}
-          </div>
-          <div class="choice-cards">
-            <button type="button" class="card-choice" class:on={allWorlds || f.worlds.length > 0}
-              onclick={() => {
-                if (allWorlds || f.worlds.length > 0) { f.worlds = []; f.skipWorlds = []; } else f.worlds = ['*'];
-              }}>
-              <span class="ico">🌍</span><strong>{t('bk.wz.worlds')}</strong><span class="muted tiny">{t('bk.wz.worldsHint')}</span></button>
-            <button type="button" class="card-choice" class:on={f.plugins} onclick={() => (f.plugins = !f.plugins)}>
-              <span class="ico">🧩</span><strong>{t('bk.wz.plugins')}</strong><span class="muted tiny">{t('bk.wz.pluginsHint')}</span></button>
-            <button type="button" class="card-choice" class:on={f.serverFiles} onclick={() => (f.serverFiles = !f.serverFiles)}>
-              <span class="ico">⚙️</span><strong>{t('bk.wz.server')}</strong><span class="muted tiny">{t('bk.wz.serverHint')}</span></button>
-          </div>
-          {#if allWorlds || f.worlds.length > 0}
-            <div class="sub">
-              <span class="label">{t('bk.wz.whichWorlds')}</span>
-              <div class="chips">
-                {#each data.worlds as w (w)}
-                  <button type="button" class="chip" class:on={worldOn(w)} onclick={() => setWorld(w)}>{worldOn(w) ? '✓ ' : ''}{w}</button>
-                {/each}
-              </div>
-              <label class="switch"><input type="checkbox" checked={allWorlds} onchange={(e) => setAll(e.currentTarget.checked)} />
-                <span>{t('bk.wz.newWorlds')}</span></label>
-            </div>
-          {/if}
-          {#if f.plugins}
-            <label class="switch"><input type="checkbox" bind:checked={f.pluginJars} /> <span>{t('bk.f.pluginJars')}</span></label>
-          {/if}
-          <details>
-            <summary>{t('bk.f.exclude')} <span class="muted">({f.excludeText.split('\n').filter((x) => x.trim()).length})</span></summary>
-            <textarea rows="6" bind:value={f.excludeText} spellcheck="false"></textarea>
-            <span class="hint">{t('bk.f.excludeHint')}</span>
-          </details>
-        {:else if step === 1}
-          <div class="choice-cards">
-            {#each ['times', 'interval', 'manual'] as w (w)}
-              <button type="button" class="card-choice" class:on={f.when === w} onclick={() => (f.when = w)}>
-                <span class="ico">{w === 'times' ? '🕓' : w === 'interval' ? '🔁' : '✋'}</span>
-                <strong>{t('bk.f.when.' + w)}</strong><span class="muted tiny">{t('bk.wz.whenHint.' + w)}</span></button>
+          <div class="areas">
+            {#each AREAS as a (a.key)}
+              {@const x = f[a.key]}
+              {@const list = a.list()}
+              <section class="tile" class:off={!x.on}>
+                <div class="t-head">
+                  <span class="ico">{a.ico}</span>
+                  <div class="t-title"><strong>{t('bk.wz.' + a.key)}</strong><small>{t('bk.wz.' + a.key + 'Hint')}</small></div>
+                  <label class="toggle" title={x.on ? t('bk.wz.included') : t('bk.wz.off')}>
+                    <input type="checkbox" bind:checked={x.on} /><span></span></label>
+                </div>
+                {#if x.on}
+                  <div class="seg" role="radiogroup">
+                    {#each ['all', 'pick'] as m (m)}
+                      <button type="button" role="radio" aria-checked={x.mode === m} class:on={x.mode === m}
+                        onclick={() => { x.mode = m; if (m === 'pick' && !x.pick.length) x.pick = list.filter((v) => !x.skip.includes(v)); }}>
+                        {t('bk.wz.' + m)}</button>
+                    {/each}
+                  </div>
+                  {#if x.mode === 'all'}
+                    <p class="info">{t(a.info, { n: list.length })}</p>
+                    {#if x.skip.length}
+                      <div class="chips">
+                        {#each x.skip as s (s)}
+                          <span class="chip">{t('bk.wz.except')} {s}
+                            <button type="button" class="chip-x" aria-label={t('bk.delete')} onclick={() => (x.skip = x.skip.filter((v) => v !== s))}>✕</button></span>
+                        {/each}
+                      </div>
+                    {/if}
+                  {:else}
+                    <div class="pick-head">
+                      <span class="muted tiny">{t('bk.wz.picked', { n: x.pick.length, total: list.length })}</span>
+                      <button type="button" class="link" onclick={() => (x.pick = x.pick.length === list.length ? [] : [...list])}>
+                        {x.pick.length === list.length ? t('bk.wz.none') : t('bk.wz.everyOne')}</button>
+                    </div>
+                    <div class="pick" class:mono={a.mono}>
+                      {#each list as v (v)}
+                        <label class="row"><input type="checkbox" checked={x.pick.includes(v)} onchange={() => (x.pick = toggle(x.pick, v))} />
+                          <span>{v}</span></label>
+                      {:else}
+                        <p class="muted tiny pad">{t('bk.wz.nothingThere')}</p>
+                      {/each}
+                    </div>
+                    {#if !x.pick.length}<p class="warn tiny">{t('bk.wz.pickNone')}</p>{/if}
+                  {/if}
+                  {#if a.key === 'plugins'}
+                    <div class="t-foot">
+                      <label class="switch small"><input type="checkbox" bind:checked={f.pluginJars} /> <span>{t('bk.f.pluginJars')}</span></label>
+                      <details>
+                        <summary>{t('bk.f.exclude')} <span class="muted">({f.excludeText.split('\n').filter((v) => v.trim()).length})</span></summary>
+                        <textarea rows="5" bind:value={f.excludeText} spellcheck="false"></textarea>
+                        <span class="hint">{t('bk.f.excludeHint')}</span>
+                      </details>
+                    </div>
+                  {/if}
+                {:else}
+                  <p class="info muted">{t('bk.wz.off')}</p>
+                {/if}
+              </section>
             {/each}
           </div>
-          {#if f.when === 'times'}
-            <div class="sub">
-              <div class="chips">
-                {#each f.times as time (time)}
-                  <span class="chip on">{time}<button type="button" class="chip-x" aria-label={t('bk.delete')}
-                    onclick={() => (f.times = f.times.filter((x) => x !== time))}>✕</button></span>
-                {/each}
-              </div>
-              <div class="add-time">
-                <input type="time" bind:value={newTime} />
-                <button type="button" class="secondary" onclick={addTime}>+ {t('bk.f.addTime')}</button>
-              </div>
-            </div>
-          {:else if f.when === 'interval'}
-            <div class="sub inline">
-              <span>{t('bk.f.every')}</span>
-              <input type="number" min="1" max="168" bind:value={f.intervalHours} />
-              <span>{t('bk.f.hours')}</span>
-            </div>
-          {/if}
-          <div class="options">
-            <label class="switch"><input type="checkbox" bind:checked={f.onlyIfPlayed} /> <span>{t('bk.f.onlyIfPlayed')}</span></label>
-            <label class="switch"><input type="checkbox" bind:checked={f.beforeUpdates} /> <span>{t('bk.f.beforeUpdates')}</span></label>
-            <label class="switch"><input type="checkbox" bind:checked={f.beforeRestart} /> <span>{t('bk.f.beforeRestart')}</span></label>
-          </div>
-        {:else if step === 2}
+        {:else if step === 1}
           {#if data.targets.length}
-            <div class="choice-cards">
+            <div class="targets">
               {#each data.targets as x (x.id)}
-                <button type="button" class="card-choice" class:on={f.targets.includes(x.id)} onclick={() => (f.targets = toggle(f.targets, x.id))}>
-                  <span class="type">{t('bk.type.' + x.type)}</span><strong>{x.name}</strong>
-                  <span class="muted tiny">{f.targets.includes(x.id) ? '✓ ' + t('bk.wz.chosen') : t('bk.wz.notChosen')}</span></button>
+                {@const on = f.targets.includes(x.id)}
+                <button type="button" class="tile target" class:chosen={on} aria-pressed={on} onclick={() => (f.targets = toggle(f.targets, x.id))}>
+                  <div class="t-head">
+                    <span class="type">{t('bk.type.' + x.type)}</span>
+                    <span class="check" class:on>{on ? '✓' : ''}</span>
+                  </div>
+                  <strong class="tname">{x.name}</strong>
+                  <span class="where">{where(x)}</span>
+                  {#if x.maxGb > 0}
+                    <div class="meter"><span style="width: {Math.min(100, (x.used / (x.maxGb * 1073741824)) * 100)}%"></span></div>
+                    <span class="muted tiny">{size(x.used)} / {size(x.maxGb * 1073741824)}</span>
+                  {:else}
+                    <span class="muted tiny">{t('bk.wz.used', { size: size(x.used || 0) })}</span>
+                  {/if}
+                </button>
               {/each}
             </div>
             <p class="hint">{t('bk.wz.whereHint')}</p>
@@ -237,11 +274,73 @@
             <p class="muted">{t('bk.wz.noTargets')}</p>
           {/if}
         {:else}
-          <KeepStep bind:f backups={data.backups} {size} />
+          <div class="plan">
+            <section class="tile">
+              <div class="t-head">
+                <span class="ico">🕓</span>
+                <div class="t-title"><strong>{t('bk.wz.when')}</strong><small>{t('bk.wz.whenSub')}</small></div>
+              </div>
+              <div class="seg" role="radiogroup">
+                {#each ['times', 'interval', 'manual'] as w (w)}
+                  <button type="button" role="radio" aria-checked={f.when === w} class:on={f.when === w} onclick={() => (f.when = w)}>
+                    {t('bk.f.when.' + w)}</button>
+                {/each}
+              </div>
+              {#if f.when === 'times'}
+                <div class="chips">
+                  {#each f.times as time (time)}
+                    <span class="chip on">{time}<button type="button" class="chip-x" aria-label={t('bk.delete')}
+                      onclick={() => (f.times = f.times.filter((x) => x !== time))}>✕</button></span>
+                  {/each}
+                </div>
+                <div class="add-time">
+                  <input type="time" bind:value={newTime} />
+                  <button type="button" class="secondary" onclick={addTime}>+ {t('bk.f.addTime')}</button>
+                </div>
+              {:else if f.when === 'interval'}
+                <div class="inline">
+                  <span>{t('bk.f.every')}</span>
+                  <input type="number" min="1" max="168" bind:value={f.intervalHours} />
+                  <span>{t('bk.f.hours')}</span>
+                </div>
+              {:else}
+                <p class="info muted">{t('bk.wz.whenHint.manual')}</p>
+              {/if}
+              <div class="t-foot">
+                <label class="switch small"><input type="checkbox" bind:checked={f.onlyIfPlayed} /> <span>{t('bk.f.onlyIfPlayed')}</span></label>
+                <label class="switch small"><input type="checkbox" bind:checked={f.beforeUpdates} /> <span>{t('bk.f.beforeUpdates')}</span></label>
+                <label class="switch small"><input type="checkbox" bind:checked={f.beforeRestart} /> <span>{t('bk.f.beforeRestart')}</span></label>
+              </div>
+            </section>
+
+            <section class="tile">
+              <div class="t-head">
+                <span class="ico">💾</span>
+                <div class="t-title"><strong>{t('bk.wz.how')}</strong><small>{t('bk.wz.howSub')}</small></div>
+              </div>
+              <div class="seg" role="radiogroup">
+                <button type="button" role="radio" aria-checked={!f.incremental} class:on={!f.incremental} onclick={() => (f.incremental = false)}>
+                  {t('bk.wz.full')}</button>
+                <button type="button" role="radio" aria-checked={f.incremental} class:on={f.incremental} onclick={() => (f.incremental = true)}>
+                  {t('bk.wz.incremental')}</button>
+              </div>
+              <p class="info">{f.incremental ? t('bk.wz.incrementalHint', { n: fullEveryDays(f.keep) }) : t('bk.wz.fullHint')}</p>
+            </section>
+
+            <section class="tile wide">
+              <div class="t-head">
+                <span class="ico">🗓</span>
+                <div class="t-title"><strong>{t('bk.wz.howLong')}</strong><small>{t('bk.wz.howLongSub')}</small></div>
+              </div>
+              <KeepStep bind:f backups={data.backups} {size} />
+            </section>
+          </div>
         {/if}
       </div>
 
-      <div class="foot">
+      <p class="summary"><span class="s-label">{t('bk.wz.summary')}</span> {summary}</p>
+
+      <footer class="foot">
         {#if !isNew}<button type="button" class="danger-outline" disabled={busy} onclick={remove}>{t('bk.delete')}</button>{/if}
         <span class="grow"></span>
         {#if step > 0}<button type="button" class="ghost" onclick={() => step--}>← {t('bk.wz.back')}</button>{/if}
@@ -250,14 +349,14 @@
         {:else}
           <button type="button" disabled={busy || !STEPS.every((_, i) => stepOk(i))} onclick={save}>{isNew ? t('bk.wz.create') : t('common.save')}</button>
         {/if}
-      </div>
+      </footer>
     </div>
   {/if}
 </dialog>
 
 <style>
   dialog {
-    width: min(680px, calc(100vw - 32px));
+    width: min(940px, calc(100vw - 32px));
     max-height: calc(100dvh - 32px);
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -270,17 +369,56 @@
   }
   .wz {
     display: grid;
-    gap: 14px;
-    padding: 18px 20px 20px;
+    gap: 16px;
+    padding: 18px 20px 18px;
   }
+
+  /* header: the name of the job is the title */
   .top {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 12px;
   }
-  .top h3 {
-    margin: 0;
+  .title {
     flex: 1;
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  .eyebrow {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .name {
+    font-size: 1.3rem;
+    font-weight: 700;
+    padding: 4px 8px;
+    margin-left: -8px;
+    border: 1px solid transparent;
+    background: transparent;
+    width: 100%;
+  }
+  .name:hover,
+  .name:focus {
+    border-color: var(--border);
+    background: var(--surface-2);
+  }
+  .id {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 0.78rem;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .id input {
+    width: 180px;
+    padding: 2px 6px;
+    font: 0.78rem ui-monospace, SFMono-Regular, Consolas, monospace;
   }
   .x {
     background: transparent;
@@ -288,23 +426,26 @@
     border: 0;
     padding: 4px 8px;
   }
+
+  /* steps */
   .steps {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
   }
   .steps button {
     width: 100%;
     justify-content: flex-start;
-    gap: 8px;
-    padding: 8px 10px;
-    font-size: 0.86rem;
+    gap: 10px;
+    padding: 9px 12px;
     background: var(--surface-2);
     color: var(--muted);
     border: 1px solid var(--border);
+    border-radius: 12px;
+    text-align: left;
   }
   .steps button.done {
     color: var(--text);
@@ -317,119 +458,289 @@
   .num {
     display: inline-grid;
     place-items: center;
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
-    font-size: 0.75rem;
+    font-size: 0.78rem;
     background: var(--surface);
-    border: 1px solid currentColor;
+    border: 1.5px solid currentColor;
     flex: none;
   }
-  .summary {
-    margin: 0;
-    padding: 12px 14px;
-    border-radius: 12px;
-    background: color-mix(in srgb, var(--accent) 8%, var(--surface-2));
-    font-size: 0.92rem;
-    line-height: 1.45;
+  .st {
+    display: grid;
+    line-height: 1.2;
   }
+  .st strong {
+    font-size: 0.9rem;
+  }
+  .st small {
+    font-size: 0.74rem;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
   .body {
-    display: grid;
-    gap: 14px;
-    min-height: 260px;
-    align-content: start;
+    min-height: 330px;
+    max-height: calc(100dvh - 330px);
+    overflow-y: auto;
+    padding: 2px;
+    margin: -2px;
   }
-  .grid2 {
-    display: grid;
-    gap: 12px;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  }
-  .field {
-    display: grid;
-    gap: 6px;
-    margin: 0;
-    font-weight: 400;
-    align-content: start;
-  }
-  .label {
-    font-weight: 600;
-    font-size: 0.86rem;
-  }
-  .choice-cards {
-    display: grid;
+
+  /* tiles */
+  .tile {
+    display: flex;
+    flex-direction: column;
     gap: 10px;
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  }
-  .card-choice {
-    display: grid;
-    justify-items: start;
-    justify-content: stretch;
-    text-align: left;
-    gap: 3px;
-    padding: 12px 14px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
     background: var(--surface-2);
-    color: var(--text);
-    border: 1.5px solid var(--border);
-    border-radius: 12px;
-    font-weight: 400;
+    min-width: 0;
   }
-  .card-choice.on {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  .tile.off {
+    background: transparent;
+    border-style: dashed;
+  }
+  .t-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
   }
   .ico {
-    font-size: 1.2rem;
+    display: inline-grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 1.05rem;
+    flex: none;
+  }
+  .t-title {
+    flex: 1;
+    display: grid;
+    line-height: 1.25;
+    min-width: 0;
+  }
+  .t-title small {
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+  .t-foot {
+    display: grid;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .info {
+    margin: 0;
+    font-size: 0.84rem;
+  }
+
+  /* page 1 */
+  .areas {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+  }
+  .seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+  .seg button {
+    padding: 6px 8px;
+    font-size: 0.84rem;
+    background: transparent;
+    color: var(--muted);
+    border: 0;
+    border-radius: 7px;
+  }
+  .seg button.on {
+    background: color-mix(in srgb, var(--accent) 14%, var(--surface-2));
+    color: var(--accent);
+  }
+  .pick-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .link {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    color: var(--accent);
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+  .pick {
+    display: grid;
+    max-height: 190px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+  }
+  .pick .row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0;
+    padding: 6px 10px;
+    font-weight: 400;
+    font-size: 0.86rem;
+    cursor: pointer;
+  }
+  .pick .row + .row {
+    border-top: 1px solid var(--border);
+  }
+  .pick.mono .row span {
+    font: 0.8rem ui-monospace, SFMono-Regular, Consolas, monospace;
+  }
+  .pick input,
+  .switch input {
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    margin: 0;
+    flex: none;
+    accent-color: var(--accent);
+  }
+  .pad {
+    padding: 8px 10px;
+    margin: 0;
+  }
+  .warn {
+    color: var(--warn);
+    margin: 0;
+  }
+
+  /* on/off switch of a tile */
+  .toggle {
+    position: relative;
+    margin: 0;
+    flex: none;
+    cursor: pointer;
+  }
+  .toggle input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+  }
+  .toggle span {
+    display: block;
+    width: 38px;
+    height: 22px;
+    border-radius: 999px;
+    background: var(--border);
+    transition: background 0.15s;
+  }
+  .toggle span::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.15s;
+  }
+  .toggle input:checked + span {
+    background: var(--accent);
+  }
+  .toggle input:checked + span::after {
+    transform: translateX(16px);
+  }
+  .toggle input:focus-visible + span {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* page 2 */
+  .targets {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  }
+  .tile.target {
+    align-items: stretch;
+    justify-content: flex-start;
+    text-align: left;
+    gap: 6px;
+    color: var(--text);
+    font-weight: 400;
+    border-width: 1.5px;
+  }
+  .tile.target.chosen {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 9%, var(--surface-2));
   }
   .type {
+    flex: 1;
     font-size: 0.7rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--muted);
   }
-  .sub {
+  .check {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border);
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+  .check.on {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .tname {
+    font-size: 1rem;
+  }
+  .where {
+    font: 0.78rem ui-monospace, SFMono-Regular, Consolas, monospace;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .meter {
+    height: 5px;
+    border-radius: 999px;
+    background: var(--surface);
+    overflow: hidden;
+    margin-top: 4px;
+  }
+  .meter span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+  }
+
+  /* page 3 */
+  .plan {
     display: grid;
-    gap: 8px;
-    padding: 12px 14px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
+    gap: 12px;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: stretch;
   }
-  .inline {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .inline input {
-    width: 80px;
-  }
-  .sub.inline {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .sub.inline input {
-    width: 90px;
-  }
-  .options {
-    display: grid;
-    gap: 8px;
-  }
-  .switch {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    margin: 0;
-    font-weight: 400;
-    font-size: 0.92rem;
-    cursor: pointer;
-  }
-  .switch input {
-    width: 17px;
-    height: 17px;
-    padding: 0;
-    margin: 0;
-    flex: none;
-    accent-color: var(--accent);
+  .tile.wide {
+    grid-column: 1 / -1;
   }
   .chips {
     display: flex;
@@ -440,12 +751,11 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    justify-content: flex-start;
-    padding: 5px 11px;
-    font-size: 0.85rem;
+    padding: 4px 10px;
+    font-size: 0.82rem;
     font-weight: 600;
     border-radius: 999px;
-    background: var(--surface-2);
+    background: var(--surface);
     color: var(--muted);
     border: 1px solid var(--border);
   }
@@ -467,45 +777,74 @@
   }
   .add-time input {
     width: 130px;
-    padding: 7px 10px;
+    padding: 6px 10px;
   }
   .add-time button {
-    padding: 7px 12px;
-    font-size: 0.88rem;
+    padding: 6px 12px;
+    font-size: 0.86rem;
+  }
+  .inline {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .inline input {
+    width: 90px;
+  }
+  .switch {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0;
+    font-weight: 400;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+  .switch.small {
+    font-size: 0.84rem;
   }
   textarea {
     width: 100%;
-    font: 0.85rem ui-monospace, SFMono-Regular, Consolas, monospace;
+    font: 0.8rem ui-monospace, SFMono-Regular, Consolas, monospace;
     color: var(--text);
-    background: var(--surface-2);
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 10px;
-    padding: 9px 11px;
+    padding: 8px 10px;
     margin-top: 8px;
     resize: vertical;
   }
   details summary {
     cursor: pointer;
-    font-size: 0.9rem;
+    font-size: 0.84rem;
   }
   .hint {
     font-size: 0.8rem;
     color: var(--muted);
-    margin: 0;
+    margin: 12px 0 0;
   }
   .tiny {
     font-size: 0.76rem;
   }
-  .small {
-    font-size: 0.84rem;
+
+  .summary {
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--accent) 7%, var(--surface-2));
+    font-size: 0.86rem;
+    line-height: 1.45;
+  }
+  .s-label {
+    font-weight: 700;
+    color: var(--accent);
+    margin-right: 4px;
   }
   .foot {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
     align-items: center;
-    border-top: 1px solid var(--border);
-    padding-top: 14px;
   }
   .grow {
     flex: 1;
@@ -520,13 +859,23 @@
     color: var(--bad);
     border: 1px solid color-mix(in srgb, var(--bad) 40%, transparent);
   }
+
+  @media (max-width: 820px) {
+    .areas,
+    .plan {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
   @media (max-width: 560px) {
-    .steps {
-      grid-template-columns: repeat(4, auto);
-      overflow-x: auto;
+    .st small {
+      display: none;
     }
     .steps button {
-      white-space: nowrap;
+      padding: 8px;
+      gap: 6px;
+    }
+    .body {
+      max-height: none;
     }
   }
 </style>

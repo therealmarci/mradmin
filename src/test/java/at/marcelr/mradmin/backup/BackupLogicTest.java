@@ -212,8 +212,8 @@ class BackupLogicTest {
     }
 
     private static BackupConfig.Job job(boolean jars) {
-        return new BackupConfig.Job("server", "Server", true, List.of("*"), List.of("mrpvp_arenas"), true, jars, true,
-                BackupConfig.DEFAULT_EXCLUDES, List.of(), 0, false, false, false, List.of("local"), Retention.Policy.DEFAULT,
+        return new BackupConfig.Job("server", "Server", true, List.of("*"), List.of("mrpvp_arenas"), true, List.of("*"), jars, true,
+                List.of("*"), BackupConfig.DEFAULT_EXCLUDES, List.of(), 0, false, false, false, List.of("local"), Retention.Policy.DEFAULT,
                 false);
     }
 

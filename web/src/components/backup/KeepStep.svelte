@@ -1,7 +1,6 @@
 <script>
   // Step "How long" of the job assistant, built like Synology's retention: keep all, only the last n, or rules with a
-  // tick and a number each. Below a time line that shows which backups stay, and "save space" (only changes; MRadmin
-  // places the full backups itself).
+  // tick and a number each. Below a time line that shows which backups stay (with "save space" full backups big).
   import { t } from '../../lib/i18n.js';
   import { preview, estimate, axis } from '../../lib/retention.js';
 
@@ -88,39 +87,34 @@
   {#if f.when === 'manual'}<p class="hint">{t('bk.keep.noSchedule')}</p>{/if}
 </div>
 
-<div class="sub">
-  <label class="switch"><input type="checkbox" bind:checked={f.incremental} /> <span><strong>{t('bk.wz.incremental')}</strong></span></label>
-  <span class="hint">{t('bk.wz.incrementalHint', { n: result.every })}</span>
-</div>
-
 <p class="hint always">{t('bk.keep.always')}</p>
 
 <style>
   .modes {
-    display: inline-flex;
-    gap: 4px;
-    padding: 4px;
-    border-radius: 12px;
-    background: var(--surface-2);
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--surface);
     border: 1px solid var(--border);
-    justify-self: start;
-    flex-wrap: wrap;
   }
   .modes button {
-    padding: 7px 14px;
-    font-size: 0.88rem;
+    padding: 6px 8px;
+    font-size: 0.84rem;
     background: transparent;
     color: var(--muted);
     border: 0;
-    border-radius: 9px;
+    border-radius: 7px;
   }
   .modes button.on {
-    background: var(--surface);
+    background: color-mix(in srgb, var(--accent) 14%, var(--surface-2));
     color: var(--accent);
-    box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
   }
   .rules {
     display: grid;
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 12px;
     overflow: hidden;
@@ -136,6 +130,7 @@
     border-top: 1px solid var(--border);
   }
   .rule.single {
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 12px;
     padding: 10px 12px;
@@ -179,7 +174,8 @@
     gap: 10px;
     padding: 12px 14px 10px;
     border-radius: 12px;
-    background: var(--surface-2);
+    background: var(--surface);
+    border: 1px solid var(--border);
   }
   .p-head {
     display: flex;
@@ -295,11 +291,6 @@
     }
     .unit {
       font-size: 0.78rem;
-    }
-    .modes {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      justify-self: stretch;
     }
     .modes button {
       padding: 7px 4px;

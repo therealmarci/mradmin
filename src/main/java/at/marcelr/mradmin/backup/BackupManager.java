@@ -1162,7 +1162,7 @@ public final class BackupManager {
                     throw new IOException("a local target is needed for the backup before restoring");
                 }
                 BackupConfig.Job before = new BackupConfig.Job(b.job(), source == null ? b.jobName() : source.name(), true,
-                        worlds, List.of(), plugins || jars, jars, serverFiles,
+                        worlds, List.of(), plugins || jars, List.of("*"), jars, serverFiles, List.of("*"),
                         source == null ? BackupConfig.DEFAULT_EXCLUDES : source.exclude(), List.of(), 0, false, false, false,
                         List.of(localTargets.getFirst()), Retention.Policy.rules(0, 0, 0, 0, 0, 0, 0), false);
                 cancel = false;
