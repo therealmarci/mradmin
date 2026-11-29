@@ -648,7 +648,7 @@ public final class BackupRoutes {
         audit(http, "backup-download", b.id());
         http.exchange().getResponseHeaders().set("Content-Disposition", "attachment; filename=\"" + b.id() + ".zip\"");
         try (OutputStream out = http.stream("application/zip")) {
-            backups().download(b.id(), http.param("target"), out);
+            backups().download(b.id(), http.query().get("target"), out);
         }
     }
 
@@ -669,7 +669,7 @@ public final class BackupRoutes {
             http.json(200, Map.of("available", false));
             return;
         }
-        String path = http.param("path") == null ? "" : http.param("path");
+        String path = http.query().getOrDefault("path", "");
         if (!path.isEmpty() && !path.endsWith("/")) {
             path += "/";
         }
