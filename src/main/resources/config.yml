@@ -17,7 +17,7 @@
 # ==============================================================================
 
 # Do not change - used for automatic config updates.
-config-version: 70
+config-version: 71
 
 
 # ------------------------------------------------------------------------------
@@ -440,6 +440,26 @@ server:
   stop-timeout-seconds: 180
 
 
+# Backups of worlds, plugins and server files - like the plugin Backuper, but set up in the web interface
+# (Server -> Backups, permissions mradmin.backup.*). The jobs (what, when, where to) and the targets (folder, SFTP,
+# S3, Google Drive, OneDrive, Dropbox) are in plugins/MRadmin/backups.yml. Each backup is one complete ZIP.
+# Guide: https://mrtechnology.marcelr.at/wiki/mradmin/backups/
+backup:
+  # Off = no job runs by itself (backups by hand and restoring keep working).
+  enabled: false
+  # Compression of the ZIP: 0 = none (fastest), 9 = smallest. Worlds hardly get smaller above 6.
+  compression-level: 6
+  # Read at most this many MB per second while packing (0 = as fast as the disk can), so the server is not slowed.
+  max-mb-per-second: 0
+  # Upload at most this many MB per second to SFTP, S3 and cloud targets (0 = no limit).
+  upload-mb-per-second: 0
+  # A restart whose countdown ends while a backup runs waits this long for it; then the backup is stopped.
+  restart-wait-minutes: 10
+  # Where backups are packed when a job has no local target, and where backups of other targets are fetched to
+  # before a restore (relative to the server folder or absolute). Never backed up itself.
+  temp-folder: "backups/.tmp"
+
+
 # Waiting room behind a proxy (Velocity): during restarts, stops and maintenance players wait on a second server
 # with the plugin MRwaitroom instead of being kicked, and come back by themselves. Needs a proxy with
 # "bungee-plugin-message-channel = true" and the waiting room as a server there. Off by default.
@@ -849,7 +869,7 @@ logging:
 notifications:
   # Kinds switched off for everyone (no inbox, push or game line), e.g. [update-ready, lag].
   # MRadmin: ticket-new, ticket-mine, ticket-message, application, server-crash, update-available, update-ready, lag,
-  # maintenance. Other plugins: chunks-locked, chunks-shed (MRchunks), pvp-review (MRpvp).
+  # maintenance, backup-failed. Other plugins: chunks-locked, chunks-shed (MRchunks), pvp-review (MRpvp).
   disabled: []
 
 
@@ -1002,6 +1022,25 @@ discord:
     paper-rollback:
       enabled: true
       color: "#E67E22"
+    # Backups (section backup): made, failed, damaged, restore planned, restored.
+    backup-done:
+      enabled: true
+      color: "#2ECC71"
+    backup-failed:
+      enabled: true
+      color: "#E74C3C"
+    backup-broken:
+      enabled: true
+      color: "#E74C3C"
+    backup-restore-planned:
+      enabled: true
+      color: "#E67E22"
+    backup-restored:
+      enabled: true
+      color: "#3498DB"
+    backup-restore-failed:
+      enabled: true
+      color: "#992D22"
 
 
 # ------------------------------------------------------------------------------

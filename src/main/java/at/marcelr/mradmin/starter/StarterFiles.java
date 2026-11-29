@@ -130,6 +130,16 @@ public final class StarterFiles {
         return dir.resolve("paper-pending.properties");
     }
 
+    /** A backup to put back before the next start (written by MRadmin, carried out by the starter, see Restore). */
+    public Path restore() {
+        return dir.resolve("restore.properties");
+    }
+
+    /** What the last restore did ({@code id}, {@code ok}, {@code files}, {@code error}, {@code time}) - read by MRadmin. */
+    public Path restoreResult() {
+        return dir.resolve("restore-result.properties");
+    }
+
     /** Settings only the server owner changes on the machine itself (Java, mode) - not from the web. */
     public Path local() {
         return server.resolve("mrserver.properties");

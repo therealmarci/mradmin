@@ -31,6 +31,7 @@ val jacksonVersion = providers.gradleProperty("jacksonVersion").get()
 val mariadbVersion = providers.gradleProperty("mariadbVersion").get()
 val libertyBansVersion = providers.gradleProperty("libertyBansVersion").get()
 val omnibusVersion = providers.gradleProperty("omnibusVersion").get()
+val jschVersion = providers.gradleProperty("jschVersion").get()
 val supportedGameVersions = providers.gradleProperty("supportedGameVersions").get()
 // BET = Beta; ältere Versionen: 0.x und Versionen mit Suffix (1.1.0-rc.1)
 val isPrerelease = if (newScheme) pluginVersion.startsWith("BET", ignoreCase = true)
@@ -69,6 +70,8 @@ dependencies {
     implementation("com.yubico:webauthn-server-core:$webauthnVersion") {
         exclude(group = "org.slf4j") // bringt Paper mit
     }
+    // SFTP-Ziel der Backups (JSch, gepflegter Fork) - steckt mit in der JAR (umbenannt, siehe shadowJar).
+    implementation("com.github.mwiede:jsch:$jschVersion")
     // Feste, stabile Jackson-Version statt des Bereichs aus Yubicos POM (der sonst ein SNAPSHOT erwischen kann).
     implementation(enforcedPlatform("com.fasterxml.jackson:jackson-bom:$jacksonVersion"))
     implementation("com.fasterxml.jackson.core:jackson-core") // Version aus der BOM; nötig zum Kompilieren
@@ -161,6 +164,7 @@ tasks.shadowJar {
     relocate("upokecenter", "$lib.upokecenter")
     relocate("com.upokecenter", "$lib.upokecenter")
     relocate("org.jspecify", "$lib.jspecify")
+    relocate("com.jcraft.jsch", "$lib.jsch")
     exclude("META-INF/maven/**", "META-INF/*.kotlin_module")
     // Die Plugin-JAR ist zugleich der Starter: java -jar MRadmin-....jar setup (siehe starter/Main).
     manifest { attributes["Main-Class"] = "at.marcelr.mradmin.starter.Main" }

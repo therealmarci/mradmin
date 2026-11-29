@@ -52,10 +52,12 @@ public final class MRAdminCommand implements TabExecutor {
 
     private final MRAdmin plugin;
     private final ServerCommand serverCommand;
+    private final BackupCommand backupCommand;
 
     public MRAdminCommand(MRAdmin plugin) {
         this.plugin = plugin;
         this.serverCommand = new ServerCommand(plugin);
+        this.backupCommand = new BackupCommand(plugin);
     }
 
     private Messages messages() {
@@ -142,6 +144,7 @@ public final class MRAdminCommand implements TabExecutor {
                 }
             }
             case "restart", "neustart", "stop", "shutdown", "starter" -> serverCommand.handle(sender, args);
+            case "backup", "backups", "sicherung" -> backupCommand.handle(sender, args);
             case "version", "ver" -> {
                 // For players too (in mradmin.player).
                 if (sender.hasPermission("mradmin.version")) {
@@ -178,6 +181,9 @@ public final class MRAdminCommand implements TabExecutor {
         }
         if (sender.hasPermission(at.marcelr.mradmin.Perms.SERVER_RESTART)) {
             messages().send(sender, "help-server");
+        }
+        if (sender.hasPermission(at.marcelr.mradmin.Perms.BACKUP_VIEW)) {
+            messages().send(sender, "help-backup");
         }
         if (sender.hasPermission(at.marcelr.mradmin.Perms.ADMIN_STORAGE)) {
             messages().send(sender, "help-storage");
@@ -704,6 +710,7 @@ public final class MRAdminCommand implements TabExecutor {
             addIf(sender, PERM_RELOAD, options, "reload");
             addIf(sender, at.marcelr.mradmin.Perms.NOTIFY_MUTE, options, "mute");
             addIf(sender, at.marcelr.mradmin.Perms.SERVER_RESTART, options, "restart", "stop", "starter");
+            addIf(sender, at.marcelr.mradmin.Perms.BACKUP_VIEW, options, "backup");
             addIf(sender, at.marcelr.mradmin.Perms.ADMIN_STORAGE, options, "storage");
             addIf(sender, at.marcelr.mradmin.Perms.WEB_MANAGE, options, "mail");
             options.add("help");
@@ -758,6 +765,7 @@ public final class MRAdminCommand implements TabExecutor {
                     }
                 }
                 case "restart", "neustart", "stop", "shutdown", "starter" -> options.addAll(ServerCommand.complete(sender, args));
+                case "backup", "backups", "sicherung" -> options.addAll(BackupCommand.complete(plugin, sender, args));
                 case "mail" -> {
                     if (args.length == 2) {
                         options.add("test");

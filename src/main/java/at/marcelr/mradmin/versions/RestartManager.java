@@ -94,10 +94,17 @@ public final class RestartManager {
         if (delayMillis > 0) {
             announce(delayMillis, true);
         }
+        if (restart && "schedule".equals(by)) {
+            plugin.backups().beforeRestart();
+        }
         task = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             long left = endsAt - System.currentTimeMillis();
             long seconds = (left + 999) / 1000;
             if (left <= 0) {
+                // a running backup would read files the shutdown writes - wait for it (backup.restart-wait-minutes)
+                if (plugin.backups().holdRestart()) {
+                    return;
+                }
                 task.cancel();
                 goDown();
                 return;

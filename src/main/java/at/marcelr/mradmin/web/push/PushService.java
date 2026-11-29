@@ -81,6 +81,8 @@ public final class PushService {
             new Kind("update-ready", Perms.VERSIONS_VIEW, null, false, Game.LINE),
             new Kind("lag", Perms.STATUS_HEALTH, Feature.SERVER_STATUS, true, Game.OWN),
             new Kind("maintenance", Perms.MAINTENANCE_VIEW, Feature.MAINTENANCE, true, Game.NONE),
+            // a backup or a restore failed - done once the next backup of the job works
+            new Kind("backup-failed", Perms.BACKUP_VIEW, null, true, Game.LINE),
             // restart, admin mode, announcement started from a Stream Deck - for those who see the log
             new Kind("deck-action", Perms.WEB_AUDIT, null, false, Game.NONE));
 

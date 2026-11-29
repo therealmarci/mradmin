@@ -75,6 +75,7 @@ permissions:
       mradmin.maintenance.bypass: true
       mradmin.maintenance.notify: true
       mradmin.versions.view: true
+      mradmin.backup.view: true
       mradmin.mode: true
       # LibertyBans (if installed): view punishments, history and the ban and mute lists
       libertybans.commands: true
@@ -94,6 +95,7 @@ permissions:
       mradmin.player.kick: true
       mradmin.web.console.view: true
       mradmin.applications: true
+      mradmin.backup.run: true
       # LibertyBans: kick, mute and warn players (and lift mutes and warns)
       libertybans.kick.do.target.uuid: true
       libertybans.mute.do.target.uuid: true
@@ -121,6 +123,9 @@ permissions:
       mradmin.appearance: true
       mradmin.server.restart: true
       mradmin.server.setup: true
+      mradmin.backup.manage: true
+      mradmin.backup.download: true
+      mradmin.backup.restore: true
       mradmin.web.console.execute: true
       mradmin.map.admin: true
       # LibertyBans: ban and unban players (also decide unban requests)
@@ -301,6 +306,31 @@ permissions:
   mradmin.server.setup:
     description: "/mradmin starter setup - write the starter files (mrserver.sh, mrserver.cmd) into the server folder."
     default: op
+
+  # ------------------------------------------------------------ Backups
+  mradmin.backup.view:
+    description: "Backups: see jobs, targets and the list of backups (web interface, /mradmin backup list|status)."
+    default: op
+  mradmin.backup.run:
+    description: "Backups: start a job now (web interface, /mradmin backup run <job>)."
+    default: op
+    children:
+      mradmin.backup.view: true
+  mradmin.backup.manage:
+    description: "Backups: create and edit jobs and targets, pin, check and delete backups."
+    default: op
+    children:
+      mradmin.backup.run: true
+  mradmin.backup.download:
+    description: "Backups: download a backup (holds all plugin configs with their passwords)."
+    default: op
+    children:
+      mradmin.backup.view: true
+  mradmin.backup.restore:
+    description: "Backups: restore a backup on the next restart (needs the starter and a fresh sign-in)."
+    default: op
+    children:
+      mradmin.backup.view: true
 
   # ------------------------------------------------------------ Web map
   mradmin.map:

@@ -397,6 +397,8 @@ public final class StarterLink {
                             + (d.length > 1 ? d[1] : "?") + ". It is skipped until a newer build comes.");
                     plugin.discord().log("paper-rollback", "bad", d[0], "old", d.length > 1 ? d[1] : "?");
                 }
+                case "backup-restored" -> plugin.backups().restoreReported(true, e.detail());
+                case "backup-restore-failed" -> plugin.backups().restoreReported(false, e.detail());
                 default -> {
                     // stop-timeout and future kinds: console only.
                     plugin.getLogger().info("Starter: " + e.kind() + " " + e.detail() + " (" + when + ")");
@@ -493,6 +495,7 @@ public final class StarterLink {
         paperStaged = update.id();
         plugin.getLogger().info("Paper build " + update.id() + " is downloaded - it is installed on the next restart.");
         plugin.push("update-ready", "paper:" + update.id(), "paper-ready", "/admin/server", null, "build", update.id());
+        plugin.backups().beforeUpdate();
     }
 
     /** Paper build downloaded ahead and installed on the next restart, -1 = none. */

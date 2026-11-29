@@ -99,6 +99,12 @@ public final class Supervisor {
             }
             Files.deleteIfExists(files.action());
             Files.deleteIfExists(files.heartbeat());
+            // A backup to put back (ordered in MRadmin's web interface) - while Paper is down.
+            Restore.Result restored = Restore.runPending(files, this::say);
+            if (restored != null) {
+                files.addEvent(restored.ok() ? "backup-restored" : "backup-restore-failed",
+                        restored.id() + "|" + (restored.ok() ? restored.files() : restored.error()));
+            }
             if (files.waitroom()) {
                 removeMradmin();
             }

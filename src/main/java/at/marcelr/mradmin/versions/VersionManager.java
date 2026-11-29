@@ -939,6 +939,7 @@ public final class VersionManager {
             plugin.getLogger().info((fresh ? "Installed " : "Downloaded ") + e.name + " " + release.version() + " (" + who
                     + ") - it is " + (fresh ? "loaded" : "installed") + " on the next start.");
             if (!fresh) {
+                plugin.backups().beforeUpdate();
                 plugin.push("update-ready", "plugin:" + e.name + ":" + release.version(), "update-ready", "/admin/server/plugins",
                         null, "plugin", e.name, "version", release.version());
                 Bukkit.getScheduler().runTask(plugin, () -> plugin.discord().log("plugin-update-downloaded",
@@ -1030,6 +1031,7 @@ public final class VersionManager {
             plugin.getLogger().info((fresh ? "Installed " : "Downloaded ") + e.name + " " + label + " (based on " + dev.base()
                     + ", " + who + ") - it is " + (fresh ? "loaded" : "installed") + " on the next start.");
             if (!fresh) {
+                plugin.backups().beforeUpdate();
                 plugin.push("update-ready", "plugin:" + e.name + ":" + label, "update-ready", "/admin/server/plugins",
                         null, "plugin", e.name, "version", label);
                 Bukkit.getScheduler().runTask(plugin, () -> plugin.discord().log("plugin-update-downloaded",

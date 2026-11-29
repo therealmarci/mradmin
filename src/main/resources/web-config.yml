@@ -250,6 +250,48 @@ sections:
         name: {de: Herunterfahren höchstens, en: Shutdown at most}
         help: {de: "So lange darf das Herunterfahren dauern, dann beendet der Starter den Server.", en: "Shutting down may take this long, then the starter ends the server."}
 
+  - id: backup
+    name: {de: Backups, en: Backups}
+    group: {de: "Server & Neustarts", en: "Server & restarts"}
+    help: {de: "Sicherungen von Welten, Plugins und Server-Dateien. Aufträge und Ziele stellst du unter Server → Backups ein, hier nur die allgemeinen Werte.", en: "Backups of worlds, plugins and server files. Jobs and targets are set up under Server → Backups, here only the general values."}
+    fields:
+      - key: backup.enabled
+        type: bool
+        name: {de: Geplante Backups, en: Planned backups}
+        help: {de: "Aus = kein Auftrag läuft von selbst. Von Hand sichern und wiederherstellen geht trotzdem.", en: "Off = no job runs by itself. Backing up by hand and restoring still work."}
+      - key: backup.compression-level
+        type: int
+        min: 0
+        max: 9
+        name: {de: Kompression, en: Compression}
+        help: {de: "0 = keine (am schnellsten), 9 = am kleinsten. Welten werden über 6 kaum noch kleiner.", en: "0 = none (fastest), 9 = smallest. Worlds hardly get smaller above 6."}
+      - key: backup.max-mb-per-second
+        advanced: true
+        type: int
+        min: 0
+        max: 10000
+        name: {de: Lesen höchstens (MB/s), en: Read at most (MB/s)}
+        help: {de: "Bremst das Packen, damit die Platte den Server nicht ausbremst. 0 = so schnell es geht.", en: "Slows packing so the disk does not slow the server. 0 = as fast as possible."}
+      - key: backup.upload-mb-per-second
+        advanced: true
+        type: int
+        min: 0
+        max: 10000
+        name: {de: Hochladen höchstens (MB/s), en: Upload at most (MB/s)}
+        help: {de: "Für SFTP, S3 und Cloud-Ziele, damit die Leitung für die Spieler frei bleibt. 0 = ohne Grenze.", en: "For SFTP, S3 and cloud targets, so the line stays free for the players. 0 = no limit."}
+      - key: backup.restart-wait-minutes
+        type: int
+        min: 0
+        max: 120
+        name: {de: Neustart wartet höchstens (Minuten), en: Restart waits at most (minutes)}
+        help: {de: "Läuft beim Ende eines Countdowns noch ein Backup, wartet der Neustart so lange darauf. Danach wird das Backup abgebrochen.", en: "If a backup still runs when a countdown ends, the restart waits this long for it. Then the backup is stopped."}
+      - key: backup.temp-folder
+        advanced: true
+        type: string
+        max-length: 300
+        name: {de: Zwischenordner, en: Temporary folder}
+        help: {de: "Hier wird gepackt, wenn ein Auftrag kein lokales Ziel hat, und hierhin wird ein Backup vor dem Wiederherstellen geholt. Relativ zum Serverordner oder absolut.", en: "Backups are packed here when a job has no local target, and fetched here before a restore. Relative to the server folder or absolute."}
+
   - id: waiting-room
     name: {de: Warteraum, en: Waiting room}
     group: {de: "Server & Neustarts", en: "Server & restarts"}
@@ -534,6 +576,7 @@ sections:
           - {value: update-ready, de: Updates bereit, en: Updates ready}
           - {value: lag, de: Lag-Alarm, en: Lag alarm}
           - {value: maintenance, de: Wartungen, en: Maintenance}
+          - {value: backup-failed, de: Backup fehlgeschlagen, en: Backup failed}
           - {value: chunks-locked, de: Chunkloader gesperrt, en: Chunk loader locked, plugin: MRchunks}
           - {value: chunks-shed, de: Lag-Schutz der Chunkloader, en: Lag protection of the chunk loaders, plugin: MRchunks}
           - {value: pvp-review, de: Duell-Runde wartet auf Prüfung, en: Duel round waits for review, plugin: MRpvp}
@@ -1703,6 +1746,12 @@ sections:
           server-gave-up: {de: Starter gibt auf, en: Starter gave up}
           paper-updated: {de: Paper aktualisiert, en: Paper updated}
           paper-rollback: {de: Paper-Build zurückgesetzt, en: Paper build rolled back}
+          backup-done: {de: Backup fertig, en: Backup done}
+          backup-failed: {de: Backup fehlgeschlagen, en: Backup failed}
+          backup-broken: {de: Backup beschädigt, en: Backup damaged}
+          backup-restore-planned: {de: Wiederherstellung geplant, en: Restore planned}
+          backup-restored: {de: Backup wiederhergestellt, en: Backup restored}
+          backup-restore-failed: {de: Wiederherstellung fehlgeschlagen, en: Restore failed}
 
   - id: discord-announce
     name: {de: Discord-Ankündigungen (Community), en: Discord announcements (community)}

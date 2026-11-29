@@ -75,6 +75,13 @@ public final class Perms {
     public static final String SERVER_RESTART = "mradmin.server.restart";
     public static final String SERVER_SETUP = "mradmin.server.setup";
 
+    // backups
+    public static final String BACKUP_VIEW = "mradmin.backup.view";
+    public static final String BACKUP_RUN = "mradmin.backup.run";
+    public static final String BACKUP_MANAGE = "mradmin.backup.manage";
+    public static final String BACKUP_DOWNLOAD = "mradmin.backup.download";
+    public static final String BACKUP_RESTORE = "mradmin.backup.restore";
+
     // web map (squaremap)
     public static final String MAP = "mradmin.map";
     public static final String MAP_ADMIN = "mradmin.map.admin";

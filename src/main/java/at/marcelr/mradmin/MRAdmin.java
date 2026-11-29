@@ -130,6 +130,7 @@ public final class MRAdmin extends JavaPlugin implements Listener {
     private at.marcelr.mradmin.versions.RestartManager restarts;
     private final at.marcelr.mradmin.network.WaitingRoom waitingRoom = new at.marcelr.mradmin.network.WaitingRoom(this);
     private at.marcelr.mradmin.versions.StarterLink starter;
+    private at.marcelr.mradmin.backup.BackupManager backups;
     private at.marcelr.mradmin.items.ItemAssets items;
     private FreezeManager freeze;
     private TicketManager tickets;
@@ -183,6 +184,7 @@ public final class MRAdmin extends JavaPlugin implements Listener {
         var selfRoutes = at.marcelr.mradmin.web.self.SelfRoutes.register(web);
         at.marcelr.mradmin.web.deck.DeckRoutes.register(web, selfRoutes);
         at.marcelr.mradmin.web.BrandingRoutes.register(web);
+        at.marcelr.mradmin.web.BackupRoutes.register(web);
         // Every mail also as HTML in the look of the server.
         web.requests().mailer().useHtml(branding::mail);
         web.playerSessions().load();
@@ -218,6 +220,8 @@ public final class MRAdmin extends JavaPlugin implements Listener {
         versions = new at.marcelr.mradmin.versions.VersionManager(this);
         starter = new at.marcelr.mradmin.versions.StarterLink(this);
         restarts = new at.marcelr.mradmin.versions.RestartManager(this);
+        backups = new at.marcelr.mradmin.backup.BackupManager(this);
+        backups.load();
         menuListener = new MenuListener(this);
 
         var pm = getServer().getPluginManager();
@@ -269,6 +273,9 @@ public final class MRAdmin extends JavaPlugin implements Listener {
         }
         eventLog.shutdown();
         waitingRoom.stop();
+        if (backups != null) {
+            backups.stop();
+        }
         if (xpPeaks != null) {
             xpPeaks.stop();
         }
@@ -339,6 +346,7 @@ public final class MRAdmin extends JavaPlugin implements Listener {
             return problem;
         }
         ConfigUpdater.update(this);
+        backups.reloadConfig();
         String storageBefore = settings.storage().toString();
         loadConfiguration();
         if (!settings.storage().toString().equals(storageBefore)) {
@@ -369,6 +377,7 @@ public final class MRAdmin extends JavaPlugin implements Listener {
         newsDelivery.incidents().start();
         newsDelivery.start();
         waitingRoom.start();
+        backups.start();
         // After all plugins are enabled: their modules bring the layers of the web map.
         Bukkit.getScheduler().runTask(this, map::start);
     }
@@ -618,6 +627,11 @@ public final class MRAdmin extends JavaPlugin implements Listener {
     /** The JAR MRadmin was loaded from (the starter copies it). */
     public java.io.File jarFile() {
         return getFile();
+    }
+
+    /** Backups of worlds, plugins and server files (section backup, plugins/MRadmin/backups.yml). */
+    public at.marcelr.mradmin.backup.BackupManager backups() {
+        return backups;
     }
 
     public at.marcelr.mradmin.versions.RestartManager restarts() {
