@@ -1,16 +1,18 @@
 <script>
-  // A coloured bubble with one letter that marks a backup (pinned, started by hand, made automatically, only changes,
-  // checked, damaged, files missing). Letter and meaning come from the language file (bk.badge.<kind>[.letter]); with
+  // A coloured bubble with one letter that marks a backup: green V / I = planned complete / only changes, orange = started
+  // by hand, red X = pinned, violet A = made automatically (before an update or a restore, goes by itself); plus checked,
+  // damaged and files missing. Letter and meaning come from the language file (bk.badge.<kind>[.letter]); with
   // a text it becomes a pill: bubble + text.
   import { t } from '../../lib/i18n.js';
 
   let { kind, text = '', title = '' } = $props();
 
   const COLORS = {
-    pinned: '#d9a520',
-    manual: 'var(--accent)',
+    full: '#22a35a',
+    delta: '#22a35a',
+    manual: '#e8820c',
+    pinned: '#e5484d',
     auto: '#9b6bd6',
-    delta: '#2bb3b3',
     checked: 'var(--good)',
     broken: 'var(--bad)',
     skipped: 'var(--warn)',

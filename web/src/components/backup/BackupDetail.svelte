@@ -6,6 +6,7 @@
   import { t, errorText } from '../../lib/i18n.js';
   import { dateTime } from '../../lib/format.js';
   import Badge from './Badge.svelte';
+  import { marks } from '../../lib/backupMarks.js';
 
   let { backup, data, color, size, onrestore, onaction, busy = false } = $props();
 
@@ -99,17 +100,18 @@
     <div><dt>{t('bk.detail.kind')}</dt><dd>{backup.base ? t('bk.detail.kindDelta') : t('bk.detail.kindFull')}</dd></div>
   </dl>
 
-  {#if backup.pinned || backup.trigger === 'manual' || backup.expires || backup.base || backup.verified || backup.skipped}
-    <div class="badges">
-      {#if backup.pinned}<Badge kind="pinned" text={backup.label || t('bk.list.pinned')} />{/if}
-      {#if backup.trigger === 'manual' && !backup.pinned}<Badge kind="manual" text={t('bk.detail.manual')} />{/if}
-      {#if backup.expires}<Badge kind="auto" text={t('bk.detail.auto', { time: dateTime(backup.expires) })} title={backup.label || ''} />{/if}
-      {#if backup.base}{@const full = data.backups.find((x) => x.id === backup.base)}
-        <Badge kind="delta" text={t('bk.detail.incremental', { time: full ? dateTime(full.time) : '?' })} />{/if}
-      {#if backup.verified}<Badge kind={backup.verifiedOk ? 'checked' : 'broken'} text={backup.verifiedOk ? t('bk.list.checked') : t('bk.list.broken')} />{/if}
-      {#if backup.skipped}<Badge kind="skipped" text={t('bk.list.skipped', { n: backup.skipped })} title={t('bk.list.skippedHint')} />{/if}
-    </div>
-  {/if}
+  <div class="badges">
+    {#each marks(backup).filter((m) => m !== 'broken') as m (m)}
+      {#if m === 'pinned'}<Badge kind="pinned" text={backup.label || t('bk.list.pinned')} />
+      {:else if m === 'manual'}<Badge kind="manual" text={t('bk.detail.manual')} />
+      {:else if m === 'auto'}<Badge kind="auto" text={backup.expires ? t('bk.detail.auto', { time: dateTime(backup.expires) }) : t('bk.badge.short.auto')} title={backup.label || ''} />
+      {:else if m === 'delta'}{@const full = data.backups.find((x) => x.id === backup.base)}
+        <Badge kind="delta" text={t('bk.detail.incremental', { time: full ? dateTime(full.time) : '?' })} />
+      {:else}<Badge kind="full" text={t('bk.badge.short.full')} />{/if}
+    {/each}
+    {#if backup.verified}<Badge kind={backup.verifiedOk ? 'checked' : 'broken'} text={backup.verifiedOk ? t('bk.list.checked') : t('bk.list.broken')} />{/if}
+    {#if backup.skipped}<Badge kind="skipped" text={t('bk.list.skipped', { n: backup.skipped })} title={t('bk.list.skippedHint')} />{/if}
+  </div>
 
   <div class="actions">
     {#if data.may.restore}

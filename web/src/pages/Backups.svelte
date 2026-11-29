@@ -12,7 +12,8 @@
   import BackupDetail from '../components/backup/BackupDetail.svelte';
   import Badge from '../components/backup/Badge.svelte';
   import JobWizard from '../components/backup/JobWizard.svelte';
-  import BackupTargetDialog from '../components/BackupTargetDialog.svelte';
+  import TargetWizard from '../components/backup/TargetWizard.svelte';
+  import { marks } from '../lib/backupMarks.js';
   import BackupRestoreDialog from '../components/BackupRestoreDialog.svelte';
 
   let { me } = $props();
@@ -249,11 +250,10 @@
                   <i style="background: {colorOf(b.job)}"></i>
                   <span class="i-job">{b.jobName}</span>
                   <span class="i-flags">
-                    {#if b.pinned}<Badge kind="pinned" title={b.label || t('bk.badge.pinned')} />{/if}
-                    {#if b.trigger === 'manual' && !b.pinned}<Badge kind="manual" />{/if}
-                    {#if b.expires}<Badge kind="auto" title={t('bk.list.autoHint', { why: t('bk.trigger.' + b.trigger), time: new Date(b.expires).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' }) })} />{/if}
-                    {#if b.base}<Badge kind="delta" />{/if}
-                    {#if b.verified && !b.verifiedOk}<Badge kind="broken" />{/if}
+                    {#each marks(b) as m (m)}
+                      <Badge kind={m} title={m === 'pinned' && b.label ? t('bk.badge.pinned') + ': ' + b.label
+                        : m === 'auto' && b.expires ? t('bk.list.autoHint', { why: t('bk.trigger.' + b.trigger), time: new Date(b.expires).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' }) }) : ''} />
+                    {/each}
                   </span>
                   <span class="i-size">{size(b.size)}</span>
                 </button>
@@ -261,8 +261,8 @@
               {#if !dayItems.length}<p class="muted small pad">{t('bk.list.pickDay')}</p>{/if}
             </div>
             <div class="legend">
-              {#each ['pinned', 'manual', 'auto', 'delta'] as k (k)}
-                <span><Badge kind={k} /> {t('bk.badge.' + k)}</span>
+              {#each ['full', 'delta', 'manual', 'pinned', 'auto'] as k (k)}
+                <span title={t('bk.badge.' + k)}><Badge kind={k} /> {t('bk.badge.short.' + k)}</span>
               {/each}
             </div>
           </div>
@@ -350,7 +350,7 @@
 
 {#if data}
   <JobWizard bind:this={wizard} {data} {size} ondone={async (text) => { done(text); await load(); }} />
-  <BackupTargetDialog bind:this={targetDialog} {data} ondone={async (text) => { done(text); await load(); }} />
+  <TargetWizard bind:this={targetDialog} {data} ondone={async (text) => { done(text); await load(); }} />
   <BackupRestoreDialog bind:this={restoreDialog} {me} {data} ondone={async (text, bad) => { done(text, bad); await load(); }} />
 {/if}
 
