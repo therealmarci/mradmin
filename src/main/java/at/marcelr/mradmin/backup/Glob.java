@@ -25,18 +25,16 @@ public final class Glob {
         if (patterns.isEmpty()) {
             return false;
         }
-        String p = path.replace('\\', '/');
         // a folder pattern also excludes everything inside: test the path and each of its parents
-        for (int i = p.length(); i > 0; i = p.lastIndexOf('/', i - 1)) {
-            String part = p.substring(0, i);
+        String part = path.replace('\\', '/');
+        while (!part.isEmpty()) {
             for (Pattern pattern : patterns) {
                 if (pattern.matcher(part).matches()) {
                     return true;
                 }
             }
-            if (i == 0) {
-                break;
-            }
+            int slash = part.lastIndexOf('/');
+            part = slash < 0 ? "" : part.substring(0, slash);
         }
         return false;
     }
