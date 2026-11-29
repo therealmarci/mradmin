@@ -266,7 +266,7 @@
               {/each}
             </div>
           </div>
-          <div class="sub detail-wrap">
+          <div class="detail-wrap">
             {#if backup}
               <BackupDetail {backup} {data} {size} {busy} color={colorOf(backup.job)}
                 onrestore={(ids, labels) => restoreDialog.open(backup, ids, labels)} onaction={backupAction} />
@@ -614,6 +614,7 @@
   }
   .detail-wrap {
     min-width: 0;
+    container-type: inline-size;
   }
   .pad {
     padding: 8px;

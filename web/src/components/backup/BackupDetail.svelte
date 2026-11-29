@@ -1,7 +1,8 @@
 <script>
-  // One backup in detail: when, which job, where it lies, and its content as a tree - parts (world data, worlds,
-  // plugins, plugin JARs, server files) with their size, opened down to single folders and files when the backup
-  // lies on this machine (GET /api/backups/item/{id}/tree). Every part, folder and file can be restored on its own.
+  // One backup in detail, in four clearly separated sections: head (time, job, size, bubbles), overview (occasion,
+  // files, where it lies, kind), actions, and the content as a tree - parts (world data, worlds, plugins, plugin JARs,
+  // server files) with their size, opened down to single folders and files when the backup lies on this machine
+  // (GET /api/backups/item/{id}/tree). Every part, folder and file can be restored on its own.
   import { api } from '../../lib/api.js';
   import { t, errorText } from '../../lib/i18n.js';
   import { dateTime } from '../../lib/format.js';
@@ -28,6 +29,7 @@
   const partLabel = (p) => p.kind === 'world-data' ? t('bk.part.world-data') : p.kind === 'plugin-files' ? t('bk.part.plugin-files')
     : p.kind === 'server' ? t('bk.part.server') : p.label;
   const share = (bytes) => (backup.size > 0 ? Math.max(1, Math.round((bytes / backup.size) * 100)) : 0);
+  const time = $derived(new Date(backup.time));
 
   async function load(path) {
     if (nodes[path]) return;
@@ -52,6 +54,21 @@
   const folderOf = (p) => (p.paths.length === 1 && p.paths[0].endsWith('/') ? p.paths[0] : null);
 </script>
 
+{#snippet icon(dir)}
+  <svg class="ic" viewBox="0 0 16 16" aria-hidden="true">
+    {#if dir}
+      <path d="M1.5 4.5a1 1 0 0 1 1-1h3.6l1.4 1.5h6a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z" />
+    {:else}
+      <path d="M4 1.5h5l3 3v10H4z M9 1.5v3h3" />
+    {/if}
+  </svg>
+{/snippet}
+
+{#snippet restore(ids, labels)}
+  {#if data.may.restore}<button type="button" class="mini-act" title={t('bk.tree.restoreThis')} aria-label={t('bk.tree.restoreThis')}
+    disabled={busy} onclick={() => onrestore?.(ids, labels)}>↺</button>{:else}<span></span>{/if}
+{/snippet}
+
 {#snippet folder(path, depth)}
   {@const n = nodes[path]}
   {#if n}
@@ -59,259 +76,357 @@
       {@const sub = path + d.name + '/'}
       <div class="node" style="--depth: {depth}">
         <button type="button" class="twist" aria-expanded={!!open[sub]} onclick={() => toggle(sub)}>{open[sub] ? '▾' : '▸'}</button>
-        <span class="icon" aria-hidden="true">📁</span>
+        {@render icon(true)}
         <span class="name">{d.name}</span>
+        <span></span>
         <span class="meta">{t('bk.list.files', { n: d.files })} · {size(d.size)}</span>
-        {#if data.may.restore}<button type="button" class="mini-act" title={t('bk.tree.restoreThis')} disabled={busy}
-          onclick={() => onrestore?.(['path:' + sub], [sub])}>↺</button>{/if}
+        {@render restore(['path:' + sub], [sub])}
       </div>
       {#if open[sub]}{@render folder(sub, depth + 1)}{/if}
     {/each}
     {#each n.files as f (f.name)}
-      <div class="node file" style="--depth: {depth}">
+      <div class="node" style="--depth: {depth}">
         <span class="twist"></span>
-        <span class="icon" aria-hidden="true">📄</span>
+        {@render icon(false)}
         <span class="name">{f.name}</span>
-        <span class="meta">{dateTime(f.time)} · {size(f.size)}</span>
-        {#if data.may.restore}<button type="button" class="mini-act" title={t('bk.tree.restoreThis')} disabled={busy}
-          onclick={() => onrestore?.(['path:' + path + f.name], [path + f.name])}>↺</button>{/if}
+        <span></span>
+        <span class="meta">{size(f.size)}</span>
+        {@render restore(['path:' + path + f.name], [path + f.name])}
       </div>
     {/each}
-    {#if n.more}<div class="node more" style="--depth: {depth}">{t('bk.tree.more', { n: n.more })}</div>{/if}
+    {#if n.more}<div class="note" style="--depth: {depth}">{t('bk.tree.more', { n: n.more })}</div>{/if}
   {:else}
-    <div class="node more" style="--depth: {depth}">{t('common.loading')}</div>
+    <div class="note" style="--depth: {depth}">{t('common.loading')}</div>
   {/if}
 {/snippet}
 
 <div class="detail">
-  <div class="head">
-    <span class="swatch" style="background: {color}"></span>
-    <div class="title">
-      <h3>{dateTime(backup.time)}</h3>
-      <span class="muted small">{backup.jobName}</span>
+  <!-- head -->
+  <section class="sec head" style="--c: {color}">
+    <div class="h-main">
+      <div class="h-when">
+        <span class="h-date">{time.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}</span>
+        <span class="h-time">{time.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</span>
+      </div>
+      <div class="h-size">
+        <span class="h-big">{size(backup.size)}</span>
+        <span class="h-job"><i></i>{backup.jobName}</span>
+      </div>
     </div>
-    <span class="big">{size(backup.size)}</span>
-  </div>
+    <div class="badges">
+      {#each marks(backup).filter((m) => m !== 'broken') as m (m)}
+        {#if m === 'pinned'}<Badge kind="pinned" text={backup.label || t('bk.list.pinned')} />
+        {:else if m === 'manual'}<Badge kind="manual" text={t('bk.detail.manual')} />
+        {:else if m === 'auto'}<Badge kind="auto" text={backup.expires ? t('bk.detail.auto', { time: dateTime(backup.expires) }) : t('bk.badge.short.auto')} title={backup.label || ''} />
+        {:else if m === 'delta'}{@const full = data.backups.find((x) => x.id === backup.base)}
+          <Badge kind="delta" text={t('bk.detail.incremental', { time: full ? dateTime(full.time) : '?' })} />
+        {:else}<Badge kind="full" text={t('bk.badge.short.full')} />{/if}
+      {/each}
+      {#if backup.verified}<Badge kind={backup.verifiedOk ? 'checked' : 'broken'} text={backup.verifiedOk ? t('bk.list.checked') : t('bk.list.broken')} />{/if}
+      {#if backup.skipped}<Badge kind="skipped" text={t('bk.list.skipped', { n: backup.skipped })} title={t('bk.list.skippedHint')} />{/if}
+    </div>
+  </section>
 
-  <dl class="facts">
-    <div><dt>{t('bk.detail.trigger')}</dt><dd>{t('bk.trigger.' + backup.trigger)}{backup.by && !['schedule', 'update', 'restart'].includes(backup.by) ? ' · ' + backup.by : ''}</dd></div>
-    <div><dt>{t('bk.detail.files')}</dt><dd>{t('bk.list.files', { n: backup.files })}</dd></div>
-    <div><dt>{t('bk.detail.where')}</dt><dd>{backup.copies.map(targetName).join(', ')}</dd></div>
-    <div><dt>{t('bk.detail.kind')}</dt><dd>{backup.base ? t('bk.detail.kindDelta') : t('bk.detail.kindFull')}</dd></div>
-  </dl>
+  <!-- overview -->
+  <section class="sec">
+    <div class="sec-h"><span>{t('bk.detail.overview')}</span></div>
+    <dl class="facts">
+      <div><dt>{t('bk.detail.trigger')}</dt><dd>{t('bk.trigger.' + backup.trigger)}{backup.by && !['schedule', 'update', 'restart'].includes(backup.by) ? ' · ' + backup.by : ''}</dd></div>
+      <div><dt>{t('bk.detail.files')}</dt><dd>{t('bk.list.files', { n: backup.files })}</dd></div>
+      <div><dt>{t('bk.detail.where')}</dt><dd title={backup.copies.map(targetName).join(', ')}>{backup.copies.map(targetName).join(', ')}</dd></div>
+      <div><dt>{t('bk.detail.kind')}</dt><dd>{backup.base ? t('bk.detail.kindDelta') : t('bk.detail.kindFull')}</dd></div>
+    </dl>
+  </section>
 
-  <div class="badges">
-    {#each marks(backup).filter((m) => m !== 'broken') as m (m)}
-      {#if m === 'pinned'}<Badge kind="pinned" text={backup.label || t('bk.list.pinned')} />
-      {:else if m === 'manual'}<Badge kind="manual" text={t('bk.detail.manual')} />
-      {:else if m === 'auto'}<Badge kind="auto" text={backup.expires ? t('bk.detail.auto', { time: dateTime(backup.expires) }) : t('bk.badge.short.auto')} title={backup.label || ''} />
-      {:else if m === 'delta'}{@const full = data.backups.find((x) => x.id === backup.base)}
-        <Badge kind="delta" text={t('bk.detail.incremental', { time: full ? dateTime(full.time) : '?' })} />
-      {:else}<Badge kind="full" text={t('bk.badge.short.full')} />{/if}
-    {/each}
-    {#if backup.verified}<Badge kind={backup.verifiedOk ? 'checked' : 'broken'} text={backup.verifiedOk ? t('bk.list.checked') : t('bk.list.broken')} />{/if}
-    {#if backup.skipped}<Badge kind="skipped" text={t('bk.list.skipped', { n: backup.skipped })} title={t('bk.list.skippedHint')} />{/if}
-  </div>
+  <!-- actions -->
+  {#if data.may.restore || data.may.download || data.may.manage}
+    <section class="sec">
+      <div class="sec-h"><span>{t('bk.detail.actions')}</span></div>
+      <div class="actions">
+        {#if data.may.restore}
+          <button class="primary" disabled={busy || !data.canRestore} title={data.canRestore ? '' : t('bk.restore.noStarter')}
+            onclick={() => onrestore?.(null, null)}>↺ {t('bk.restore.button')}</button>
+        {/if}
+        {#if data.may.download}<a class="button secondary" href={'/api/backups/item/' + encodeURIComponent(backup.id) + '/download'} download>⬇ {t('bk.list.download')}</a>{/if}
+        {#if data.may.manage}
+          <button class="secondary" disabled={busy} onclick={() => onaction?.('pin')}>{backup.pinned ? t('bk.list.unpin') : t('bk.list.pin')}</button>
+          <button class="secondary" disabled={busy || !!data.progress} onclick={() => onaction?.('verify')}>{t('bk.list.verify')}</button>
+          <span class="grow"></span>
+          <button class="danger-outline" disabled={busy} onclick={() => onaction?.('delete')}>{t('bk.list.delete')}</button>
+        {/if}
+      </div>
+      {#if !data.canRestore && data.may.restore}<p class="sec-note">{t('bk.restore.noStarterHint')}</p>{/if}
+    </section>
+  {/if}
 
-  <div class="actions">
-    {#if data.may.restore}
-      <button class="primary" disabled={busy || !data.canRestore} title={data.canRestore ? '' : t('bk.restore.noStarter')}
-        onclick={() => onrestore?.(null, null)}>↺ {t('bk.restore.button')}</button>
-    {/if}
-    {#if data.may.download}<a class="button secondary" href={'/api/backups/item/' + encodeURIComponent(backup.id) + '/download'} download>⬇ {t('bk.list.download')}</a>{/if}
-    {#if data.may.manage}
-      <button class="secondary" disabled={busy} onclick={() => onaction?.('pin')}>{backup.pinned ? t('bk.list.unpin') : t('bk.list.pin')}</button>
-      <button class="secondary" disabled={busy || !!data.progress} onclick={() => onaction?.('verify')}>{t('bk.list.verify')}</button>
-      <button class="danger" disabled={busy} onclick={() => onaction?.('delete')}>{t('bk.list.delete')}</button>
-    {/if}
-  </div>
-  {#if !data.canRestore && data.may.restore}<p class="muted tiny">{t('bk.restore.noStarterHint')}</p>{/if}
-
-  <section class="content">
-    <h4>{t('bk.tree.title')}</h4>
-  {#if error}<div class="error">{error}</div>{/if}
-  <div class="tree">
-    {#each GROUPS as kind (kind)}
-      {@const parts = backup.parts.filter((p) => p.kind === kind)}
-      {#if parts.length}
-        <div class="group">{t('bk.partGroup.' + kind)}</div>
-        {#each parts as p (p.id)}
-          {@const dir = folderOf(p)}
-          <div class="node part" style="--depth: 0">
-            {#if dir || p.paths.length > 1}
-              <button type="button" class="twist" aria-expanded={!!open[p.id]}
-                onclick={() => { open = { ...open, [p.id]: !open[p.id] }; if (dir && open[p.id]) load(dir); }}>{open[p.id] ? '▾' : '▸'}</button>
-            {:else}<span class="twist"></span>{/if}
-            <span class="name strong">{partLabel(p)}</span>
-            <span class="bar" title={share(p.bytes) + ' %'}><span style="width: {share(p.bytes)}%; background: {color}"></span></span>
-            <span class="meta">{p.files ? t('bk.list.files', { n: p.files }) + ' · ' : ''}{size(p.bytes)}</span>
-            {#if data.may.restore}<button type="button" class="mini-act" title={t('bk.tree.restoreThis')} disabled={busy}
-              onclick={() => onrestore?.([p.id], [partLabel(p)])}>↺</button>{/if}
-          </div>
-          {#if open[p.id]}
-            {#if dir}
-              {#if remote}<div class="node more" style="--depth: 1">{t('bk.tree.remote')}</div>{:else}{@render folder(dir, 1)}{/if}
-            {:else}
-              {#each p.paths as path (path)}
-                <div class="node file" style="--depth: 1">
-                  <span class="twist"></span>
-                  <span class="icon" aria-hidden="true">{path.endsWith('/') ? '📁' : '📄'}</span>
-                  <span class="name">{path}</span>
-                  <span class="meta"></span>
-                  {#if data.may.restore}<button type="button" class="mini-act" title={t('bk.tree.restoreThis')} disabled={busy}
-                    onclick={() => onrestore?.(['path:' + path], [path])}>↺</button>{/if}
-                </div>
-              {/each}
+  <!-- content -->
+  <section class="sec">
+    <div class="sec-h"><span>{t('bk.tree.title')}</span><span class="sec-info">{t('bk.detail.parts', { n: backup.parts.length })}</span></div>
+    {#if error}<div class="error">{error}</div>{/if}
+    <div class="tree">
+      {#each GROUPS as kind (kind)}
+        {@const parts = backup.parts.filter((p) => p.kind === kind)}
+        {#if parts.length}
+          <div class="group">{t('bk.partGroup.' + kind)}</div>
+          {#each parts as p (p.id)}
+            {@const dir = folderOf(p)}
+            <div class="node part" style="--depth: 0">
+              {#if dir || p.paths.length > 1}
+                <button type="button" class="twist" aria-expanded={!!open[p.id]}
+                  onclick={() => { open = { ...open, [p.id]: !open[p.id] }; if (dir && open[p.id]) load(dir); }}>{open[p.id] ? '▾' : '▸'}</button>
+              {:else}<span class="twist"></span>{/if}
+              {@render icon(true)}
+              <span class="name strong">{partLabel(p)}</span>
+              <span class="bar" title={share(p.bytes) + ' %'}><span style="width: {share(p.bytes)}%; background: {color}"></span></span>
+              <span class="meta">{p.files ? t('bk.list.files', { n: p.files }) + ' · ' : ''}{size(p.bytes)}</span>
+              {@render restore([p.id], [partLabel(p)])}
+            </div>
+            {#if open[p.id]}
+              {#if dir}
+                {#if remote}<div class="note" style="--depth: 1">{t('bk.tree.remote')}</div>{:else}{@render folder(dir, 1)}{/if}
+              {:else}
+                {#each p.paths as path (path)}
+                  <div class="node" style="--depth: 1">
+                    <span class="twist"></span>
+                    {@render icon(path.endsWith('/'))}
+                    <span class="name">{path}</span>
+                    <span></span>
+                    <span class="meta"></span>
+                    {@render restore(['path:' + path], [path])}
+                  </div>
+                {/each}
+              {/if}
             {/if}
-          {/if}
-        {/each}
-      {/if}
-    {/each}
-  </div>
+          {/each}
+        {/if}
+      {/each}
+    </div>
   </section>
 </div>
 
 <style>
   .detail {
     display: grid;
-    gap: 12px;
+    gap: 10px;
     align-content: start;
     min-width: 0;
   }
-  .head {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-  .swatch {
-    width: 12px;
-    height: 36px;
-    border-radius: 6px;
-    flex: none;
-  }
-  .title {
+
+  /* a section = a sub-tile with a title strip */
+  .sec {
     display: grid;
-    min-width: 0;
-    flex: 1;
-  }
-  h3 {
-    margin: 0;
-    font-size: 1.15rem;
-  }
-  h4 {
-    margin: 4px 0 0;
-    font-size: 0.85rem;
-    color: var(--muted);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-  .big {
-    font-size: 1.3rem;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
-  .facts {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-    gap: 1px;
-    margin: 0;
     border: 1px solid var(--border);
     border-radius: 12px;
+    background: var(--surface-2);
     overflow: hidden;
-    background: var(--border);
+    min-width: 0;
+  }
+  .sec-h {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border);
+    background: color-mix(in srgb, var(--surface) 55%, var(--surface-2));
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .sec-info {
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 500;
+    font-size: 0.76rem;
+  }
+  .sec-note {
+    margin: 0;
+    padding: 0 14px 12px;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  /* head */
+  .head {
+    gap: 12px;
+    padding: 14px 16px 14px 20px;
+    position: relative;
+  }
+  .head::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 5px;
+    background: var(--c);
+  }
+  .h-main {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .h-when,
+  .h-size {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  .h-size {
+    justify-items: end;
+    text-align: right;
+  }
+  .h-date {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .h-time {
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .h-big {
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .h-job {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  .h-job i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--c);
+  }
+  .badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  /* overview */
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 0;
   }
   .facts div {
     display: grid;
-    gap: 2px;
-    padding: 9px 12px;
-    background: var(--surface);
+    gap: 3px;
+    padding: 10px 14px;
     min-width: 0;
   }
+  .facts div + div {
+    border-left: 1px solid var(--border);
+  }
   .facts dt {
-    font-size: 0.7rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    font-size: 0.72rem;
     color: var(--muted);
   }
   .facts dd {
     margin: 0;
-    font-size: 0.88rem;
+    font-size: 0.9rem;
+    font-weight: 600;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .badges,
+
+  /* actions */
   .actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 14px;
   }
-  .actions button, .actions .button {
+  .actions button,
+  .actions .button {
     padding: 7px 12px;
     font-size: 0.86rem;
     border-radius: 9px;
     text-decoration: none;
   }
   .actions .secondary {
-    background: var(--surface-2);
+    background: var(--surface);
     color: var(--text);
     border: 1px solid var(--border);
   }
-  .actions .danger {
-    margin-left: auto;
+  .danger-outline {
+    background: transparent;
+    color: var(--bad);
+    border: 1px solid color-mix(in srgb, var(--bad) 40%, transparent);
   }
-  .content {
-    display: grid;
-    gap: 8px;
+  .grow {
+    flex: 1;
   }
+
+  /* content tree: every row has the same columns */
   .tree {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 6px 0;
+    padding: 4px 0 6px;
     max-height: 520px;
     overflow: auto;
   }
   .group {
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--muted);
-    padding: 8px 12px 2px;
+    padding: 10px 14px 4px;
+  }
+  .group:not(:first-child) {
+    margin-top: 4px;
+    border-top: 1px solid var(--border);
   }
   .node {
     display: grid;
-    grid-template-columns: 18px auto minmax(0, 1fr) auto auto;
+    grid-template-columns: 16px 16px minmax(0, 1fr) 80px 150px 26px;
     align-items: center;
-    gap: 6px;
-    padding: 3px 10px 3px calc(10px + var(--depth) * 18px);
-    font-size: 0.88rem;
-  }
-  .node.part {
-    grid-template-columns: 18px minmax(0, 1fr) 90px auto auto;
+    gap: 8px;
+    min-height: 30px;
+    padding: 0 10px 0 calc(10px + var(--depth) * 20px);
+    font-size: 0.86rem;
   }
   .node:hover {
-    background: var(--surface-2);
+    background: color-mix(in srgb, var(--accent) 6%, transparent);
   }
-  .node.more {
-    display: block;
+  .note {
     color: var(--muted);
     font-size: 0.8rem;
-    padding-left: calc(38px + var(--depth) * 18px);
+    padding: 4px 14px 4px calc(42px + var(--depth) * 20px);
   }
   .twist {
     background: transparent;
     border: 0;
     color: var(--muted);
     padding: 0;
-    width: 18px;
+    width: 16px;
     font-size: 0.8rem;
     justify-content: center;
   }
-  .icon {
-    font-size: 0.85rem;
+  .ic {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 1.3;
+    stroke-linejoin: round;
+  }
+  .part .ic {
+    stroke: var(--text);
   }
   .name {
     overflow: hidden;
@@ -325,12 +440,13 @@
     color: var(--muted);
     font-size: 0.78rem;
     white-space: nowrap;
+    text-align: right;
     font-variant-numeric: tabular-nums;
   }
   .bar {
     height: 6px;
     border-radius: 999px;
-    background: var(--surface-2);
+    background: var(--surface);
     overflow: hidden;
   }
   .bar span {
@@ -339,31 +455,45 @@
     border-radius: 999px;
   }
   .mini-act {
+    width: 26px;
+    height: 24px;
+    padding: 0;
+    justify-content: center;
     background: transparent;
     color: var(--muted);
     border: 1px solid transparent;
-    padding: 1px 7px;
     border-radius: 6px;
     font-size: 0.85rem;
     opacity: 0;
   }
-  .node:hover .mini-act, .mini-act:focus-visible {
+  .node:hover .mini-act,
+  .mini-act:focus-visible {
     opacity: 1;
     border-color: var(--border);
   }
   .mini-act:hover {
     color: var(--accent);
   }
-  .tiny {
-    font-size: 0.78rem;
-    margin: 0;
-  }
-  .small {
-    font-size: 0.85rem;
-  }
   @media (hover: none) {
     .mini-act {
       opacity: 1;
+    }
+  }
+  @container (max-width: 560px) {
+    .facts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .facts div:nth-child(3) {
+      border-left: 0;
+    }
+    .facts div:nth-child(n + 3) {
+      border-top: 1px solid var(--border);
+    }
+    .node {
+      grid-template-columns: 16px 16px minmax(0, 1fr) 0 auto 26px;
+    }
+    .bar {
+      display: none;
     }
   }
 </style>
