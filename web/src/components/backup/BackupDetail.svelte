@@ -95,7 +95,8 @@
     {#each backup.copies as c (c)}<span class="tag">📍 {targetName(c)}</span>{/each}
     <span class="tag">{t('bk.list.files', { n: backup.files })}</span>
     {#if backup.pinned}<span class="tag info">📌 {backup.label || t('bk.list.pinned')}</span>{/if}
-    {#if backup.auto}<span class="tag auto" title={backup.label}>🛟 {t('bk.detail.auto', { time: dateTime(backup.time + data.autoKeepDays * 86_400_000) })}</span>{/if}
+    {#if backup.trigger === 'manual' && !backup.pinned}<span class="tag info" title={t('bk.list.manualHint')}>✋ {t('bk.detail.manual')}</span>{/if}
+    {#if backup.expires}<span class="tag auto" title={backup.label}>🛟 {t('bk.detail.auto', { time: dateTime(backup.expires) })}</span>{/if}
     {#if backup.base}{@const full = data.backups.find((x) => x.id === backup.base)}
       <span class="tag" title={t('bk.list.incrementalHint')}>Δ {t('bk.detail.incremental', { time: full ? dateTime(full.time) : '?' })}</span>{/if}
     {#if backup.verified}<span class="tag {backup.verifiedOk ? 'good' : 'bad'}">{backup.verifiedOk ? t('bk.list.checked') : t('bk.list.broken')}</span>{/if}

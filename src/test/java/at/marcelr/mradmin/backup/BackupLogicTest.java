@@ -64,7 +64,7 @@ class BackupLogicTest {
             items.add(new Retention.Item(day + "a", at(day + "T04:00"), 100, false));
             items.add(new Retention.Item(day + "b", at(day + "T16:00"), 100, false));
         }
-        Set<String> gone = Retention.remove(items, new Retention.Policy(0, 3, 0, 0), 0, ZONE);
+        Set<String> gone = Retention.remove(items, Retention.Policy.rules(0, 0, 3, 0, 0, 0, 0), 0, ZONE, at("2026-11-10T17:00"));
         Set<String> kept = items.stream().map(Retention.Item::id).filter(i -> !gone.contains(i)).collect(Collectors.toSet());
         assertEquals(Set.of("2026-11-10b", "2026-11-09b", "2026-11-08b"), kept);
     }
@@ -75,7 +75,7 @@ class BackupLogicTest {
                 new Retention.Item("new", at("2026-11-10T04:00"), 100, false),
                 new Retention.Item("old", at("2026-01-01T04:00"), 100, true),
                 new Retention.Item("mid", at("2026-06-01T04:00"), 100, false));
-        Set<String> gone = Retention.remove(items, new Retention.Policy(0, 0, 0, 0), 0, ZONE);
+        Set<String> gone = Retention.remove(items, Retention.Policy.rules(0, 0, 0, 0, 0, 0, 0), 0, ZONE, at("2026-11-10T05:00"));
         assertEquals(Set.of("mid"), gone);
     }
 
@@ -86,7 +86,7 @@ class BackupLogicTest {
                 new Retention.Item("b", at("2026-11-09T04:00"), 400, false),
                 new Retention.Item("c", at("2026-11-08T04:00"), 400, true),
                 new Retention.Item("d", at("2026-11-07T04:00"), 400, false));
-        Set<String> gone = Retention.remove(items, new Retention.Policy(0, 30, 0, 0), 1000, ZONE);
+        Set<String> gone = Retention.remove(items, Retention.Policy.rules(0, 0, 30, 0, 0, 0, 0), 1000, ZONE, at("2026-11-10T05:00"));
         // d (oldest) goes, then b; c is pinned, a is the newest - 800 is left
         assertEquals(Set.of("d", "b"), gone);
     }
@@ -99,13 +99,62 @@ class BackupLogicTest {
         for (int h = 0; h < 72; h++) {
             items.add(new Retention.Item("h" + h, t.plusHours(h).toInstant().toEpochMilli(), 1, false));
         }
-        Set<String> gone = Retention.remove(items, new Retention.Policy(6, 3, 0, 0), 0, ZONE);
+        Set<String> gone = Retention.remove(items, Retention.Policy.rules(0, 6, 3, 0, 0, 0, 0), 0, ZONE, at("2026-11-03T23:30"));
         // the newest 6 hours (66-71) and the newest of each day (23, 47 and 71)
         assertEquals(72 - 8, gone.size());
         assertFalse(gone.contains("h23"));
         assertFalse(gone.contains("h47"));
         assertFalse(gone.contains("h66"));
         assertTrue(gone.contains("h65"));
+    }
+
+    @Test
+    void retentionModes() {
+        List<Retention.Item> items = new ArrayList<>();
+        for (int d = 1; d <= 20; d++) {
+            items.add(new Retention.Item("d" + d, at(String.format("2026-11-%02dT04:00", d)), 1, false));
+        }
+        long now = at("2026-11-20T12:00");
+        assertTrue(Retention.remove(items, new Retention.Policy(Retention.ALL, 1, 0, 0, 0, 0, 0, 0, 0), 0, ZONE, now).isEmpty());
+        Set<String> last = Retention.remove(items, new Retention.Policy(Retention.LAST, 5, 0, 0, 0, 0, 0, 0, 0), 0, ZONE, now);
+        assertEquals(15, last.size());
+        assertFalse(last.contains("d16"));
+        assertTrue(last.contains("d15"));
+        // all of the last 3 days (18, 19, 20) + always the newest 5 (16-20)
+        Set<String> rules = Retention.remove(items, Retention.Policy.rules(3, 0, 0, 0, 0, 0, 5), 0, ZONE, now);
+        assertEquals(15, rules.size());
+        assertFalse(rules.contains("d16"));
+    }
+
+    @Test
+    void retentionWeeksMonthsYears() {
+        List<Retention.Item> items = new ArrayList<>();
+        ZonedDateTime t = ZonedDateTime.of(2024, 1, 1, 4, 0, 0, 0, ZONE);
+        for (int d = 0; d < 1000; d++) {
+            items.add(new Retention.Item("x" + d, t.plusDays(d).toInstant().toEpochMilli(), 1, false));
+        }
+        long now = t.plusDays(999).plusHours(1).toInstant().toEpochMilli();
+        int kept = items.size() - Retention.remove(items, Retention.Policy.rules(0, 0, 7, 4, 3, 2, 0), 0, ZONE, now).size();
+        // 7 days, up to 4 more weeks, up to 3 more months, up to 2 more years - overlapping buckets count once
+        assertTrue(kept >= 12 && kept <= 17, "kept " + kept);
+    }
+
+    @Test
+    void protectedBackupsStayOutsideTheRules() {
+        List<Retention.Item> items = List.of(
+                new Retention.Item("new", at("2026-11-10T04:00"), 100, false),
+                new Retention.Item("hand", at("2025-01-01T04:00"), 100, true),
+                new Retention.Item("old", at("2025-02-01T04:00"), 100, false));
+        assertEquals(Set.of("old"), Retention.remove(items, new Retention.Policy(Retention.LAST, 1, 0, 0, 0, 0, 0, 0, 0),
+                1, ZONE, at("2026-11-10T05:00")));
+    }
+
+    @Test
+    void fullBackupIntervalFollowsTheRules() {
+        assertEquals(7, Retention.Policy.rules(0, 0, 7, 4, 3, 0, 0).fullEveryDays());
+        assertEquals(3, Retention.Policy.rules(0, 0, 7, 0, 0, 0, 0).fullEveryDays());
+        assertEquals(1, Retention.Policy.rules(1, 24, 0, 0, 0, 0, 0).fullEveryDays());
+        assertEquals(7, new Retention.Policy(Retention.LAST, 10, 0, 0, 0, 0, 0, 0, 0).fullEveryDays());
     }
 
     // ------------------------------------------------------------ BackupConfig
@@ -165,7 +214,7 @@ class BackupLogicTest {
     private static BackupConfig.Job job(boolean jars) {
         return new BackupConfig.Job("server", "Server", true, List.of("*"), List.of("mrpvp_arenas"), true, jars, true,
                 BackupConfig.DEFAULT_EXCLUDES, List.of(), 0, false, false, false, List.of("local"), Retention.Policy.DEFAULT,
-                false, 7);
+                false);
     }
 
     @Test

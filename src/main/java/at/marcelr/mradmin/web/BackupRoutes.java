@@ -176,6 +176,7 @@ public final class BackupRoutes {
             m.put("verifiedOk", x.verifiedOk());
             m.put("skipped", x.skipped());
             m.put("auto", x.auto());
+            m.put("expires", b.expiresAt(x));
             m.put("base", x.base());
             m.put("parts", x.parts().stream().map(part -> Map.of("id", part.id(), "kind", part.kind(), "label", part.label(),
                     "paths", part.paths(), "bytes", part.bytes(), "files", part.files())).toList());
@@ -214,9 +215,19 @@ public final class BackupRoutes {
         m.put("beforeUpdates", j.beforeUpdates());
         m.put("targets", j.targets());
         m.put("incremental", j.incremental());
-        m.put("fullEveryDays", j.fullEveryDays());
-        m.put("keep", Map.of("hourly", j.keep().hourly(), "daily", j.keep().daily(), "weekly", j.keep().weekly(),
-                "monthly", j.keep().monthly()));
+        m.put("fullEveryDays", j.keep().fullEveryDays());
+        Retention.Policy k = j.keep();
+        Map<String, Object> keep = new LinkedHashMap<>();
+        keep.put("mode", k.mode());
+        keep.put("last", k.last());
+        keep.put("allDays", k.allDays());
+        keep.put("hourly", k.hourly());
+        keep.put("daily", k.daily());
+        keep.put("weekly", k.weekly());
+        keep.put("monthly", k.monthly());
+        keep.put("yearly", k.yearly());
+        keep.put("newest", k.newest());
+        m.put("keep", keep);
         return m;
     }
 
@@ -341,9 +352,11 @@ public final class BackupRoutes {
                 strings(o, "worlds", 100, 100), strings(o, "skipWorlds", 100, 100), bool(o, "plugins"), bool(o, "pluginJars"),
                 bool(o, "serverFiles"), strings(o, "exclude", 50, 200), List.copyOf(times), number(o, "intervalHours", 0, 168),
                 bool(o, "onlyIfPlayed"), bool(o, "beforeRestart"), bool(o, "beforeUpdates"), targets,
-                new Retention.Policy(number(keep, "hourly", 0, 1000), number(keep, "daily", 0, 1000),
-                        number(keep, "weekly", 0, 1000), number(keep, "monthly", 0, 1000)),
-                bool(o, "incremental"), Math.max(1, number(o, "fullEveryDays", 0, 90)));
+                new Retention.Policy(keep.has("mode") ? keep.get("mode").getAsString() : Retention.RULES,
+                        number(keep, "last", 1, 1000), number(keep, "allDays", 0, 1000), number(keep, "hourly", 0, 1000),
+                        number(keep, "daily", 0, 1000), number(keep, "weekly", 0, 1000), number(keep, "monthly", 0, 1000),
+                        number(keep, "yearly", 0, 1000), number(keep, "newest", 0, 1000)),
+                bool(o, "incremental"));
         next.jobs().put(id, job);
         backups().save(next);
         audit(http, "backup-job-saved", id);

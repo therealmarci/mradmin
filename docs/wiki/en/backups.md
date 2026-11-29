@@ -7,13 +7,13 @@ MRadmin backs up your **worlds**, the **plugin folders** and the **server files*
 
 ## The page
 - **On top** the key figures: planned backups on/off, next and last backup, space used. While a backup runs, its progress shows below (with **Cancel**).
-- **Backup browser:** a **time line** with one dot per day that has backups (ring = a pinned one among them, red = a damaged one; range 7, 14, 30 or 90 days). Clicking a day shows its backups below (job and size; 📌 pinned, 🛟 made automatically, Δ only changes). Next to them the chosen backup: when, where it lies, and its **content** - world data, worlds, plugins, server files with their size. If the backup lies on this machine, the content opens down to single folders and files.
+- **Backup browser:** a **time line** with one dot per day that has backups (ring = a pinned one among them, red = a damaged one; range 7, 14, 30 or 90 days). Clicking a day shows its backups below (job and size; 📌 pinned, ✋ started by hand, 🛟 made automatically, Δ only changes). Next to them the chosen backup: when, where it lies, and its **content** - world data, worlds, plugins, server files with their size. If the backup lies on this machine, the content opens down to single folders and files.
 - **Jobs & targets** opens a side panel with the jobs (▶ = back up now, click = edit) and the targets (fill level, test connection).
 
 ## At a glance
 - **Jobs** decide *what* is backed up, *when* and *where to*. You can have several, e.g. "worlds hourly" and "everything daily". They are made with a **four-step assistant** (What → When → Where to → Retention); a sentence on top always sums up the job.
 - **Targets** are the places backups go: a folder, an SFTP server (e.g. Hetzner Storage Box), S3 storage, Google Drive, OneDrive or Dropbox. A job can go to several targets at once.
-- **Retention:** MRadmin cleans up old backups itself - staggered by hours, days, weeks and months, plus a size limit per target. **Pinned** backups always stay.
+- **Retention:** MRadmin cleans up old backups itself - by rules like "the newest per day for 7 days", plus a size limit per target. Backups **started by hand** and **pinned** ones always stay.
 - **Restoring** works in the browser - everything or only single worlds, plugins or server files. The [starter](starter.md) puts the files back on the restart.
 
 ## What is backed up?
@@ -52,19 +52,36 @@ Only one backup runs at a time, more wait. If a restart countdown ends while a b
 
 ## Saving space
 - **What is compressed already is not packed again:** JARs, pictures and archives go into the ZIP without compressing them again - packing them a second time saves nothing but costs time. Everything else, also the world files (they hold a lot of empty space), is packed with `backup.compression-level`.
-- **Only back up changes** (per job, in the step "Retention"): between two full backups a backup only holds the files that changed since the last full backup (Δ in the list). Every **full backup every n days** (default 7) a complete one is made again. With hourly backups this mostly saves the bigger part of the space. When restoring, MRadmin puts full backup and changes together itself; a full backup stays as long as backups of changes build on it, and if it is deleted, they go with it.
+- **Save space** (per job, in the step "Retention"): between two full backups a backup only holds the files that changed since the last full backup (Δ in the list). When a complete backup is made again, MRadmin decides itself: once a week, more often when the retention is shorter than two weeks (about after half of it). With hourly backups this mostly saves the bigger part of the space. When restoring, MRadmin puts full backup and changes together itself; a full backup stays as long as backups of changes build on it, and if it is deleted, they go with it.
 
 > [!NOTE]
 > A backup of changes on its own (e.g. downloaded) only holds the changed files - to unpack it by hand you first need the full backup it builds on.
 
 ## How long do backups stay?
-Per job: of each of the last **n hours, days, weeks and months** the newest backup stays (default 24 / 7 / 4 / 6). The very newest backup and **pinned** ones always stay.
+You set the retention per job in the last step of the assistant. There are three choices:
 
-Per target there is also **At most (GB)**: above it, the oldest backups go until it fits.
+| Choice | What stays |
+|---|---|
+| **Custom rules** (default) | What one of the ticked rules keeps (see below) |
+| **Only the last** | The newest *n* backups |
+| **Keep all** | All - only the size limit of a target cleans up |
 
-**Pin** with a note like "before the update to 26.4": MRadmin never deletes this backup by itself.
+The **custom rules** - each with a tick and a number, they apply together:
+- **All backups of the last** *n* days
+- **Newest per hour / day / week / month / year for** *n* hours / days / weeks / months / years - the time counts back from now
+- **Also always the newest** *n* backups
 
-**Backups made automatically** (🛟, e.g. the state before a restore) do not count for the job's retention and are deleted by themselves after **3 days**. To keep one, pin it.
+Default for new jobs: the newest per day for 7 days, per week for 4 weeks and per month for 3 months - about 13 backups for a quarter of a year. Below the rules, **What stays** shows on a time line which backups are left, how many and roughly how much space they need. With **Save space** full backups are drawn big and backups of changes small.
+
+The very newest backup always stays. Outside the rules are:
+- **Started by hand** (✋, "Back up now" or `/mradmin backup run`, whatever the job): MRadmin never deletes it by itself.
+- **Pinned** (📌) with a note like "before the update to 26.4": never either.
+- **Before an update** (🛟, backup before plugin or Paper updates): deleted after **48 hours**.
+- **Before a restore** (🛟): deleted after **3 days**.
+
+To keep a backup made automatically, pin it.
+
+Each target also has **At most (GB)**: when it is exceeded, the oldest backups go until it fits - never pinned ones, ones started by hand or the newest.
 
 ## Setting up targets
 

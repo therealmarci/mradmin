@@ -73,6 +73,8 @@ public final class BackupManager {
     private static final Gson GSON = new Gson();
     /** Backups MRadmin makes itself (before a restore) go after this many days. */
     public static final int AUTO_KEEP_DAYS = 3;
+    /** Backups before Paper or plugin updates: marked, outside the retention, gone after this many hours. */
+    public static final int UPDATE_KEEP_HOURS = 48;
     /** At most this many file names of unreadable files in the log. */
     private static final int MAX_SKIPPED_LOGGED = 10;
 
@@ -273,15 +275,15 @@ public final class BackupManager {
         if (!Npcs.online().isEmpty()) {
             played = System.currentTimeMillis();
         }
-        long oldest = System.currentTimeMillis() - AUTO_KEEP_DAYS * 86_400_000L;
-        if (index.all().stream().anyMatch(b -> b.auto() && b.time() < oldest) && expiring.compareAndSet(false, true)) {
+        long nowMs0 = System.currentTimeMillis();
+        if (index.all().stream().anyMatch(b -> expired(b, nowMs0)) && expiring.compareAndSet(false, true)) {
             worker.execute(() -> {
                 try {
                     for (BackupIndex.Backup b : index.all()) {
-                        if (b.auto() && b.time() < oldest) {
+                        if (expired(b, nowMs0)) {
                             try {
                                 delete(b.id());
-                                plugin.getLogger().info("Automatic backup " + b.id() + " deleted (older than " + AUTO_KEEP_DAYS + " days).");
+                                plugin.getLogger().info("Automatic backup " + b.id() + " deleted (" + b.trigger() + ", expired).");
                             } catch (IOException e) {
                                 plugin.getLogger().warning("Could not delete automatic backup " + b.id() + ": " + e.getMessage());
                             }
@@ -429,7 +431,7 @@ public final class BackupManager {
         notice(PushService.LOW, null, "backup-started", "job", job.name(),
                 "trigger", plugin.messages().server(() -> plugin.messages().plain("backup-trigger-" + r.trigger())));
         try {
-            BackupIndex.Backup b = make(job, r.trigger(), r.by(), false, "");
+            BackupIndex.Backup b = make(job, r.trigger(), r.by(), UPDATE.equals(r.trigger()), "");
             lastRuns.put(job.id(), new LastRun(System.currentTimeMillis(), true, ""));
             plugin.notices().resolve("backup:" + job.id());
             String where = String.join(", ", b.copies().keySet().stream().map(this::targetName).toList());
@@ -468,6 +470,25 @@ public final class BackupManager {
         PartlyFailed(String message) {
             super(message);
         }
+    }
+
+    private static final String MANUAL = "manual";
+    private static final String UPDATE = "update";
+
+    /**
+     * When a backup MRadmin made itself goes by itself (0 = never by itself): before an update after
+     * {@link #UPDATE_KEEP_HOURS} hours, before a restore after {@link #AUTO_KEEP_DAYS} days. Pinned ones stay.
+     */
+    public long expiresAt(BackupIndex.Backup b) {
+        if (!b.auto() || b.pinned()) {
+            return 0;
+        }
+        return b.time() + (UPDATE.equals(b.trigger()) ? UPDATE_KEEP_HOURS * 3_600_000L : AUTO_KEEP_DAYS * 86_400_000L);
+    }
+
+    private boolean expired(BackupIndex.Backup b, long now) {
+        long at = expiresAt(b);
+        return at > 0 && at < now;
     }
 
     private String targetName(String id) {
@@ -534,11 +555,11 @@ public final class BackupManager {
             throw new IOException("could not save the worlds: " + e.getMessage(), e);
         }
 
-        // incremental: only what changed since the job's last full backup (while it is younger than full-every-days)
+        // incremental: only what changed since the job's last full backup (while it is younger than the interval Retention.Policy#fullEveryDays picks)
         BackupIndex.Backup base = null;
         Map<String, long[]> baseFiles = null;
         if (job.incremental() && !auto) {
-            long limit = begin - job.fullEveryDays() * 86_400_000L;
+            long limit = begin - job.keep().fullEveryDays() * 86_400_000L;
             base = index.all().stream().filter(x -> x.job().equals(job.id()) && !x.incremental() && !x.auto()
                     && x.time() > limit && Files.isRegularFile(stateFile(x.id()))).findFirst().orElse(null);
             if (base != null) {
@@ -796,11 +817,12 @@ public final class BackupManager {
             List<Retention.Item> items = new ArrayList<>();
             for (BackupIndex.Backup b : index.all()) {
                 if (b.job().equals(job.id()) && b.copies().containsKey(targetId)) {
-                    items.add(new Retention.Item(b.id(), b.time(), b.size(), b.pinned() || b.auto()));
+                    items.add(new Retention.Item(b.id(), b.time(), b.size(), b.pinned() || b.auto()
+                            || MANUAL.equals(b.trigger())));
                 }
             }
             java.util.Set<String> gone = new java.util.LinkedHashSet<>(Retention.remove(items, job.keep(), t.maxBytes(),
-                    plugin.settings().zone()));
+                    plugin.settings().zone(), System.currentTimeMillis()));
             for (BackupIndex.Backup b : index.all()) {
                 if (b.incremental() && b.copies().containsKey(targetId) && !gone.contains(b.id())) {
                     gone.remove(b.base());
@@ -1142,7 +1164,7 @@ public final class BackupManager {
                 BackupConfig.Job before = new BackupConfig.Job(b.job(), source == null ? b.jobName() : source.name(), true,
                         worlds, List.of(), plugins || jars, jars, serverFiles,
                         source == null ? BackupConfig.DEFAULT_EXCLUDES : source.exclude(), List.of(), 0, false, false, false,
-                        List.of(localTargets.getFirst()), new Retention.Policy(0, 0, 0, 0), false, 7);
+                        List.of(localTargets.getFirst()), Retention.Policy.rules(0, 0, 0, 0, 0, 0, 0), false);
                 cancel = false;
                 make(before, "restore", by, true, "before restore of " + id);
                 progress = new Progress(b.job(), b.jobName(), "restore", by, "fetching", "", 0, b.size(), System.currentTimeMillis());

@@ -239,7 +239,8 @@
                 <span class="i-job">{b.jobName}</span>
                 <span class="i-flags">
                   {#if b.pinned}<span title={b.label || t('bk.list.pinned')}>📌</span>{/if}
-                  {#if b.auto}<span title={t('bk.list.autoHint', { days: data.autoKeepDays })}>🛟</span>{/if}
+                  {#if b.trigger === 'manual' && !b.pinned}<span title={t('bk.list.manualHint')}>✋</span>{/if}
+                  {#if b.expires}<span title={t('bk.list.autoHint', { why: t('bk.trigger.' + b.trigger), time: new Date(b.expires).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' }) })}>🛟</span>{/if}
                   {#if b.base}<span class="delta" title={t('bk.list.incrementalHint')}>Δ</span>{/if}
                 </span>
                 <span class="i-size">{size(b.size)}</span>
@@ -334,7 +335,7 @@
 </div>
 
 {#if data}
-  <JobWizard bind:this={wizard} {data} ondone={async (text) => { done(text); await load(); }} />
+  <JobWizard bind:this={wizard} {data} {size} ondone={async (text) => { done(text); await load(); }} />
   <BackupTargetDialog bind:this={targetDialog} {data} ondone={async (text) => { done(text); await load(); }} />
   <BackupRestoreDialog bind:this={restoreDialog} {me} {data} ondone={async (text, bad) => { done(text, bad); await load(); }} />
 {/if}

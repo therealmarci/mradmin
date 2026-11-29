@@ -4,8 +4,10 @@
   // POST /api/backups/jobs (checked again by the server).
   import { api } from '../../lib/api.js';
   import { t, errorText } from '../../lib/i18n.js';
+  import { DEFAULT_KEEP } from '../../lib/retention.js';
+  import KeepStep from './KeepStep.svelte';
 
-  let { data, ondone } = $props();
+  let { data, ondone, size = (n) => n + ' B' } = $props();
 
   const STEPS = ['what', 'when', 'where', 'keep'];
   let dialog = $state();
@@ -27,10 +29,10 @@
       id: '', name: '', enabled: true, worlds: ['*'], skipWorlds: data.worlds.includes('mrpvp_arenas') ? ['mrpvp_arenas'] : [],
       plugins: true, pluginJars: false, serverFiles: true, exclude: data.defaults.exclude, times: ['04:00'], intervalHours: 0,
       onlyIfPlayed: true, beforeRestart: false, beforeUpdates: true, targets: data.targets.slice(0, 1).map((x) => x.id),
-      keep: { hourly: 0, daily: 7, weekly: 4, monthly: 6 }, incremental: false, fullEveryDays: 7,
+      keep: { ...DEFAULT_KEEP }, incremental: false,
     };
     f = { ...j, worlds: [...j.worlds], skipWorlds: [...j.skipWorlds], times: [...j.times], targets: [...j.targets],
-      keep: { ...j.keep }, incremental: !!j.incremental, fullEveryDays: j.fullEveryDays || 7, excludeText: j.exclude.join('\n'), intervalHours: j.intervalHours || 6,
+      keep: { ...DEFAULT_KEEP, ...j.keep }, incremental: !!j.incremental, excludeText: j.exclude.join('\n'), intervalHours: j.intervalHours || 6,
       when: j.intervalHours > 0 ? 'interval' : j.times.length ? 'times' : 'manual' };
     step = at;
     error = '';
@@ -63,7 +65,7 @@
   const names = (ids) => ids.map((id) => data.targets.find((x) => x.id === id)?.name ?? id);
   const join = (list) => (list.length <= 1 ? list.join('') : list.slice(0, -1).join(', ') + ' ' + t('bk.wz.and') + ' ' + list.at(-1));
 
-  /** "Backs up all worlds and plugins daily at 04:00 to Local, keeps 7 days, 4 weeks, 6 months." */
+  /** "Backs up all worlds and plugins daily at 04:00 to Local, keeps 7 days daily, 4 weeks weekly, 3 months monthly." */
   const summary = $derived.by(() => {
     if (!f) return '';
     const what = [];
@@ -74,8 +76,10 @@
     const when = f.when === 'times' && f.times.length ? t('bk.wz.s.at', { times: join(f.times) })
       : f.when === 'interval' ? t('bk.wz.s.every', { n: f.intervalHours }) : t('bk.wz.s.manual');
     const keep = [];
-    for (const k of ['hourly', 'daily', 'weekly', 'monthly']) if (Number(f.keep[k]) > 0) keep.push(t('bk.wz.s.keep.' + k, { n: f.keep[k] }));
-    const inc = f.incremental ? ' ' + t('bk.wz.s.incremental', { n: f.fullEveryDays }) : '';
+    if (f.keep.mode === 'all') keep.push(t('bk.wz.s.keep.all'));
+    else if (f.keep.mode === 'last') keep.push(t('bk.wz.s.keep.last', { n: f.keep.last }));
+    else for (const k of ['allDays', 'hourly', 'daily', 'weekly', 'monthly', 'yearly', 'newest']) if (Number(f.keep[k]) > 0) keep.push(t('bk.wz.s.keep.' + k, { n: f.keep[k] }));
+    const inc = f.incremental ? ' ' + t('bk.wz.s.incremental') : '';
     return t('bk.wz.s.sentence', {
       what: what.length ? join(what) : t('bk.wz.s.nothing'), when,
       where: f.targets.length ? join(names(f.targets)) : '…', keep: keep.length ? join(keep) : t('bk.wz.s.keepNewest'),
@@ -95,8 +99,8 @@
         exclude: f.excludeText.split('\n').map((x) => x.trim()).filter(Boolean),
         times: f.when === 'times' ? f.times : [], intervalHours: f.when === 'interval' ? Number(f.intervalHours) || 1 : 0,
         onlyIfPlayed: f.onlyIfPlayed, beforeRestart: f.beforeRestart, beforeUpdates: f.beforeUpdates, targets: f.targets,
-        keep: { hourly: Number(f.keep.hourly) || 0, daily: Number(f.keep.daily) || 0, weekly: Number(f.keep.weekly) || 0, monthly: Number(f.keep.monthly) || 0 },
-        incremental: f.incremental, fullEveryDays: Number(f.fullEveryDays) || 7,
+        keep: Object.fromEntries(Object.entries(f.keep).map(([k, v]) => [k, k === 'mode' ? v : Number(v) || 0])),
+        incremental: f.incremental,
       });
       close();
       ondone?.(t('bk.jobs.saved'));
@@ -233,31 +237,7 @@
             <p class="muted">{t('bk.wz.noTargets')}</p>
           {/if}
         {:else}
-          <p class="hint">{t('bk.f.keepHint')}</p>
-          <div class="keep">
-            {#each ['hourly', 'daily', 'weekly', 'monthly'] as k (k)}
-              <label class="keep-cell"><span class="label">{t('bk.f.keep.' + k)}</span>
-                <input type="number" min="0" max="1000" bind:value={f.keep[k]} />
-                <span class="muted tiny">{t('bk.wz.keepUnit.' + k)}</span></label>
-            {/each}
-          </div>
-          <div class="sub">
-            <label class="switch"><input type="checkbox" bind:checked={f.incremental} /> <span><strong>{t('bk.wz.incremental')}</strong></span></label>
-            <span class="hint">{t('bk.wz.incrementalHint')}</span>
-            {#if f.incremental}
-              <div class="inline">
-                <span>{t('bk.wz.fullEvery')}</span>
-                <input type="number" min="1" max="90" bind:value={f.fullEveryDays} />
-                <span>{t('bk.wz.days')}</span>
-              </div>
-            {/if}
-          </div>
-          <div class="presets">
-            <span class="muted small">{t('bk.wz.presets')}</span>
-            <button type="button" class="secondary mini" onclick={() => (f.keep = { hourly: 24, daily: 7, weekly: 4, monthly: 6 })}>{t('bk.wz.preset.hourly')}</button>
-            <button type="button" class="secondary mini" onclick={() => (f.keep = { hourly: 0, daily: 7, weekly: 4, monthly: 6 })}>{t('bk.wz.preset.daily')}</button>
-            <button type="button" class="secondary mini" onclick={() => (f.keep = { hourly: 0, daily: 0, weekly: 8, monthly: 12 })}>{t('bk.wz.preset.archive')}</button>
-          </div>
+          <KeepStep bind:f backups={data.backups} {size} />
         {/if}
       </div>
 
@@ -492,36 +472,6 @@
   .add-time button {
     padding: 7px 12px;
     font-size: 0.88rem;
-  }
-  .keep {
-    display: grid;
-    gap: 10px;
-    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-  }
-  .keep-cell {
-    display: grid;
-    gap: 4px;
-    margin: 0;
-    padding: 10px 12px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    font-weight: 400;
-  }
-  .keep-cell input {
-    font-size: 1.2rem;
-    font-weight: 700;
-    padding: 6px 8px;
-  }
-  .presets {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    align-items: center;
-  }
-  .mini {
-    padding: 5px 10px;
-    font-size: 0.82rem;
-    border-radius: 8px;
   }
   textarea {
     width: 100%;

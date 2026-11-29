@@ -66,8 +66,7 @@ public final class BackupConfig {
     public record Job(String id, String name, boolean enabled, List<String> worlds, List<String> skipWorlds,
                       boolean plugins, boolean pluginJars, boolean serverFiles, List<String> exclude,
                       List<String> times, int intervalHours, boolean onlyIfPlayed, boolean beforeRestart,
-                      boolean beforeUpdates, List<String> targets, Retention.Policy keep, boolean incremental,
-                      int fullEveryDays) {
+                      boolean beforeUpdates, List<String> targets, Retention.Policy keep, boolean incremental) {
 
         public boolean allWorlds() {
             return worlds.contains("*");
@@ -95,7 +94,7 @@ public final class BackupConfig {
         c.targets.put("local", new Target("local", "Local", "local", Map.of("path", "backups"), 0));
         c.jobs.put("server", new Job("server", "Server", true, List.of("*"), List.of("mrpvp_arenas"), true, false,
                 true, DEFAULT_EXCLUDES, List.of("04:00"), 0, true, false, true, List.of("local"), Retention.Policy.DEFAULT,
-                false, 7));
+                false));
         return c;
     }
 
@@ -153,16 +152,17 @@ public final class BackupConfig {
                     }
                 }
                 times.sort(null);
-                Retention.Policy keep = new Retention.Policy(s.getInt("keep.hourly", 24), s.getInt("keep.daily", 7),
-                        s.getInt("keep.weekly", 4), s.getInt("keep.monthly", 6));
+                Retention.Policy keep = new Retention.Policy(s.getString("keep.mode", Retention.RULES),
+                        s.getInt("keep.last", 10), s.getInt("keep.all-days", 0), s.getInt("keep.hourly", 0),
+                        s.getInt("keep.daily", 7), s.getInt("keep.weekly", 4), s.getInt("keep.monthly", 3),
+                        s.getInt("keep.yearly", 0), s.getInt("keep.newest", 0));
                 c.jobs.put(id, new Job(id, s.getString("name", id), s.getBoolean("enabled", true),
                         strings(s.getStringList("worlds")), strings(s.getStringList("skip-worlds")),
                         s.getBoolean("plugins", true), s.getBoolean("plugin-jars", false), s.getBoolean("server-files", true),
                         strings(s.getStringList("exclude")), List.copyOf(times),
                         Math.max(0, Math.min(168, s.getInt("interval-hours", 0))), s.getBoolean("only-if-played", true),
                         s.getBoolean("before-restart", false), s.getBoolean("before-updates", true),
-                        strings(s.getStringList("targets")), keep, s.getBoolean("incremental", false),
-                        Math.max(1, Math.min(90, s.getInt("full-every-days", 7)))));
+                        strings(s.getStringList("targets")), keep, s.getBoolean("incremental", false)));
             }
         }
         return c;
@@ -205,8 +205,10 @@ public final class BackupConfig {
                 "  gdrive / onedrive / dropbox: client-id (+ client-secret for Google, tenant for OneDrive); refresh-token",
                 "        and account are set by \"Connect\" in the web interface",
                 "jobs.<id>: name, enabled, worlds ([\"*\"] = all), skip-worlds, plugins, plugin-jars, server-files, exclude,",
-                "  times (HH:MM) or interval-hours, only-if-played, before-restart, before-updates, targets, keep,",
-                "  incremental (between full backups only changed files), full-every-days"));
+                "  times (HH:MM) or interval-hours, only-if-played, before-restart, before-updates, targets,",
+                "  keep (mode all | last | rules; last; all-days, hourly, daily, weekly, monthly, yearly = how many of them back;",
+                "  newest = always the newest n), incremental (between full backups only changed files; MRadmin picks",
+                "  when a full backup is due). Backups started by hand never go; backups before updates go after 48 hours."));
         for (Target t : targets.values()) {
             String p = "targets." + t.id() + ".";
             y.set(p + "name", t.name());
@@ -232,12 +234,17 @@ public final class BackupConfig {
             y.set(p + "before-restart", j.beforeRestart());
             y.set(p + "before-updates", j.beforeUpdates());
             y.set(p + "targets", j.targets());
-            y.set(p + "keep.hourly", j.keep().hourly());
-            y.set(p + "keep.daily", j.keep().daily());
-            y.set(p + "keep.weekly", j.keep().weekly());
-            y.set(p + "keep.monthly", j.keep().monthly());
+            Retention.Policy k = j.keep();
+            y.set(p + "keep.mode", k.mode());
+            y.set(p + "keep.last", k.last());
+            y.set(p + "keep.all-days", k.allDays());
+            y.set(p + "keep.hourly", k.hourly());
+            y.set(p + "keep.daily", k.daily());
+            y.set(p + "keep.weekly", k.weekly());
+            y.set(p + "keep.monthly", k.monthly());
+            y.set(p + "keep.yearly", k.yearly());
+            y.set(p + "keep.newest", k.newest());
             y.set(p + "incremental", j.incremental());
-            y.set(p + "full-every-days", j.fullEveryDays());
         }
         Files.createDirectories(file.getParent());
         Path temp = file.resolveSibling(file.getFileName() + ".tmp");

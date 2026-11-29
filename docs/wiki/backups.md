@@ -7,13 +7,13 @@ MRadmin sichert deine **Welten**, die **Plugin-Ordner** und die **Server-Dateien
 
 ## Die Seite
 - **Oben** die Kennzahlen: geplante Backups an/aus, nächstes und letztes Backup, belegter Platz. Läuft gerade ein Backup, steht darunter der Fortschritt (mit **Abbrechen**).
-- **Backup-Browser:** eine **Zeitleiste** mit einem Punkt pro Tag, an dem es Backups gibt (Ring = ein angeheftetes dabei, rot = ein beschädigtes; Zeitraum 7, 14, 30 oder 90 Tage). Ein Klick auf einen Tag zeigt darunter seine Backups (Auftrag und Größe; 📌 angeheftet, 🛟 automatisch erstellt, Δ nur Änderungen). Rechts daneben das gewählte Backup: wann, wo es liegt, und sein **Inhalt** - Weltdaten, Welten, Plugins, Server-Dateien mit ihrer Größe. Liegt das Backup auf diesem Rechner, lässt sich der Inhalt bis zu einzelnen Ordnern und Dateien aufklappen.
+- **Backup-Browser:** eine **Zeitleiste** mit einem Punkt pro Tag, an dem es Backups gibt (Ring = ein angeheftetes dabei, rot = ein beschädigtes; Zeitraum 7, 14, 30 oder 90 Tage). Ein Klick auf einen Tag zeigt darunter seine Backups (Auftrag und Größe; 📌 angeheftet, ✋ von Hand gestartet, 🛟 automatisch erstellt, Δ nur Änderungen). Rechts daneben das gewählte Backup: wann, wo es liegt, und sein **Inhalt** - Weltdaten, Welten, Plugins, Server-Dateien mit ihrer Größe. Liegt das Backup auf diesem Rechner, lässt sich der Inhalt bis zu einzelnen Ordnern und Dateien aufklappen.
 - **Aufträge & Ziele** öffnet ein Seitenpanel mit den Aufträgen (▶ = jetzt sichern, Klick = bearbeiten) und den Zielen (Füllstand, Verbindung testen).
 
 ## Auf einen Blick
 - **Aufträge** legen fest, *was* gesichert wird, *wann* und *wohin*. Du kannst mehrere haben, z.B. „Welten stündlich“ und „alles täglich“. Angelegt werden sie mit einem **Assistenten in vier Schritten** (Was → Wann → Wohin → Aufbewahrung); oben steht immer ein Satz, der den Auftrag zusammenfasst.
 - **Ziele** sind die Orte, an denen Backups landen: ein Ordner, ein SFTP-Server (z.B. Hetzner Storage Box), ein S3-Speicher, Google Drive, OneDrive oder Dropbox. Ein Auftrag kann an mehrere Ziele gleichzeitig gehen.
-- **Aufbewahrung:** Alte Backups räumt MRadmin selbst weg - gestaffelt nach Stunden, Tagen, Wochen und Monaten, dazu eine Größengrenze pro Ziel. **Angeheftete** Backups bleiben immer.
+- **Aufbewahrung:** Alte Backups räumt MRadmin selbst weg - nach Regeln wie „das neueste pro Tag für 7 Tage“, dazu eine Größengrenze pro Ziel. **Von Hand gestartete** und **angeheftete** Backups bleiben immer.
 - **Wiederherstellen** geht im Browser - ganz oder nur einzelne Welten, Plugins oder Server-Dateien. Der [Starter](starter.md) spielt die Dateien beim Neustart ein.
 
 ## Was wird gesichert?
@@ -52,19 +52,36 @@ Es läuft immer nur ein Backup gleichzeitig, weitere warten. Endet ein Neustart-
 
 ## Speicher sparen
 - **Bereits Komprimiertes wird nicht noch einmal gepackt:** JARs, Bilder und Archive legt MRadmin ohne erneute Kompression ins ZIP - ein zweites Mal packen spart dort nichts, kostet aber Zeit. Alles andere, auch die Weltdateien (sie enthalten viel Leerraum), wird mit `backup.compression-level` gepackt.
-- **Nur Änderungen sichern** (pro Auftrag, im Schritt „Aufbewahrung“): Zwischen zwei Voll-Backups enthält ein Backup nur die Dateien, die sich seit dem letzten Voll-Backup geändert haben (Δ in der Liste). Alle **Voll-Backup alle n Tage** (Standard 7) entsteht wieder ein vollständiges. Bei stündlichen Backups spart das meist den Großteil des Platzes. Beim Wiederherstellen setzt MRadmin Voll-Backup und Änderungen selbst zusammen; ein Voll-Backup bleibt so lange liegen, wie Änderungs-Backups darauf aufbauen, und wird es gelöscht, gehen diese mit.
+- **Platz sparen** (pro Auftrag, im Schritt „Aufbewahrung“): Zwischen zwei Voll-Backups enthält ein Backup nur die Dateien, die sich seit dem letzten Voll-Backup geändert haben (Δ in der Liste). Wann wieder ein vollständiges Backup entsteht, legt MRadmin selbst fest: einmal pro Woche, bei einer Aufbewahrung unter zwei Wochen öfter (etwa nach der halben Aufbewahrungszeit). Bei stündlichen Backups spart das meist den Großteil des Platzes. Beim Wiederherstellen setzt MRadmin Voll-Backup und Änderungen selbst zusammen; ein Voll-Backup bleibt so lange liegen, wie Änderungs-Backups darauf aufbauen, und wird es gelöscht, gehen diese mit.
 
 > [!NOTE]
 > Ein Änderungs-Backup allein (z.B. heruntergeladen) enthält nur die geänderten Dateien - zum Entpacken von Hand brauchst du zuerst das Voll-Backup, auf dem es aufbaut.
 
 ## Wie lange bleiben Backups?
-Pro Auftrag gilt: Von jeder der letzten **n Stunden, Tage, Wochen und Monate** bleibt das jeweils neueste Backup (Standard 24 / 7 / 4 / 6). Das allerneueste Backup und **angeheftete** bleiben immer.
+Die Aufbewahrung stellst du pro Auftrag im letzten Schritt des Assistenten ein. Es gibt drei Möglichkeiten:
 
-Pro Ziel gibt es zusätzlich **Höchstens (GB)**: Wird es überschritten, gehen die ältesten Backups, bis es passt.
+| Auswahl | Was bleibt |
+|---|---|
+| **Eigene Regeln** (Standard) | Was eine der angehakten Regeln behält (siehe unten) |
+| **Nur die letzten** | Die neuesten *n* Backups |
+| **Alle behalten** | Alle - nur die Größengrenze eines Ziels räumt auf |
 
-**Anheften** mit einer Notiz wie „vor dem Update auf 26.4“: Dieses Backup löscht MRadmin nie von selbst.
+Die **eigenen Regeln** - jede mit Häkchen und Zahl, sie gelten zusammen:
+- **Alle Backups der letzten** *n* Tage
+- **Neuestes pro Stunde / Tag / Woche / Monat / Jahr für** *n* Stunden / Tage / Wochen / Monate / Jahre - die Zeit zählt ab jetzt zurück
+- **Zusätzlich immer die neuesten** *n* Backups
 
-**Automatisch erstellte Backups** (🛟, z.B. der Stand vor einer Wiederherstellung) zählen nicht zur Aufbewahrung des Auftrags und werden nach **3 Tagen** von selbst gelöscht. Willst du eins behalten, hefte es an.
+Standard für neue Aufträge: das neueste pro Tag für 7 Tage, pro Woche für 4 Wochen und pro Monat für 3 Monate - etwa 13 Backups für ein Vierteljahr. Unter den Regeln zeigt **Was bleibt** auf einer Zeitachse, welche Stände übrig bleiben, wie viele es sind und wie viel Platz sie etwa brauchen. Mit **Platz sparen** sind dort volle Backups groß und Änderungs-Backups klein gezeichnet.
+
+Das allerneueste Backup bleibt immer. Außerhalb der Regeln stehen:
+- **Von Hand gestartet** (✋, „Jetzt sichern“ oder `/mradmin backup run`, egal welcher Auftrag): MRadmin löscht es nie von selbst.
+- **Angeheftet** (📌) mit einer Notiz wie „vor dem Update auf 26.4“: ebenfalls nie.
+- **Vor einem Update** (🛟, Backup vor Plugin- oder Paper-Updates): wird nach **48 Stunden** gelöscht.
+- **Vor einer Wiederherstellung** (🛟): wird nach **3 Tagen** gelöscht.
+
+Willst du ein automatisch erstelltes Backup behalten, hefte es an.
+
+Pro Ziel gibt es zusätzlich **Höchstens (GB)**: Wird es überschritten, gehen die ältesten Backups, bis es passt - nie angeheftete, von Hand gestartete oder das neueste.
 
 ## Ziele einrichten
 
