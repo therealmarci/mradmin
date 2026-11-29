@@ -24,7 +24,8 @@
     await loadBrand();
     const links = [...brand.links];
     while (links.length < 4) links.push({ label: '', url: '' });
-    form = { name: brand.ownName, tagline: brand.tagline, accent: brand.accent || '#2f6fed', footer: brand.footer, links };
+    form = { name: brand.ownName, tagline: brand.tagline, accent: brand.accent || '#2f6fed', footer: brand.footer, links,
+      season: brand.season || 'none' };
   }
   load();
 
@@ -38,7 +39,7 @@
   const accent = $derived(validColor ? form.accent : '#2f6fed');
   const shownName = $derived(form?.name.trim() || brand.name);
   const changed = $derived(!!form && (form.name !== brand.ownName || form.tagline !== brand.tagline || form.accent !== brand.accent
-    || form.footer !== brand.footer || JSON.stringify(form.links.filter((l) => l.label || l.url)) !== JSON.stringify(brand.links)));
+    || form.footer !== brand.footer || form.season !== brand.season || JSON.stringify(form.links.filter((l) => l.label || l.url)) !== JSON.stringify(brand.links)));
 
   async function save() {
     busy = true;
@@ -173,6 +174,22 @@
             <input type="color" bind:value={form.accent} aria-label={t('appearance.accent')} />
             <input class="mono" bind:value={form.accent} maxlength="7" aria-label={t('appearance.accent')} />
             {#if !validColor}<span class="bad-text small">{t('appearance.colorInvalid')}</span>{/if}
+          </div>
+        </section>
+
+        <!-- Festive look of the player area -->
+        <section class="card part">
+          <div class="p-head">
+            <h2>{t('appearance.season')}</h2>
+            <p class="muted small">{t('appearance.seasonHint')}</p>
+          </div>
+          <div class="seasons" role="radiogroup" aria-label={t('appearance.season')}>
+            {#each ['none', 'christmas'] as s (s)}
+              <button class="season" role="radio" aria-checked={form.season === s} class:on={form.season === s} onclick={() => (form.season = s)}>
+                <span class="s-ico">{s === 'christmas' ? '🎄' : '○'}</span>
+                <span class="s-text"><strong>{t('appearance.season.' + s)}</strong><small>{t('appearance.season.' + s + 'Hint')}</small></span>
+              </button>
+            {/each}
           </div>
         </section>
 
@@ -670,5 +687,40 @@
     .savebar {
       bottom: calc(76px + env(safe-area-inset-bottom));
     }
+  }
+  .seasons {
+    display: grid;
+    gap: 8px;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  }
+  .season {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    justify-content: flex-start;
+    text-align: left;
+    padding: 10px 12px;
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    font-weight: 400;
+  }
+  .season.on {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  }
+  .s-ico {
+    font-size: 1.3rem;
+    width: 28px;
+    text-align: center;
+  }
+  .s-text {
+    display: grid;
+    line-height: 1.25;
+  }
+  .s-text small {
+    font-size: 0.76rem;
+    color: var(--muted);
   }
 </style>

@@ -21,6 +21,7 @@
   import SignIn from './components/SignIn.svelte';
   import LoginsCard from './components/LoginsCard.svelte';
   import Footer from './components/Footer.svelte';
+  import Season from './components/Season.svelte';
   import MailLink from './pages/MailLink.svelte';
   import Home from './pages/Home.svelte';
   import Account from './pages/Account.svelte';
@@ -645,6 +646,9 @@
   {/if}
 {/if}
 
+
+<!-- Festive look of the player area (Appearance -> Festive look); never in the administration or on the map -->
+<Season season={!admin && area !== 'map' ? brand.season : 'none'} />
 <style>
   .center {
     min-height: 100vh;

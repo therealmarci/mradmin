@@ -81,7 +81,7 @@ Auf Handys und hochkant gehaltenen Tablets sieht die Weboberfläche aus wie eine
 
 ## Aussehen (Einstellungen, `mradmin.appearance`)
 Die Weboberfläche trägt den Namen und die Farben deines Servers - für Spieler taucht „MRadmin“ nirgends auf.
-- **Name** und **Spruch** (Anmeldeseite), **Akzentfarbe** (Knöpfe, Hervorhebungen; die Schriftfarbe darauf wählt die Seite selbst), **Text und bis zu 4 Links** in der Fußzeile (z.B. Discord, Website, Regeln).
+- **Name** und **Spruch** (Anmeldeseite), **Akzentfarbe** (Knöpfe, Hervorhebungen; die Schriftfarbe darauf wählt die Seite selbst), **Text und bis zu 4 Links** in der Fußzeile (z.B. Discord, Website, Regeln), **Festliches Design** (`branding.season`: Aus oder Weihnachten - nur im Spielerbereich leiser Schneefall, eine Lichterkette unter der Leiste und ein warmer Schimmer oben; die Verwaltung und die Karte bleiben wie sie sind, bei „Bewegung reduzieren“ steht der Schnee still).
 - **Logo** (Anmeldeseite, Mails) und **Browser-Symbol** (Tab, Leiste, „Zum Startbildschirm hinzufügen“): PNG, WebP oder SVG, höchstens 512 KB. Ohne eigenes Symbol gilt das Logo. SVGs mit Skripten oder eingebetteten Inhalten werden abgelehnt.
 - Je eine Kachel für Marke, Logo und Symbol, Akzentfarbe (mit Farbvorschlägen), Fußzeile und Links sowie die Startseite; rechts eine **Vorschau** der Anmelde- und Startseite, hell und dunkel, die beim Scrollen stehen bleibt. Ungespeicherte Änderungen zeigen unten eine Leiste mit **Speichern** und **Verwerfen**; nach dem Speichern gilt alles sofort für alle.
 - Der Name erscheint im Browser-Tab, auf der Anmeldeseite, in der Leiste, in den Mails, in der 2FA-App und bei Passkeys.

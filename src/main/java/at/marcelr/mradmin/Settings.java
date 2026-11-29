@@ -49,7 +49,9 @@ public record Settings(
      * @param footerText text in the footer of the page and the mails
      * @param links      up to 4 links in the footer (only with label and http(s) address)
      */
-    public record BrandingSettings(String name, String tagline, String accent, String footerText, List<Link> links) {
+    /** @param season festive look of the player area: "none" or "christmas" */
+    public record BrandingSettings(String name, String tagline, String accent, String footerText, List<Link> links,
+                                   String season) {
 
         /** A link in the footer. */
         public record Link(String label, String url) {
@@ -391,7 +393,8 @@ public record Settings(
         }
         return new BrandingSettings(cut(c.getString("branding.name", "").trim(), 40),
                 cut(c.getString("branding.tagline", "").trim(), 120), accent.toLowerCase(Locale.ROOT),
-                cut(c.getString("branding.footer-text", "").trim(), 300), List.copyOf(links));
+                cut(c.getString("branding.footer-text", "").trim(), 300), List.copyOf(links),
+                "christmas".equals(c.getString("branding.season", "none")) ? "christmas" : "none");
     }
 
     private static String cut(String text, int max) {

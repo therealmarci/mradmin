@@ -1189,6 +1189,13 @@ sections:
         type: string
         name: {de: Text in der Fußzeile, en: Footer text}
         help: {de: Auf der Seite und in den Mails. Leer = keiner., en: On the page and in the mails. Empty = none.}
+      - key: branding.season
+        type: choice
+        name: {de: Festliches Design, en: Festive look}
+        help: {de: "Nur im Spielerbereich: Schnee, Lichterkette, warme Farben. Die Verwaltung bleibt wie sie ist.", en: "Only in the player area: snow, a string of lights, warm colours. The administration stays as it is."}
+        options:
+          - {value: none, de: Aus, en: "Off"}
+          - {value: christmas, de: Weihnachten, en: Christmas}
       - key: branding.links
         type: table
         name: {de: Links in der Fußzeile, en: Footer links}

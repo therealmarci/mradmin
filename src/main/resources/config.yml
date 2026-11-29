@@ -17,7 +17,7 @@
 # ==============================================================================
 
 # Do not change - used for automatic config updates.
-config-version: 71
+config-version: 72
 
 
 # ------------------------------------------------------------------------------
@@ -688,6 +688,9 @@ branding:
     link-2: {label: "", url: ""}
     link-3: {label: "", url: ""}
     link-4: {label: "", url: ""}
+  # Festive look of the player area: none, or christmas (snow, a string of lights, warm colours).
+  # The administration keeps its normal look.
+  season: none
 
 # Player area of the web interface: every player gets their own page - their chunk loaders, duel statistics, tickets,
 # rankings ... (whatever the installed MRtechnology plugins offer). The address is always <web.public-url>/me (can be

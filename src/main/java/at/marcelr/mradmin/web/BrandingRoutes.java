@@ -70,6 +70,7 @@ public final class BrandingRoutes {
         result.put("accentText", Branding.textOn(b.accent()));
         result.put("footer", b.footerText());
         result.put("links", links);
+        result.put("season", b.season());
         result.put("logo", branding().stamp("logo"));
         result.put("icon", branding().stamp("icon"));
         http.json(200, result);
@@ -94,6 +95,9 @@ public final class BrandingRoutes {
         changes.put("branding.tagline", str(body, "tagline", 120));
         changes.put("branding.accent", accent.toLowerCase(java.util.Locale.ROOT));
         changes.put("branding.footer-text", str(body, "footer", 300));
+        if (body.has("season")) {
+            changes.put("branding.season", "christmas".equals(str(body, "season", 20)) ? "christmas" : "none");
+        }
         Map<String, Object> rows = new LinkedHashMap<>();
         List<JsonObject> links = new ArrayList<>();
         if (body.has("links") && body.get("links").isJsonArray()) {
