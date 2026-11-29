@@ -18,10 +18,10 @@ import java.util.Map;
  * the browser configuration does it, then MRadmin reloads.
  *
  * <pre>
- *  GET  /api/events                                   the settings                       mradmin.events
- *  POST /api/events  {winter, greeting, snow, fireworks}  save                            mradmin.events
- *  GET  /api/events/advent                            the 24 doors (text, items)          mradmin.events
- *  POST /api/events/advent  {doors}                   save the doors                     mradmin.events
+ *  GET  /api/festive                                  the settings                       mradmin.events
+ *  POST /api/festive {winter, greeting, snow, fireworks}  save                            mradmin.events
+ *  GET  /api/festive/advent                           the 24 doors (text, items)          mradmin.events
+ *  POST /api/festive/advent {doors}                   save the doors                     mradmin.events
  * </pre>
  */
 public final class EventRoutes {
@@ -36,10 +36,10 @@ public final class EventRoutes {
 
     public static void register(WebServer server) {
         EventRoutes r = new EventRoutes(server);
-        server.route("GET", "/api/events", r::state);
-        server.route("POST", "/api/events", r::save);
-        server.route("GET", "/api/events/advent", r::advent);
-        server.route("POST", "/api/events/advent", r::adventSave);
+        server.route("GET", "/api/festive", r::state);
+        server.route("POST", "/api/festive", r::save);
+        server.route("GET", "/api/festive/advent", r::advent);
+        server.route("POST", "/api/festive/advent", r::adventSave);
     }
 
     /** The 24 doors for the editor: text and items (as the item editor knows them). */

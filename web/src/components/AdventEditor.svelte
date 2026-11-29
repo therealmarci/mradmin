@@ -22,7 +22,7 @@
     error = '';
     try {
       loadItems();
-      const data = await api('GET', '/events/advent');
+      const data = await api('GET', '/festive/advent');
       doors = data.doors;
       saved = JSON.stringify(doors);
     } catch (e) {
@@ -38,7 +38,7 @@
     busy = true;
     error = '';
     try {
-      await api('POST', '/events/advent', { doors });
+      await api('POST', '/festive/advent', { doors });
       saved = JSON.stringify(doors);
       message = t('events.advent.saved');
     } catch (e) {

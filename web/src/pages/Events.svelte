@@ -21,7 +21,7 @@
   async function load() {
     error = '';
     try {
-      data = await api('GET', '/events');
+      data = await api('GET', '/festive');
       form = { winter: data.winter, greeting: data.greeting, snow: data.snow, fireworks: data.fireworks };
     } catch (e) {
       error = errorText(e);
@@ -37,7 +37,7 @@
     busy = true;
     error = '';
     try {
-      await api('POST', '/events', form);
+      await api('POST', '/festive', form);
       await Promise.all([load(), loadBrand()]);
       message = t('events.saved');
     } catch (e) {
