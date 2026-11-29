@@ -44,7 +44,8 @@
       data = await api('GET', '/backups');
       error = '';
       // the newest day with backups, its newest backup - unless something is chosen that still exists
-      if (day === null || !data.backups.some((b) => dayOf(b.time) === day)) day = data.backups[0] ? dayOf(data.backups[0].time) : null;
+      // the newest day with backups at first; a day picked by hand stays, also when it has none
+      if (day === null) day = data.backups[0] ? dayOf(data.backups[0].time) : null;
       if (!selected || !data.backups.some((b) => b.id === selected && dayOf(b.time) === day)) {
         selected = data.backups.find((b) => dayOf(b.time) === day)?.id ?? null;
       }
@@ -275,7 +276,7 @@
                   <span class="i-size">{size(b.size)}</span>
                 </button>
               {/each}
-              {#if !dayItems.length}<p class="muted small pad">{t('bk.list.pickDay')}</p>{/if}
+              {#if !dayItems.length}<p class="muted small pad">{day === null ? t('bk.list.pickDay') : t('bk.list.noneThatDay')}</p>{/if}
             </div>
             <div class="legend">
               {#each ['full', 'delta', 'manual', 'pinned', 'auto'] as k (k)}
@@ -288,7 +289,11 @@
               <BackupDetail {backup} {data} {size} {busy} color={colorOf(backup.job)}
                 onrestore={(ids, labels) => restoreDialog.open(backup, ids, labels)} onaction={backupAction} />
             {:else}
-              <p class="muted">{t('bk.list.pick')}</p>
+              <div class="none">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M3 10h18M8 2.5v4M16 2.5v4M9 14.5l6 4M15 14.5l-6 4" /></svg>
+                <strong>{dayItems.length ? t('bk.list.pick') : t('bk.list.noneTitle')}</strong>
+                {#if !dayItems.length && day !== null}<span class="muted small">{t('bk.list.noneHint', { day: dayLabel(day) })}</span>{/if}
+              </div>
             {/if}
           </div>
         </div>
@@ -641,6 +646,21 @@
   .detail-wrap {
     min-width: 0;
     container-type: inline-size;
+  }
+  .none {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 40px 16px;
+    text-align: center;
+  }
+  .none svg {
+    width: 36px;
+    height: 36px;
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 1.4;
+    stroke-linecap: round;
   }
   .pad {
     padding: 8px;

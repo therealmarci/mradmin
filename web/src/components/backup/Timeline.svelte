@@ -1,12 +1,15 @@
 <script>
   // The backups of the last days on one line: one dot per day that has backups (a ring if one of them is pinned, red
-  // if one is damaged). Click picks the day - the list below shows its backups. Range 7 / 14 / 30 / 90 days.
+  // if one is damaged), a small mark for days without. Every day can be picked - the list below shows its backups or
+  // that there are none. Range 7 / 14 / 30 / 90 days, and a calendar to jump to any day.
   import { t } from '../../lib/i18n.js';
+  import Calendar from './Calendar.svelte';
 
   let { backups = [], day = null, onselect, range = $bindable(14) } = $props();
 
   const DAY = 86_400_000;
   let width = $state(800);
+  let calOpen = $state(false);
   const pad = 14;
   const lineY = 26;
   const height = 52;
@@ -37,6 +40,17 @@
     }
     return [...map.values()];
   });
+  /** Every day of the range, also the ones without backups. */
+  const allDays = $derived(Array.from({ length: range }, (_, i) => end - (range - i) * DAY));
+  const has = $derived(new Set(days.map((d) => d.day)));
+  const backupDays = $derived(new Set(backups.map((b) => dayOf(b.time))));
+
+  /** From the calendar: widen the range so the day is on the line (up to 90 days), then pick it. */
+  function pick(d) {
+    if (d < start) range = [7, 14, 30, 90].find((r) => d >= end - r * DAY) ?? 90;
+    onselect?.(d);
+  }
+
   const ticks = $derived.by(() => {
     const list = [];
     const step = Math.max(1, Math.ceil(range / Math.max(3, Math.floor(width / 60))));
@@ -53,10 +67,17 @@
 <div class="timeline">
   <div class="head">
     <span class="muted small">{t('bk.tl.title', { n: days.reduce((s, d) => s + d.n, 0) })}</span>
-    <div class="seg" role="radiogroup" aria-label={t('bk.tl.range')}>
-      {#each [7, 14, 30, 90] as r (r)}
-        <button type="button" role="radio" aria-checked={range === r} class:on={range === r} onclick={() => (range = r)}>{t('bk.tl.days', { n: r })}</button>
-      {/each}
+    <div class="tools">
+      <div class="seg" role="radiogroup" aria-label={t('bk.tl.range')}>
+        {#each [7, 14, 30, 90] as r (r)}
+          <button type="button" role="radio" aria-checked={range === r} class:on={range === r} onclick={() => (range = r)}>{t('bk.tl.days', { n: r })}</button>
+        {/each}
+      </div>
+      <button type="button" class="cal-toggle" class:on={calOpen} aria-expanded={calOpen} onclick={() => (calOpen = !calOpen)}>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2" /><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" /></svg>
+        {day !== null ? new Date(day).toLocaleDateString(undefined, { day: 'numeric', month: 'numeric', year: '2-digit' }) : t('bk.cal.button')}
+      </button>
+      {#if calOpen}<Calendar days={backupDays} selected={day} onpick={pick} onclose={() => (calOpen = false)} />{/if}
     </div>
   </div>
   <div class="canvas" bind:clientWidth={width}>
@@ -65,6 +86,17 @@
       {#each ticks as tk (tk.x)}
         <line x1={tk.x} x2={tk.x} y1={lineY - 4} y2={lineY + 4} class="tick-mark" />
         <text x={tk.x} y={height - 4} class="tick">{tk.label}</text>
+      {/each}
+      {#each allDays.filter((d) => !has.has(d)) as d (d)}
+        {@const cx = x(d)}
+        {@const label = new Date(d).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'numeric' }) + ' · ' + t('bk.tl.none')}
+        <g class="dot empty" class:on={day === d} role="button" tabindex="0" aria-label={label} aria-pressed={day === d}
+          onclick={() => onselect?.(d)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && onselect?.(d)}>
+          <title>{label}</title>
+          <circle cx={cx} cy={lineY} r="10" class="hit" />
+          {#if day === d}<circle cx={cx} cy={lineY} r="9" class="sel" />{/if}
+          <circle cx={cx} cy={lineY} r="2.5" class="mark" />
+        </g>
       {/each}
       {#each days as d (d.day)}
         {@const cx = x(d.day)}
@@ -143,9 +175,47 @@
     stroke: var(--muted);
     stroke-width: 1.5;
   }
+  .tools {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
   .seg {
     display: flex;
     gap: 4px;
+  }
+  .cal-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .cal-toggle.on {
+    color: var(--accent);
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  }
+  .cal-toggle svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
+  }
+  .mark {
+    fill: var(--border);
+    transition: r 0.12s;
+  }
+  .dot.empty:hover .mark,
+  .dot.empty:focus-visible .mark {
+    r: 4;
+    fill: var(--muted);
   }
   .seg button {
     padding: 3px 9px;

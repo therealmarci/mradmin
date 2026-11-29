@@ -38,7 +38,9 @@
         remote = true;
         return;
       }
-      nodes = { ...nodes, [path]: r };
+      // only what the server says about exactly this folder (never the same folder inside itself)
+      if (r.path !== undefined && r.path !== path) return;
+      nodes = { ...nodes, [path]: { ...r, dirs: r.dirs.filter((d) => d.name && !d.name.includes('/')) } };
     } catch (e) {
       error = errorText(e);
     }
