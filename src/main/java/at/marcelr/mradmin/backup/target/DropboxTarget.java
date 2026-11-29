@@ -132,15 +132,19 @@ final class DropboxTarget implements Target {
     }
 
     @Override
-    public long free() {
+    public Space space() {
         try {
             JsonObject o = Net.ok(Net.send(authed("https://api.dropboxapi.com/2/users/get_space_usage")
                     .POST(HttpRequest.BodyPublishers.noBody()).build()));
             long used = o.get("used").getAsLong();
             JsonObject alloc = o.getAsJsonObject("allocation");
-            return alloc != null && alloc.has("allocated") ? alloc.get("allocated").getAsLong() - used : -1;
+            if (alloc == null || !alloc.has("allocated")) {
+                return Space.UNKNOWN;
+            }
+            long total = alloc.get("allocated").getAsLong();
+            return new Space(total, total - used);
         } catch (IOException | RuntimeException e) {
-            return -1;
+            return Space.UNKNOWN;
         }
     }
 }

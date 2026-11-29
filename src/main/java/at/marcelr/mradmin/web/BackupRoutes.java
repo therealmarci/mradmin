@@ -71,6 +71,7 @@ public final class BackupRoutes {
         server.route("POST", "/api/backups/targets", r::saveTarget);
         server.route("POST", "/api/backups/targets/delete", r::deleteTarget);
         server.route("POST", "/api/backups/targets/test", r::test);
+        server.route("GET", "/api/backups/space", r::space);
         server.route("POST", "/api/backups/targets/hostkey", r::hostKey);
         server.route("POST", "/api/backups/targets/connect", r::connect);
         server.route("GET", "/api/backups/targets/connect", r::connectState);
@@ -509,6 +510,17 @@ public final class BackupRoutes {
         backups().login().forget(id);
         audit(http, "backup-target-deleted", id);
         http.json(200, Map.of());
+    }
+
+    /** Asks every target how big it is and how much is free (the page calls it when it opens). */
+    private void space(Http http) throws Exception {
+        require(http, Perms.BACKUP_VIEW);
+        Map<String, Object> out = new LinkedHashMap<>();
+        for (Map.Entry<String, BackupManager.SpaceInfo> e : backups().refreshSpace(20_000).entrySet()) {
+            BackupManager.SpaceInfo s = e.getValue();
+            out.put(e.getKey(), Map.of("total", s.total(), "free", s.free(), "checked", s.checked()));
+        }
+        http.json(200, Map.of("targets", out));
     }
 
     private void test(Http http) throws Exception {

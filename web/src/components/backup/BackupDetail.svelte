@@ -28,7 +28,6 @@
   const targetName = (id) => data.targets.find((x) => x.id === id)?.name ?? id;
   const partLabel = (p) => p.kind === 'world-data' ? t('bk.part.world-data') : p.kind === 'plugin-files' ? t('bk.part.plugin-files')
     : p.kind === 'server' ? t('bk.part.server') : p.label;
-  const share = (bytes) => (backup.size > 0 ? Math.max(1, Math.round((bytes / backup.size) * 100)) : 0);
   const time = $derived(new Date(backup.time));
 
   async function load(path) {
@@ -78,8 +77,7 @@
         <button type="button" class="twist" aria-expanded={!!open[sub]} onclick={() => toggle(sub)}>{open[sub] ? '▾' : '▸'}</button>
         {@render icon(true)}
         <span class="name">{d.name}</span>
-        <span></span>
-        <span class="meta">{t('bk.list.files', { n: d.files })} · {size(d.size)}</span>
+        <span class="meta"><strong>{size(d.size)}</strong><em>{t('bk.list.files', { n: d.files })}</em></span>
         {@render restore(['path:' + sub], [sub])}
       </div>
       {#if open[sub]}{@render folder(sub, depth + 1)}{/if}
@@ -89,8 +87,7 @@
         <span class="twist"></span>
         {@render icon(false)}
         <span class="name">{f.name}</span>
-        <span></span>
-        <span class="meta">{size(f.size)}</span>
+        <span class="meta"><strong>{size(f.size)}</strong></span>
         {@render restore(['path:' + path + f.name], [path + f.name])}
       </div>
     {/each}
@@ -177,8 +174,7 @@
               {:else}<span class="twist"></span>{/if}
               {@render icon(true)}
               <span class="name strong">{partLabel(p)}</span>
-              <span class="bar" title={share(p.bytes) + ' %'}><span style="width: {share(p.bytes)}%; background: {color}"></span></span>
-              <span class="meta">{p.files ? t('bk.list.files', { n: p.files }) + ' · ' : ''}{size(p.bytes)}</span>
+              <span class="meta"><strong>{size(p.bytes)}</strong>{#if p.files}<em>{t('bk.list.files', { n: p.files })}</em>{/if}</span>
               {@render restore([p.id], [partLabel(p)])}
             </div>
             {#if open[p.id]}
@@ -190,7 +186,6 @@
                     <span class="twist"></span>
                     {@render icon(path.endsWith('/'))}
                     <span class="name">{path}</span>
-                    <span></span>
                     <span class="meta"></span>
                     {@render restore(['path:' + path], [path])}
                   </div>
@@ -217,7 +212,7 @@
     display: grid;
     border: 1px solid var(--border);
     border-radius: 12px;
-    background: var(--surface-2);
+    background: var(--surface);
     overflow: hidden;
     min-width: 0;
   }
@@ -228,7 +223,7 @@
     gap: 8px;
     padding: 8px 14px;
     border-bottom: 1px solid var(--border);
-    background: color-mix(in srgb, var(--surface) 55%, var(--surface-2));
+    background: color-mix(in srgb, var(--surface-2) 55%, var(--surface));
     font-size: 0.7rem;
     font-weight: 700;
     letter-spacing: 0.05em;
@@ -393,10 +388,12 @@
   }
   .node {
     display: grid;
-    grid-template-columns: 16px 16px minmax(0, 1fr) 80px 150px 26px;
+    grid-template-columns: 16px 16px minmax(0, 1fr) 110px 26px;
     align-items: center;
     gap: 8px;
-    min-height: 30px;
+    min-height: 34px;
+    padding-top: 3px;
+    padding-bottom: 3px;
     padding: 0 10px 0 calc(10px + var(--depth) * 20px);
     font-size: 0.86rem;
   }
@@ -437,22 +434,20 @@
     font-weight: 600;
   }
   .meta {
-    color: var(--muted);
-    font-size: 0.78rem;
+    display: grid;
+    justify-items: end;
+    line-height: 1.2;
     white-space: nowrap;
-    text-align: right;
     font-variant-numeric: tabular-nums;
   }
-  .bar {
-    height: 6px;
-    border-radius: 999px;
-    background: var(--surface);
-    overflow: hidden;
+  .meta strong {
+    font-size: 0.82rem;
+    font-weight: 600;
   }
-  .bar span {
-    display: block;
-    height: 100%;
-    border-radius: 999px;
+  .meta em {
+    font-style: normal;
+    font-size: 0.72rem;
+    color: var(--muted);
   }
   .mini-act {
     width: 26px;
@@ -490,10 +485,7 @@
       border-top: 1px solid var(--border);
     }
     .node {
-      grid-template-columns: 16px 16px minmax(0, 1fr) 0 auto 26px;
-    }
-    .bar {
-      display: none;
+      grid-template-columns: 16px 16px minmax(0, 1fr) auto 26px;
     }
   }
 </style>

@@ -13,6 +13,7 @@
   import Badge from '../components/backup/Badge.svelte';
   import JobWizard from '../components/backup/JobWizard.svelte';
   import TargetWizard from '../components/backup/TargetWizard.svelte';
+  import TargetSpace from '../components/backup/TargetSpace.svelte';
   import { marks } from '../lib/backupMarks.js';
   import BackupRestoreDialog from '../components/BackupRestoreDialog.svelte';
 
@@ -27,6 +28,10 @@
   let day = $state(null);
   let range = $state(14);
   let tests = $state({});
+  // free and total space per target, measured when the page opens (GET /api/backups/space)
+  let space = $state({});
+  let spaceLoading = $state(false);
+  let spaceDialog = $state();
 
   let wizard = $state();
   let targetDialog = $state();
@@ -48,8 +53,20 @@
     }
   }
 
+  async function loadSpace() {
+    spaceLoading = true;
+    try {
+      space = (await api('GET', '/backups/space')).targets ?? {};
+    } catch {
+      // the targets keep showing what they know
+    } finally {
+      spaceLoading = false;
+    }
+  }
+
   $effect(() => {
     load();
+    untrack(() => loadSpace());
     // every 2 seconds while something runs, otherwise every 10
     let ticks = 0;
     const timer = setInterval(() => {
@@ -266,7 +283,7 @@
               {/each}
             </div>
           </div>
-          <div class="detail-wrap">
+          <div class="sub detail-wrap">
             {#if backup}
               <BackupDetail {backup} {data} {size} {busy} color={colorOf(backup.job)}
                 onrestore={(ids, labels) => restoreDialog.open(backup, ids, labels)} onaction={backupAction} />
@@ -318,19 +335,27 @@
           {#each data.targets as x (x.id)}
             {@const tr = tests[x.id]}
             {@const max = x.maxGb > 0 ? x.maxGb * 1024 ** 3 : 0}
+            {@const sp = space[x.id]}
+            {@const left = max ? Math.max(0, sp && sp.free >= 0 ? Math.min(max - x.used, sp.free) : max - x.used) : sp && sp.free >= 0 ? sp.free : -1}
+            {@const fill = max ? x.used / max : sp && sp.total > 0 && sp.free >= 0 ? 1 - sp.free / sp.total : -1}
             <div class="sub target">
               <div class="t-head">
                 <span class="type">{t('bk.type.' + x.type)}</span>
                 <button type="button" class="t-name" disabled={!may.manage} onclick={() => targetDialog.open(x)}>{x.name}</button>
               </div>
               <span class="t-info">{targetInfo(x)}</span>
-              {#if max}
-                <div class="meter" class:warn={x.used / max > 0.85}><span style="width: {Math.min(100, (x.used / max) * 100)}%"></span></div>
+              {#if fill >= 0}
+                <div class="meter" class:warn={fill > 0.85}><span style="width: {Math.min(100, fill * 100)}%"></span></div>
               {/if}
-              <span class="t-sub">{size(x.used)}{max ? ' / ' + size(max) : ''}</span>
+              <div class="t-space">
+                <span class="t-free">{t('bk.space.freeLabel')}
+                  <strong>{left >= 0 ? size(left) : spaceLoading ? t('bk.space.measuring') : t('bk.space.unknown')}</strong>{#if max}<span class="muted">&nbsp;/ {size(max)}</span>{/if}</span>
+                <span class="t-sub">{t('bk.space.byBackups', { size: size(x.used) })}</span>
+              </div>
               {#if tr?.text}<span class="small" class:good-text={tr.ok} class:bad-text={!tr.ok}>{tr.text}</span>{/if}
               {#if may.manage}
                 <div class="t-actions">
+                  <button class="secondary mini" onclick={() => spaceDialog.open(x)}>{t('bk.space.details')}</button>
                   {#if cloud(x.type) && !x.options['refresh-token']}
                     <button class="mini" onclick={() => targetDialog.connect(x)}>{t('bk.targets.connect')}</button>
                   {:else}
@@ -350,7 +375,8 @@
 
 {#if data}
   <JobWizard bind:this={wizard} {data} {size} ondone={async (text) => { done(text); await load(); }} />
-  <TargetWizard bind:this={targetDialog} {data} ondone={async (text) => { done(text); await load(); }} />
+  <TargetWizard bind:this={targetDialog} {data} ondone={async (text) => { done(text); await load(); loadSpace(); }} />
+  <TargetSpace bind:this={spaceDialog} {data} {space} {size} onrefresh={loadSpace} />
   <BackupRestoreDialog bind:this={restoreDialog} {me} {data} ondone={async (text, bad) => { done(text, bad); await load(); }} />
 {/if}
 
@@ -743,7 +769,20 @@
     background: var(--warn);
   }
   .t-actions {
-    margin-top: 3px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .t-space {
+    display: grid;
+    gap: 1px;
+  }
+  .t-free {
+    font-size: 0.84rem;
+  }
+  .t-free strong {
+    font-variant-numeric: tabular-nums;
   }
 </style>
 

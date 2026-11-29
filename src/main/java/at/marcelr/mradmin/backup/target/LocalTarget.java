@@ -69,12 +69,13 @@ public final class LocalTarget implements Target {
     }
 
     @Override
-    public long free() {
+    public Space space() {
         try {
             Files.createDirectories(folder);
-            return Files.getFileStore(folder).getUsableSpace();
+            var store = Files.getFileStore(folder);
+            return new Space(store.getTotalSpace(), store.getUsableSpace());
         } catch (IOException e) {
-            return -1;
+            return Space.UNKNOWN;
         }
     }
 

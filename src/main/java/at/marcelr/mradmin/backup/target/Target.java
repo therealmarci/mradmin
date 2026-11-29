@@ -40,9 +40,19 @@ public interface Target {
         return null;
     }
 
+    /** Size of the storage and what is left of it, in bytes; -1 where unknown. */
+    record Space(long total, long free) {
+        public static final Space UNKNOWN = new Space(-1, -1);
+    }
+
+    /** How big the storage is and how much is free (one request to the target). */
+    default Space space() {
+        return Space.UNKNOWN;
+    }
+
     /** Free space in bytes, -1 if unknown. */
     default long free() {
-        return -1;
+        return space().free();
     }
 
     /** SFTP: the fingerprint of a server key not confirmed yet, if that is why it failed; otherwise null. */

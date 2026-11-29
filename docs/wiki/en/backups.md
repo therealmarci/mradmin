@@ -115,6 +115,11 @@ Then click **Connect** at the target:
 
 MRadmin only sees its own area: with Google Drive the files it makes itself (folder "MRadmin Backups"), with OneDrive and Dropbox the app folder (`Apps/<name of the app>`).
 
+### Storage space
+When the page opens MRadmin measures the free space of every target. The tile shows **Free: …** - with a size limit as **Free: 164 GB / 200 GB** (what is left up to the limit or until the storage is full). **Details** opens a window with a **pie chart** of the whole storage (backups of MRadmin, other data, free) and an **estimate**: how much is still usable, roughly how big the next backup will be, how many complete backups still fit and whether the retention of the jobs that back up to this target has room when it is full (**Fits**, **Tight** from 90 %, **Does not fit**). S3 does not report a total size - there you only get the numbers without the chart.
+
+Once a day MRadmin also checks whether every target has room for the next backup. If not, a **team notice of the level high** ("Little space for backups") comes; it resolves itself once there is enough room again.
+
 ## Restoring
 1. Click **Restore** at the backup - or, in the content, **↺** next to a part, folder or file when hovering (then exactly that is chosen).
 2. Choose the parts: everything or single worlds, plugins, world data, plugin JARs, server files (or the chosen folder or file).
@@ -160,7 +165,7 @@ Jobs and targets are in `plugins/MRadmin/backups.yml`. The page in the browser w
 
 ## Notices
 - **Discord log** (events `backup-done`, `backup-failed`, `backup-broken`, `backup-restore-planned`, `backup-restored`, `backup-restore-failed`) and the **log** in the browser.
-- **Team notices** in the inbox, as push and as chat line. Under **Account → Notifications** you choose a **level** per column for "Backups":
+- **Team notices** in the inbox, as push and as a chat line (also "Little space for backups" from the daily check, level high). Under **Account → Notifications** you choose a **level** per column for "Backups":
 
 | Level | You get |
 |---|---|

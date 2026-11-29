@@ -115,6 +115,11 @@ Danach am Ziel auf **Verbinden** klicken:
 
 MRadmin sieht nur seinen eigenen Bereich: bei Google Drive die Dateien, die es selbst anlegt (Ordner „MRadmin Backups“), bei OneDrive und Dropbox den App-Ordner (`Apps/<Name der App>`).
 
+### Speicherplatz
+Beim Öffnen der Seite misst MRadmin bei jedem Ziel den freien Platz. Die Kachel zeigt **Frei: …** - mit Größengrenze als **Frei: 164 GB / 200 GB** (was bis zur Grenze bzw. bis der Speicher voll ist noch geht). **Details** öffnet ein Fenster mit einem **Kuchendiagramm** des ganzen Speichers (Backups von MRadmin, andere Daten, frei) und einer **Einschätzung**: wie viel noch nutzbar ist, wie groß das nächste Backup etwa wird, wie viele volle Backups noch passen und ob die Aufbewahrung der Aufträge, die auf dieses Ziel sichern, voll ausgebaut Platz hat (**Passt**, **Knapp** ab 90 %, **Passt nicht**). S3 meldet keine Gesamtgröße - dort gibt es nur die Zahlen ohne Diagramm.
+
+Einmal am Tag prüft MRadmin zusätzlich, ob auf jedem Ziel noch Platz für das nächste Backup ist. Wenn nicht, kommt eine **Team-Meldung der Stufe Hoch** („Wenig Platz für Backups“); sie erledigt sich, sobald wieder genug Platz ist.
+
 ## Wiederherstellen
 1. Am Backup auf **Wiederherstellen** klicken - oder im Inhalt beim Drüberfahren auf **↺** neben einem Teil, Ordner oder einer Datei (dann ist genau das vorgewählt).
 2. Teile wählen: alles oder einzelne Welten, Plugins, Weltdaten, Plugin-JARs, Server-Dateien (bzw. den gewählten Ordner oder die Datei).
@@ -160,7 +165,7 @@ Aufträge und Ziele stehen in `plugins/MRadmin/backups.yml`. Die Seite im Browse
 
 ## Meldungen
 - **Discord-Log** (Ereignisse `backup-done`, `backup-failed`, `backup-broken`, `backup-restore-planned`, `backup-restored`, `backup-restore-failed`) und **Protokoll** im Browser.
-- **Team-Meldungen** im Posteingang, als Push und als Chatzeile. Unter **Konto → Benachrichtigungen** wählst du für „Backups“ pro Spalte eine **Stufe**:
+- **Team-Meldungen** im Posteingang, als Push und als Chatzeile (auch „Wenig Platz für Backups“ aus der täglichen Prüfung, Stufe Hoch). Unter **Konto → Benachrichtigungen** wählst du für „Backups“ pro Spalte eine **Stufe**:
 
 | Stufe | Du bekommst |
 |---|---|

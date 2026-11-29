@@ -139,16 +139,17 @@ final class GoogleDriveTarget implements Target {
     }
 
     @Override
-    public long free() {
+    public Space space() {
         try {
             JsonObject o = Net.ok(Net.send(authed("https://www.googleapis.com/drive/v3/about?fields=storageQuota").GET().build()));
             JsonObject q = o.getAsJsonObject("storageQuota");
             if (q == null || !q.has("limit")) {
-                return -1;
+                return Space.UNKNOWN;
             }
-            return q.get("limit").getAsLong() - q.get("usage").getAsLong();
+            long limit = q.get("limit").getAsLong();
+            return new Space(limit, limit - q.get("usage").getAsLong());
         } catch (IOException | RuntimeException e) {
-            return -1;
+            return Space.UNKNOWN;
         }
     }
 }

@@ -102,13 +102,16 @@ final class OneDriveTarget implements Target {
     }
 
     @Override
-    public long free() {
+    public Space space() {
         try {
             JsonObject o = Net.ok(Net.send(authed(GRAPH + "?$select=quota").GET().build()));
             JsonObject q = o.getAsJsonObject("quota");
-            return q != null && q.has("remaining") ? q.get("remaining").getAsLong() : -1;
+            if (q == null || !q.has("remaining")) {
+                return Space.UNKNOWN;
+            }
+            return new Space(q.has("total") ? q.get("total").getAsLong() : -1, q.get("remaining").getAsLong());
         } catch (IOException | RuntimeException e) {
-            return -1;
+            return Space.UNKNOWN;
         }
     }
 }

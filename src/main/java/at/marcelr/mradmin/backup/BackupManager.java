@@ -275,6 +275,16 @@ public final class BackupManager {
         if (!Npcs.online().isEmpty()) {
             played = System.currentTimeMillis();
         }
+        if (System.currentTimeMillis() - lastSpaceCheck > SPACE_CHECK_MS && configError == null) {
+            lastSpaceCheck = System.currentTimeMillis();
+            Thread.ofVirtual().name("MRadmin backup space check").start(() -> {
+                try {
+                    checkSpace();
+                } catch (RuntimeException e) {
+                    plugin.getLogger().warning("Backup space check failed: " + e.getMessage());
+                }
+            });
+        }
         long nowMs0 = System.currentTimeMillis();
         if (index.all().stream().anyMatch(b -> expired(b, nowMs0)) && expiring.compareAndSet(false, true)) {
             worker.execute(() -> {
@@ -1291,6 +1301,82 @@ public final class BackupManager {
                 result.accept(key != null ? "host-key" : String.valueOf(e.getMessage()), new String[]{key == null ? "" : key, "-1"});
             }
         });
+    }
+
+    /** Size and free space of a target when it was last asked; -1 where unknown. */
+    public record SpaceInfo(long total, long free, long checked) {
+    }
+
+    private final Map<String, SpaceInfo> space = new java.util.concurrent.ConcurrentHashMap<>();
+    // first daily space check five minutes after the start
+    private volatile long lastSpaceCheck = System.currentTimeMillis() - SPACE_CHECK_MS + 5 * 60_000L;
+    private static final long SPACE_CHECK_MS = 24 * 3_600_000L;
+
+    /** What the targets said about their space last time. */
+    public Map<String, SpaceInfo> space() {
+        return Map.copyOf(space);
+    }
+
+    /** Asks every target for its space, all at once, and waits at most {@code waitMs}. */
+    public Map<String, SpaceInfo> refreshSpace(long waitMs) {
+        List<Thread> threads = new ArrayList<>();
+        for (BackupConfig.Target t : config.targets().values()) {
+            threads.add(Thread.ofVirtual().name("MRadmin backup space").start(() -> {
+                Target.Space s = target(t).space();
+                space.put(t.id(), new SpaceInfo(s.total(), s.free(), System.currentTimeMillis()));
+            }));
+        }
+        long end = System.currentTimeMillis() + waitMs;
+        for (Thread th : threads) {
+            try {
+                th.join(Math.max(1, end - System.currentTimeMillis()));
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        space.keySet().retainAll(config.targets().keySet());
+        return space();
+    }
+
+    /**
+     * Once a day: is there room for the next backup on every target? The next backup is as big as the newest complete
+     * backup of each job that goes there. Too little room (free space or the size limit of the target) is a team
+     * notice of the level high; it resolves itself when there is room again.
+     */
+    private void checkSpace() {
+        refreshSpace(120_000);
+        Map<String, Long> used = usage();
+        for (BackupConfig.Target t : config.targets().values()) {
+            long need = 0;
+            for (BackupConfig.Job j : config.jobs().values()) {
+                if (!j.enabled() || !j.targets().contains(t.id())) {
+                    continue;
+                }
+                need = Math.max(need, index.all().stream().filter(b -> b.job().equals(j.id()) && !b.incremental())
+                        .mapToLong(BackupIndex.Backup::size).findFirst().orElse(0));
+            }
+            if (need <= 0) {
+                continue;
+            }
+            SpaceInfo s = space.get(t.id());
+            long room = s == null ? -1 : s.free();
+            if (t.maxBytes() > 0) {
+                long left = t.maxBytes() - used.getOrDefault(t.id(), 0L);
+                room = room < 0 ? left : Math.min(room, left);
+            }
+            String ref = "backup-space:" + t.id();
+            if (room < 0) {
+                continue;
+            }
+            if (room < need) {
+                plugin.getLogger().warning("Backup target '" + t.id() + "' is running out of space: " + size(room)
+                        + " left, the next backup needs about " + size(need) + ".");
+                notice(PushService.HIGH, ref, "backup-space-low", "target", t.name(), "free", size(room), "need", size(need));
+            } else {
+                plugin.notices().resolve(ref);
+            }
+        }
     }
 
     /** Bytes used per target by all backups in the list. */

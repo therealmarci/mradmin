@@ -178,14 +178,14 @@ final class SftpTarget implements Target {
     }
 
     @Override
-    public long free() {
+    public Space space() {
         try {
             return session((sftp, dir) -> {
                 var stat = sftp.statVFS(dir);
-                return stat.getAvailForNonRoot() * 1024;
+                return new Space(stat.getSize() * 1024, stat.getAvailForNonRoot() * 1024);
             });
         } catch (IOException | RuntimeException e) {
-            return -1;
+            return Space.UNKNOWN;
         }
     }
 
