@@ -116,6 +116,8 @@ public final class BackupRoutes {
         out.put("configError", b.configError());
         out.put("canRestore", b.canRestore());
         out.put("pendingRestore", b.pendingRestore());
+        out.put("restartDelays", plugin.settings().versions().restartDelays());
+        out.put("tempFolder", plugin.getConfig().getString("backup.temp-folder", "backups/.tmp"));
         BackupManager.Progress p = b.progress();
         out.put("progress", p == null ? null : Map.of("job", p.job(), "jobName", p.jobName(), "trigger", p.trigger(),
                 "by", p.by(), "phase", p.phase(), "target", p.target(), "done", p.done(), "total", p.total(),

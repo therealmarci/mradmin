@@ -40,6 +40,7 @@
   import Players from './pages/Players.svelte';
   import Punishments from './pages/Punishments.svelte';
   import Maintenance from './pages/Maintenance.svelte';
+  import Backups from './pages/Backups.svelte';
   import News from './pages/News.svelte';
   import PluginView from './pages/PluginView.svelte';
   import Server from './pages/Server.svelte';
@@ -294,6 +295,7 @@
     ...(may.health ? [{ id: 'performance', label: t('server.tab.performance'), path: '/admin/server/performance' }] : []),
     ...(may.maintenance ? [{ id: 'maintenance', label: t('nav.maintenance'), path: '/admin/server/maintenance' }] : []),
     ...(may.versions ? [{ id: 'plugins', label: t('server.tab.plugins'), path: '/admin/server/plugins', n: overview?.versions?.updates || undefined }] : []),
+    ...(may.backups ? [{ id: 'backups', label: t('server.tab.backups'), path: '/admin/server/backups' }] : []),
     ...(may.audit || may.console ? [{ id: 'logs', label: t('server.tab.logs'), path: '/admin/server/logs' }] : []),
     ...(may.consoleExecute ? [{ id: 'console', label: t('server.tab.console'), path: '/admin/server/console' }] : []),
     ...(may.config && may.versions ? [{ id: 'config', label: t('nav.config'), path: '/admin/server/config' }] : []),
@@ -519,6 +521,8 @@
         <Health />
       {:else if tab === 'maintenance'}
         <Maintenance {me} />
+      {:else if tab === 'backups'}
+        <Backups {me} />
       {:else if tab === 'plugins' && sub[1]}
         {#key sub[1]}<PluginView name={sub[1]} />{/key}
       {:else if tab === 'plugins'}
