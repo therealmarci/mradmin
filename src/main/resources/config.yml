@@ -703,8 +703,8 @@ events:
     # In game: real snow in the overworld from the 23rd of December to the 2nd of January (switched on and off with the
     # first restart in that time; water does not freeze, at most one layer, removed again afterwards).
     snow: true
-    # In game: now and then fireworks far away in the sky on the 31st of December and the 1st of January, only at
-    # night in Minecraft.
+    # In game: now and then a firework in the sky on the 31st of December and the 1st of January, only at night in
+    # Minecraft - made of particles: seen from far, but silent.
     fireworks: true
 
 # Player area of the web interface: every player gets their own page - their chunk loaders, duel statistics, tickets,

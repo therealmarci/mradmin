@@ -2,20 +2,16 @@ package at.marcelr.mradmin.events;
 
 import at.marcelr.mradmin.MRAdmin;
 import at.marcelr.mradmin.player.Npcs;
+import com.destroystokyo.paper.ParticleBuilder;
 import org.bukkit.Color;
-import org.bukkit.FireworkEffect;
 import org.bukkit.Location;
-import org.bukkit.NamespacedKey;
+import org.bukkit.Particle;
 import org.bukkit.World;
-import org.bukkit.entity.Firework;
 import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.entity.EntityDamageByEntityEvent;
-import org.bukkit.inventory.meta.FireworkMeta;
-import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.Vector;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -24,29 +20,29 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Fireworks in game on the 31st of December and the 1st of January (events.winter.fireworks): in the overworlds, only
- * at night in Minecraft, now and then a rocket rises 50-90 blocks away from a player and bursts high up - far enough to
- * be quiet. Never in worlds of other plugins (e.g. MRpvp's arena world). These rockets never hurt anyone.
+ * at night in Minecraft, now and then a firework in the sky 40-80 blocks away from a player. Made of particles only -
+ * seen from far (long-distance particles), but silent (real rockets are only shown within about 64 blocks, while their
+ * bang is heard much further), no entities, no damage. Never in worlds of other plugins (e.g. MRpvp's arena world).
  */
 public final class GameFireworks implements Listener {
 
     private static final Color[] COLORS = {Color.RED, Color.YELLOW, Color.LIME, Color.AQUA, Color.FUCHSIA, Color.ORANGE,
-            Color.WHITE, Color.fromRGB(0x4da3ff)};
-    private static final FireworkEffect.Type[] TYPES = {FireworkEffect.Type.BALL_LARGE, FireworkEffect.Type.BALL,
-            FireworkEffect.Type.STAR, FireworkEffect.Type.BURST};
+            Color.WHITE, Color.fromRGB(0x4da3ff), Color.fromRGB(0xffd23f)};
+    /** players within this distance of a burst see it */
+    private static final double SEEN_FROM = 192;
+    private static final List<Vector> SPHERE = sphere(90);
 
     private final MRAdmin plugin;
-    private final NamespacedKey key;
     private BukkitTask task;
 
     public GameFireworks(MRAdmin plugin) {
         this.plugin = plugin;
-        this.key = new NamespacedKey(plugin, "festive-firework");
     }
 
-    /** Every 3 seconds: maybe a rocket. */
+    /** Every 2 seconds: maybe a firework. */
     public void start() {
         stop();
-        task = plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, 200L, 60L);
+        task = plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, 200L, 40L);
     }
 
     public void stop() {
@@ -75,9 +71,12 @@ public final class GameFireworks implements Listener {
                     players.add(p);
                 }
             }
-            // about one rocket every 6 seconds per world, a few more with many players (at most two at once)
-            int rockets = players.isEmpty() ? 0 : random.nextDouble() < 0.5 ? Math.min(2, 1 + players.size() / 15) : 0;
-            for (int i = 0; i < rockets; i++) {
+            // about one firework every 4 seconds per world, one more with many players
+            if (players.isEmpty() || random.nextDouble() >= 0.5) {
+                continue;
+            }
+            int shows = Math.min(2, 1 + players.size() / 15);
+            for (int i = 0; i < shows; i++) {
                 launch(players.get(random.nextInt(players.size())), random);
             }
         }
@@ -85,34 +84,66 @@ public final class GameFireworks implements Listener {
 
     private void launch(Player near, ThreadLocalRandom random) {
         double angle = random.nextDouble(Math.PI * 2);
-        double distance = 50 + random.nextDouble(40);
-        Location at = near.getLocation().add(Math.cos(angle) * distance, 0, Math.sin(angle) * distance);
-        World world = near.getWorld();
-        if (!world.isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4)) {
-            return;
+        double distance = 40 + random.nextDouble(40);
+        Location ground = near.getLocation().add(Math.cos(angle) * distance, 0, Math.sin(angle) * distance);
+        double top = near.getLocation().getY() + 30 + random.nextDouble(25);
+        Color first = COLORS[random.nextInt(COLORS.length)];
+        Color second = COLORS[random.nextInt(COLORS.length)];
+        double size = 4 + random.nextDouble(4);
+        List<Player> viewers = new ArrayList<>();
+        for (Player p : near.getWorld().getPlayers()) {
+            if (p.getLocation().distanceSquared(ground) < SEEN_FROM * SEEN_FROM) {
+                viewers.add(p);
+            }
         }
-        at.setY(Math.max(world.getHighestBlockYAt(at), near.getLocation().getY()) + 8);
-        world.spawn(at, Firework.class, rocket -> {
-            FireworkMeta meta = rocket.getFireworkMeta();
-            meta.addEffect(FireworkEffect.builder()
-                    .with(TYPES[random.nextInt(TYPES.length)])
-                    .withColor(COLORS[random.nextInt(COLORS.length)], COLORS[random.nextInt(COLORS.length)])
-                    .withFade(COLORS[random.nextInt(COLORS.length)])
-                    .flicker(random.nextBoolean())
-                    .trail(random.nextBoolean())
-                    .build());
-            meta.setPower(2 + random.nextInt(2));
-            rocket.setFireworkMeta(meta);
-            rocket.getPersistentDataContainer().set(key, PersistentDataType.BYTE, (byte) 1);
-            rocket.setPersistent(false);
-        });
+        new BukkitRunnable() {
+            int step;
+            final double startY = top - 18;
+
+            @Override
+            public void run() {
+                if (step < 10) {
+                    // the trail rising
+                    Location at = ground.clone();
+                    at.setY(startY + step * 1.8);
+                    new ParticleBuilder(Particle.FIREWORK).location(at).count(2).offset(0.05, 0.2, 0.05).speed(0.01)
+                            .force(true).receivers(viewers).spawn();
+                } else if (step < 18) {
+                    // the burst: a growing ball of coloured dust, sparks flying out at the start
+                    Location center = ground.clone();
+                    center.setY(top);
+                    double radius = size * (step - 9) / 8.0;
+                    for (int i = 0; i < SPHERE.size(); i++) {
+                        Vector dir = SPHERE.get(i);
+                        Location at = center.clone().add(dir.getX() * radius, dir.getY() * radius - (step - 10) * 0.08, dir.getZ() * radius);
+                        new ParticleBuilder(Particle.DUST).location(at).count(1).color(i % 3 == 0 ? second : first, 2.2f)
+                                .force(true).receivers(viewers).spawn();
+                    }
+                    if (step == 10) {
+                        for (int i = 0; i < SPHERE.size(); i += 2) {
+                            Vector dir = SPHERE.get(i);
+                            new ParticleBuilder(Particle.FIREWORK).location(center)
+                                    .speed(dir.getX() * 0.35, dir.getY() * 0.35, dir.getZ() * 0.35).force(true).receivers(viewers).spawn();
+                        }
+                    }
+                } else {
+                    cancel();
+                }
+                step++;
+            }
+        }.runTaskTimer(plugin, 0L, 1L);
     }
 
-    /** Our rockets never hurt anyone. */
-    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
-    public void onDamage(EntityDamageByEntityEvent event) {
-        if (event.getDamager() instanceof Firework rocket && rocket.getPersistentDataContainer().has(key)) {
-            event.setCancelled(true);
+    /** Evenly spread directions on a sphere (Fibonacci). */
+    private static List<Vector> sphere(int n) {
+        List<Vector> out = new ArrayList<>(n);
+        double golden = Math.PI * (3 - Math.sqrt(5));
+        for (int i = 0; i < n; i++) {
+            double y = 1 - (i / (double) (n - 1)) * 2;
+            double r = Math.sqrt(1 - y * y);
+            double theta = golden * i;
+            out.add(new Vector(Math.cos(theta) * r, y, Math.sin(theta) * r));
         }
+        return List.copyOf(out);
     }
 }

@@ -76,6 +76,8 @@ public final class FestiveSnow implements Listener {
     /** module:area -> area kept free */
     private final Map<String, Area> free = new LinkedHashMap<>();
     private boolean active;
+    /** until this day every chunk that loads gets snowy-looking grass without snow repaired (null = not) */
+    private LocalDate repairUntil;
     private boolean dirty;
     private BukkitTask saver;
 
@@ -132,6 +134,9 @@ public final class FestiveSnow implements Listener {
                 }
             }
             state.set("weather", null);
+            // grey grass left from an older MRadmin is repaired when the chunks load
+            repairUntil = plugin.festiveDate().today().plusDays(40);
+            state.set("repair-grass-until", repairUntil.toString());
             saveState(state);
             plugin.getLogger().info("Festive snow is over - the weather is back to normal, the event snow is removed bit by bit.");
         }
@@ -330,6 +335,10 @@ public final class FestiveSnow implements Listener {
         if (!active || inFreeArea(world, chunk.getX(), chunk.getZ())) {
             clear(chunk.getWorld(), chunk.getX(), chunk.getZ());
         }
+        if (!active && repairUntil != null && !event.isNewChunk() && overworld(chunk.getWorld())
+                && !plugin.festiveDate().today().isAfter(repairUntil)) {
+            repairChunk(chunk);
+        }
     }
 
     // ------------------------------------------------------------------ areas kept free
@@ -436,22 +445,39 @@ public final class FestiveSnow implements Listener {
      * event snow before this was fixed) - in all loaded chunks of the overworlds. @return blocks repaired
      */
     public int repairGrass() {
+        repairFor(40);
         int repaired = 0;
         for (World world : overworlds()) {
             for (Chunk chunk : world.getLoadedChunks()) {
-                int bx = chunk.getX() << 4;
-                int bz = chunk.getZ() << 4;
-                for (int x = 0; x < 16; x++) {
-                    for (int z = 0; z < 16; z++) {
-                        Block top = world.getHighestBlockAt(bx + x, bz + z);
-                        if (unsnow(top) || unsnow(top.getRelative(org.bukkit.block.BlockFace.DOWN))) {
-                            repaired++;
-                        }
-                    }
+                repaired += repairChunk(chunk);
+            }
+        }
+        return repaired;
+    }
+
+    /** One chunk: surface blocks that look snowy without snow on them get their normal look back. */
+    private int repairChunk(Chunk chunk) {
+        World world = chunk.getWorld();
+        int bx = chunk.getX() << 4;
+        int bz = chunk.getZ() << 4;
+        int repaired = 0;
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                Block top = world.getHighestBlockAt(bx + x, bz + z);
+                if (unsnow(top) || unsnow(top.getRelative(org.bukkit.block.BlockFace.DOWN))) {
+                    repaired++;
                 }
             }
         }
         return repaired;
+    }
+
+    /** From now on (for some days) every chunk that loads is repaired - nobody has to fly over the whole map. */
+    private void repairFor(int days) {
+        repairUntil = plugin.festiveDate().today().plusDays(days);
+        YamlConfiguration state = state();
+        state.set("repair-grass-until", repairUntil.toString());
+        saveState(state);
     }
 
     // ------------------------------------------------------------------ worlds
@@ -492,6 +518,12 @@ public final class FestiveSnow implements Listener {
 
     private void load() {
         YamlConfiguration y = state();
+        String until = y.getString("repair-grass-until");
+        try {
+            repairUntil = until == null ? null : LocalDate.parse(until);
+        } catch (RuntimeException e) {
+            repairUntil = null;
+        }
         var section = y.getConfigurationSection("free");
         if (section != null) {
             for (String k : section.getKeys(false)) {

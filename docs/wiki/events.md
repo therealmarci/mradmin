@@ -8,7 +8,7 @@ Zur Weihnachtszeit bekommt dein Server einen Winterlook – im Browser und im Sp
 - **Gruß:** An Adventssonntagen, vom 24. bis 27. Dezember, an Silvester und an Neujahr begrüßt dich der Server beim Betreten mit einer kurzen Chatzeile.
 - **Schnee:** Vom 23. Dezember bis 2. Januar schneit es in der ganzen Oberwelt. Wasser friert dabei nicht zu, und es bleibt höchstens eine dünne Schicht liegen. Danach räumt der Server diesen Schnee wieder weg.
 - **Schnee am Chunkloader:** In dieser Zeit gibt es in den Einstellungen deines Chunkloaders (MRchunks) den Knopf **❄ Schnee entfernen** – er entfernt den Event-Schnee im Bereich des Loaders und hält ihn bis Januar schneefrei. Normaler Schnee (verschneite Biome, selbst gesetzter) bleibt immer unangetastet.
-- **Feuerwerk:** Am 31. Dezember und 1. Januar steigen nachts im Spiel ab und zu Raketen in der Ferne auf.
+- **Feuerwerk:** Am 31. Dezember und 1. Januar leuchtet nachts im Spiel ab und zu ein Feuerwerk am Himmel - zu sehen, aber ohne Knall.
 
 ## Für Admins
 
@@ -19,7 +19,7 @@ Zur Weihnachtszeit bekommt dein Server einen Winterlook – im Browser und im Sp
 | Winterlook | `events.winter.mode` | **Aus** (`none`) · **Automatisch** (`auto`, vom 1. Advent bis 6. Januar) · **Immer** (`winter`). „Aus“ schaltet auch alles im Spiel ab. |
 | Gruß beim Betreten | `events.winter.greeting` | Chatzeile an besonderen Tagen, nur für den Spieler, einmal am Tag |
 | Schnee | `events.winter.snow` | Echter Schnee vom 23. Dezember bis 2. Januar (siehe unten) |
-| Feuerwerk | `events.winter.fireworks` | Raketen am 31. Dezember und 1. Januar, nur in Minecraft-Nächten |
+| Feuerwerk | `events.winter.fireworks` | Feuerwerk aus Partikeln am 31. Dezember und 1. Januar, nur in Minecraft-Nächten, lautlos |
 
 Was der Winterlook im Browser zeigt, steht in der Anleitung der [Weboberfläche](https://mrtechnology.marcelr.at/wiki/mradmin/web/#winterlook).
 

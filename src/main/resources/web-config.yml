@@ -1226,7 +1226,7 @@ sections:
       - key: events.winter.fireworks
         type: bool
         name: {de: Feuerwerk im Spiel, en: Fireworks in game}
-        help: {de: "Am 31. Dezember und 1. Januar ab und zu Raketen weit weg am Himmel, nur in Minecraft-Nächten.", en: "On the 31st of December and the 1st of January now and then rockets far away in the sky, only at Minecraft night."}
+        help: {de: "Am 31. Dezember und 1. Januar ab und zu ein Feuerwerk am Himmel, nur in Minecraft-Nächten - aus Partikeln, weit sichtbar und lautlos.", en: "On the 31st of December and the 1st of January now and then a firework in the sky, only at Minecraft night - made of particles, seen from far and silent."}
   - id: player-web
     name: {de: Spielerseite, en: Player page}
     group: {de: "Weboberfläche & Karte", en: "Web interface & map"}

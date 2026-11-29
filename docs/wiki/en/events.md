@@ -8,7 +8,7 @@ At Christmas time your server gets a winter look – in the browser and in game.
 - **Greeting:** On Sundays of Advent, from the 24th to the 27th of December, on New Year's Eve and New Year the server greets you with a short chat line when you join.
 - **Snow:** From the 23rd of December to the 2nd of January it snows in the whole overworld. Water does not freeze, and at most a thin layer stays. Afterwards the server removes this snow again.
 - **Snow at a chunk loader:** During that time the settings of your chunk loader (MRchunks) have the button **❄ Remove snow** – it removes the event snow in the loader's area and keeps it free until January. Normal snow (snowy biomes, placed by players) is never touched.
-- **Fireworks:** On the 31st of December and the 1st of January now and then rockets rise in the distance at night in game.
+- **Fireworks:** On the 31st of December and the 1st of January now and then a firework lights up the sky at night in game - to be seen, but without a bang.
 
 ## For admins
 
@@ -19,7 +19,7 @@ At Christmas time your server gets a winter look – in the browser and in game.
 | Winter look | `events.winter.mode` | **Off** (`none`) · **Automatic** (`auto`, from the 1st Sunday of Advent to the 6th of January) · **Always** (`winter`). "Off" also switches off everything in game. |
 | Greeting on join | `events.winter.greeting` | Chat line on special days, only for the player, once a day |
 | Snow | `events.winter.snow` | Real snow from the 23rd of December to the 2nd of January (see below) |
-| Fireworks | `events.winter.fireworks` | Rockets on the 31st of December and the 1st of January, only at Minecraft night |
+| Fireworks | `events.winter.fireworks` | Particle fireworks on the 31st of December and the 1st of January, only at Minecraft night, silent |
 
 What the winter look shows in the browser is described in the guide of the [web interface](https://mrtechnology.marcelr.at/wiki/mradmin/web/#winter-look).
 
