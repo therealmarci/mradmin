@@ -94,7 +94,7 @@ Unter **Einstellungen → Aussehen → Festliches Design** (`branding.season`) g
 - **Automatisch** (`auto`) - nur vom 1. Advent bis zum 6. Januar.
 - **Immer** (`winter`) - das ganze Jahr.
 
-Der Winterlook gilt nur im Spielerbereich (nicht in der Verwaltung, nicht auf der Karte): leiser Schneefall, eine Lichterkette unter der Leiste, ein warmer Schimmer oben, eine Schneedecke auf der Leiste und den Kacheln und eine Mütze auf dem Logo. **Vom 1. Advent bis zum 6. Januar** kommt dazu (auch bei „Immer“ nur in dieser Zeit):
+Der Winterlook gilt nur im Spielerbereich (nicht in der Verwaltung, nicht auf der Karte): leiser Schneefall, eine Lichterkette unter der Leiste, eine animierte Winternacht als Hintergrund der ganzen Seite (Sternenhimmel, leises Polarlicht, verschneite Hügel mit Tannen und einem beleuchteten Häuschen, im hellen Modus ein heller Wintertag) - die Kacheln bekommen einen kräftigeren Schatten und stehen deutlich davor - und eine Mütze auf dem Logo. **Vom 1. Advent bis zum 6. Januar** kommt dazu (auch bei „Immer“ nur in dieser Zeit):
 - ein **Adventskranz**, der links an der Leiste hängt - jeden Adventssonntag brennt eine Kerze mehr, ab dem 24. Dezember alle vier; beim Drüberfahren steht „n. Advent – noch x Tage bis Weihnachten“ (nur auf breiten Bildschirmen),
 - ein **Countdown** im Banner der Startseite: „Noch n Tage bis Heiligabend“, vom 24. bis 26. Dezember „Frohe Weihnachten“, danach „Guten Rutsch“, im Januar „Frohes neues Jahr“,
 - ein **festlicher Gruß** statt „Hallo <Name>“ („Schönen 2. Advent, <Name>!“, „Frohe Weihnachten, <Name>!“ …),

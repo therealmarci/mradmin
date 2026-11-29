@@ -1192,7 +1192,7 @@ sections:
       - key: branding.season
         type: choice
         name: {de: Festliches Design, en: Festive look}
-        help: {de: "Nur im Spielerbereich: Schnee, Lichterkette, Mütze auf dem Logo; vom 1. Advent bis 6. Januar auch Adventskranz, Countdown, Gruß, Adventskalender und Feuerwerk. Am Handy nur Schnee.", en: "Only in the player area: snow, a string of lights, a hat on the logo; from the 1st Sunday of Advent to the 6th of January also an Advent wreath, countdown, greeting, Advent calendar and fireworks. On phones only the snow."}
+        help: {de: "Nur im Spielerbereich: Schnee, Lichterkette, Winternacht als Hintergrund, Mütze auf dem Logo; vom 1. Advent bis 6. Januar auch Adventskranz, Countdown, Gruß, Adventskalender und Feuerwerk. Am Handy nur Schnee.", en: "Only in the player area: snow, a string of lights, a winter night as background, a hat on the logo; from the 1st Sunday of Advent to the 6th of January also an Advent wreath, countdown, greeting, Advent calendar and fireworks. On phones only the snow."}
         options:
           - {value: none, de: Aus, en: "Off"}
           - {value: auto, de: Automatisch, en: Automatic}

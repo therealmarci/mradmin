@@ -689,7 +689,7 @@ branding:
     link-3: {label: "", url: ""}
     link-4: {label: "", url: ""}
   # Winter look of the player area: none, auto (from the 1st Sunday of Advent to the 6th of January) or winter (always).
-  # Snow, a string of lights, a hat on the logo; in the Christmas time also an Advent wreath, a countdown, a festive
+  # Snow, a string of lights, a winter night as background, a hat on the logo; in the Christmas time also an Advent wreath, a countdown, a festive
   # greeting and the Advent calendar widget, from New Year's Eve a short firework. On phones only the snow.
   # The administration keeps its normal look.
   season: none

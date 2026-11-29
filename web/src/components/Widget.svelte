@@ -113,7 +113,7 @@
   </div>
   {#if ctx.editing}<span class="edit-note">{t('widget.hintsNote')}</span>{/if}
 {:else if widget.type === 'address'}
-  <div class="box mr-snowcap center">
+  <div class="box mr-tile center">
     <span class="label">{d.title || t('widget.type.address')}</span>
     {#if d.address}
       <button class="big-copy" onclick={() => copy(d.address)}>
@@ -122,14 +122,14 @@
     {:else}{@render placeholder(t('widget.noAddress'))}{/if}
   </div>
 {:else if widget.type === 'online'}
-  <div class="box mr-snowcap center">
+  <div class="box mr-tile center">
     <span class="label">{d.title || t('widget.type.online')}</span>
     {#if ctx.online}
       <span class="number"><span class="dot"></span>{ctx.online.count}<small>/ {ctx.online.max}</small></span>
     {/if}
   </div>
 {:else if widget.type === 'greeting'}
-  <div class="box mr-snowcap greeting">
+  <div class="box mr-tile greeting">
     {#if ctx.player}
       <img src={head(ctx.player.uuid, 64)} alt="" width="56" height="56" />
       <div>
@@ -145,13 +145,13 @@
         <SelfTile area={a} onclick={() => !ctx.editing && go(`/game/${a.module}/${a.id}`)} />
       {/each}
     </div>
-  {:else}<div class="box mr-snowcap">{@render placeholder(t(ctx.player ? 'self.noAreas' : 'widget.membersOnly'))}</div>{/if}
+  {:else}<div class="box mr-tile">{@render placeholder(t(ctx.player ? 'self.noAreas' : 'widget.membersOnly'))}</div>{/if}
 {:else if widget.type === 'stats'}
   {#if personal}
     <SelfTile area={personal} onclick={ctx.player?.stats && !ctx.editing ? () => go('/stats') : null} />
-  {:else}<div class="box mr-snowcap">{@render placeholder(t('widget.membersOnly'))}</div>{/if}
+  {:else}<div class="box mr-tile">{@render placeholder(t('widget.membersOnly'))}</div>{/if}
 {:else if widget.type === 'news'}
-  <div class="box mr-snowcap">
+  <div class="box mr-tile">
     <h2>{d.title || t('landing.news')}</h2>
     {#if ctx.news?.length}
       <div class="feed">
@@ -165,16 +165,16 @@
     {:else}<p class="muted small">{t('landing.noNews')}</p>{/if}
   </div>
 {:else if widget.type === 'text'}
-  <div class="box mr-snowcap">
+  <div class="box mr-tile">
     {#if d.title}<h2>{d.title}</h2>{/if}
     {#if d.text}<div class="md">{@html markdown(d.text)}</div>{:else}{@render placeholder(t('landing.emptyText'))}{/if}
   </div>
 {:else if widget.type === 'image'}
   {#if d.image}
     <img class="image" class:contain={d.fit === 'contain'} src={'/branding/landing/' + d.image} alt={d.alt} />
-  {:else}<div class="box mr-snowcap">{@render placeholder(t('widget.noImage'))}</div>{/if}
+  {:else}<div class="box mr-tile">{@render placeholder(t('widget.noImage'))}</div>{/if}
 {:else if widget.type === 'links'}
-  <div class="box mr-snowcap">
+  <div class="box mr-tile">
     <h2>{d.title || t('landing.links')}</h2>
     {#if links.length}
       <div class="links">
@@ -185,7 +185,7 @@
     {:else}{@render placeholder(t('widget.noLinks'))}{/if}
   </div>
 {:else if widget.type === 'discord'}
-  <div class="box mr-snowcap discord">
+  <div class="box mr-tile discord">
     <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.2a18 18 0 0 0-5.6 0L8.6 3a19.6 19.6 0 0 0-4.9 1.5C.6 9 .1 13.4.3 17.8a19.8 19.8 0 0 0 6 3l1.3-2a12.7 12.7 0 0 1-2-1l.5-.4a14.1 14.1 0 0 0 12 0l.5.4c-.6.4-1.3.7-2 1l1.3 2a19.7 19.7 0 0 0 6-3c.5-5.1-.8-9.5-3.6-13.4ZM8.5 15.1c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4Zm7 0c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4Z"/></svg>
     <div>
       <h2>Discord</h2>
@@ -194,14 +194,14 @@
     {#if d.url}<a class="discord-btn" href={d.url} target="_blank" rel="noopener noreferrer">{t('widget.discordJoin')}</a>{/if}
   </div>
 {:else if widget.type === 'login'}
-  <div class="box mr-snowcap login">
+  <div class="box mr-tile login">
     <h2>{d.title || t('landing.signinTitle')}</h2>
     <p class="muted">{d.text || t('landing.signinText')}</p>
     <button onclick={signIn}>{t('nav.login')}</button>
   </div>
 {:else if widget.type === 'apply'}
   <!-- Whitelist application: the form opens in a window (also at /bewerben) -->
-  <div class="box mr-snowcap login">
+  <div class="box mr-tile login">
     <h2>{d.title || t('apply.widgetTitle')}</h2>
     <p class="muted">{d.text || t('apply.widgetText')}</p>
     <button disabled={!ctx.application} title={ctx.application ? '' : t('apply.closed')}
@@ -210,7 +210,7 @@
   </div>
 {:else if widget.type === 'advent'}
   <!-- Advent calendar (winter look): one door per day of December up to the 24th -->
-  <div class="box mr-snowcap advent">
+  <div class="box mr-tile advent">
     <h2>{d.title || t('widget.type.advent')}</h2>
     {#if !festiveOn}{@render placeholder(t('widget.adventOff'))}{/if}
     <div class="doors">

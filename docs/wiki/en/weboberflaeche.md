@@ -94,7 +94,7 @@ Under **Settings → Appearance → Festive look** (`branding.season`) there are
 - **Automatic** (`auto`) - only from the 1st Sunday of Advent to the 6th of January.
 - **Always** (`winter`) - all year.
 
-The winter look only applies to the player area (not the administration, not the map): gentle snow, a string of lights under the bar, a warm glow at the top, a layer of snow on the bar and the tiles and a hat on the logo. **From the 1st Sunday of Advent to the 6th of January** it adds (also with "Always" only in that time):
+The winter look only applies to the player area (not the administration, not the map): gentle snow, a string of lights under the bar, an animated winter night as the background of the whole page (starry sky, a gentle aurora, snowy hills with firs and a lit little house, in light mode a bright winter day) - the tiles get a stronger shadow and stand clearly in front - and a hat on the logo. **From the 1st Sunday of Advent to the 6th of January** it adds (also with "Always" only in that time):
 - an **Advent wreath** hanging from the bar on the left - each Sunday of Advent one more candle burns, from the 24th of December all four; hovering shows "n. Sunday of Advent – x days until Christmas" (only on wide screens),
 - a **countdown** in the banner of the start page: "n days until Christmas Eve", from the 24th to the 26th of December "Merry Christmas", then "Happy New Year",
 - a **festive greeting** instead of "Hello <name>",
