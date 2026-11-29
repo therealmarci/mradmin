@@ -146,7 +146,11 @@ public final class MRAdminCommand implements TabExecutor {
             case "restart", "neustart", "stop", "shutdown", "starter" -> serverCommand.handle(sender, args);
             case "backup", "backups", "sicherung" -> backupCommand.handle(sender, args);
             case "events", "event" -> {
-                if (check(sender, at.marcelr.mradmin.Perms.EVENTS)) {
+                if (args.length >= 2 && args[1].equalsIgnoreCase("give")) {
+                    if (check(sender, at.marcelr.mradmin.Perms.EVENTS_GIVE)) {
+                        giveFestive(sender, args);
+                    }
+                } else if (check(sender, at.marcelr.mradmin.Perms.EVENTS)) {
                     events(sender, args);
                 }
             }
@@ -252,6 +256,29 @@ public final class MRAdminCommand implements TabExecutor {
                 tag("advent", at.marcelr.mradmin.events.WinterCalendar.openDoors(today)),
                 tag("greeting", String.valueOf(at.marcelr.mradmin.events.WinterCalendar.greeting(today))),
                 tag("fireworks", String.valueOf(at.marcelr.mradmin.events.WinterCalendar.fireworkTime(today))));
+    }
+
+    /** /mradmin events give <player> <item> [amount]: a Christmas item for a player (events, giveaways). */
+    private void giveFestive(CommandSender sender, String[] args) {
+        var kind = args.length >= 4 ? at.marcelr.mradmin.events.FestiveItems.kind(args[3]) : null;
+        org.bukkit.entity.Player target = args.length >= 3 ? org.bukkit.Bukkit.getPlayerExact(args[2]) : null;
+        if (kind == null || target == null) {
+            messages().send(sender, "festive-give-usage", tag("items", String.join(", ", at.marcelr.mradmin.events.FestiveItems.KINDS.stream().map(k -> k.id()).toList())));
+            return;
+        }
+        int amount = 1;
+        if (args.length >= 5) {
+            try {
+                amount = Math.clamp(Integer.parseInt(args[4]), 1, 64);
+            } catch (NumberFormatException e) {
+                messages().send(sender, "festive-give-usage", tag("items", String.join(", ", at.marcelr.mradmin.events.FestiveItems.KINDS.stream().map(k -> k.id()).toList())));
+                return;
+            }
+        }
+        var item = plugin.festiveItems().create(kind, amount);
+        var left = target.getInventory().addItem(item);
+        left.values().forEach(rest -> target.getWorld().dropItemNaturally(target.getLocation(), rest));
+        messages().send(sender, "festive-give-done", tag("player", target.getName()), tag("n", amount), tag("item", kind.id()));
     }
 
     private void map(CommandSender sender, String[] args) {
@@ -808,7 +835,13 @@ public final class MRAdminCommand implements TabExecutor {
                 case "backup", "backups", "sicherung" -> options.addAll(BackupCommand.complete(plugin, sender, args));
                 case "events", "event" -> {
                     if (args.length == 2) {
-                        options.addAll(List.of("testdate", "fixgrass"));
+                        options.addAll(List.of("testdate", "fixgrass", "give"));
+                    } else if (args.length == 3 && args[1].equalsIgnoreCase("give")) {
+                        org.bukkit.Bukkit.getOnlinePlayers().forEach(p -> options.add(p.getName()));
+                    } else if (args.length == 4 && args[1].equalsIgnoreCase("give")) {
+                        at.marcelr.mradmin.events.FestiveItems.KINDS.forEach(k -> options.add(k.id()));
+                    } else if (args.length == 5 && args[1].equalsIgnoreCase("give")) {
+                        options.addAll(List.of("1", "16", "64"));
                     } else if (args.length == 3 && args[1].equalsIgnoreCase("testdate")) {
                         options.addAll(List.of("2026-12-13", "2026-12-23", "2026-12-24", "2026-12-31", "2027-01-01", "2027-01-03", "off"));
                     }

@@ -127,6 +127,8 @@ mradmin.appearance:
   de: "Weboberfläche: Aussehen ändern - Name, Logo, Browser-Symbol, Akzentfarbe und Fußzeile (Server → Aussehen)"
 mradmin.events:
   de: "Weboberfläche: Festliche Events - Winterlook, Adventskalender (Texte und Items), Gruß, Schnee und Feuerwerk im Spiel (Inhalte → Festliche Events)"
+mradmin.events.give:
+  de: "Weihnachts-Items (Lebkuchen, Zuckerstange, Keks, Schokonikolaus, Deko) an Spieler geben: `/mradmin events give`"
 mradmin.advent:
   de: "Adventskalender im Spiel öffnen und die Items abholen (`/adventkalender`)"
 mradmin.applications:

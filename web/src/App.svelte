@@ -484,7 +484,7 @@
     {:else if area === 'community' && sub[0] === 'punishments' && may.punishments}
       <Punishments />
     {:else if area === 'content' && sub[0] === 'events' && may.events}
-      <Events tab={sub[1] === 'advent' ? 'advent' : 'winter'} />
+      <Events tab={sub[1] === 'advent' || sub[1] === 'items' ? sub[1] : 'winter'} />
     {:else if area === 'content' && ((sub[0] === 'news' && may.news) || (sub[0] === 'announce' && may.announce))}
       {#key sub[0]}<News {me} section={sub[0] === 'announce' ? 'announce' : 'posts'} />{/key}
     {:else if area === 'plugins' && sub[0] === 'mrchunks' && may.mrchunks}

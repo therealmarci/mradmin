@@ -1142,3 +1142,24 @@ events-testdate-set: "<prefix><hover:show_text:'<gray>Snow only follows after a 
 events-testdate-off: "<prefix><green>Test date removed - the real date applies again."
 events-usage: "<prefix><red>/mradmin events [testdate <YYYY-MM-DD|off> | fixgrass]"
 events-fixgrass: "<prefix><hover:show_text:'<gray>Grass, mycelium and podzol that still looked snowy although no snow lies on them (in all loaded chunks).'><green><n> blocks repaired.</hover>"
+
+# Christmas items (names and lines in the server language)
+festive-item-lebkuchen: "<#c8803e>Gingerbread"
+festive-item-lebkuchen-lore:
+  - "<gray>Fresh from the Christmas bakery."
+festive-item-zuckerstange: "<red>Candy <white>cane"
+festive-item-zuckerstange-lore:
+  - "<gray>Red, white and wonderfully sweet."
+festive-item-weihnachtskeks: "<gold>Christmas cookie"
+festive-item-weihnachtskeks-lore:
+  - "<gray>With extra chocolate."
+festive-item-schokonikolaus: "<#8b5a2b>Chocolate Santa"
+festive-item-schokonikolaus-lore:
+  - "<gray>Admire first, then eat."
+festive-item-deko: "<gold>✦ Christmas decoration <white><server></white> <year>"
+festive-item-deko-lore:
+  - "<gray>A souvenir of Christmas <year>."
+  - "<dark_gray>Can be placed"
+festive-item-no-place: "<prefix><hover:show_text:'<gray>Foods cannot be placed - only the Christmas decoration.'><yellow>You can only eat this.</hover>"
+festive-give-done: "<prefix><green>Gave <n>× <white><item></white> to <white><player></white>."
+festive-give-usage: "<prefix><hover:show_text:'<gray>Items: <items>'><red>/mradmin events give <player> <item> [amount]</hover>"

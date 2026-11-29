@@ -22,6 +22,7 @@
 | `/mradmin restart [time\|now\|cancel] [reason]` · `stop [time\|now\|cancel] [reason]` | Restart or stop the server with a countdown (optionally with a reason), cancel the countdown | `mradmin.server.restart` |
 | `/mradmin starter [setup [mode]]` | State of the [starter](starter.md), next planned restart, Paper update · set up the starter in the server folder | `mradmin.server.restart` · `mradmin.server.setup` |
 | `/mradmin backup [list\|run <job>\|cancel]` | [Backups](backups.md): state, the newest backups, start a job now, stop the running backup | `mradmin.backup.view` · `mradmin.backup.run` |
+| `/mradmin events give <player> <item> [amount]` | Give a Christmas item to a player (`lebkuchen`, `zuckerstange`, `weihnachtskeks`, `schokonikolaus`, `deko`) | `mradmin.events.give` |
 | `/mradmin events [testdate <YYYY-MM-DD\|off> \| fixgrass]` | [Festive events](events.md): show the state, set or remove a test date for the events in game, repair snowy-looking grass without snow | `mradmin.events` |
 | `/mradmin reload` · `version` | Reload config and language files · version | `mradmin.admin.reload` · `mradmin.version` |
 

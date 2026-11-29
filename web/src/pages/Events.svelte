@@ -9,6 +9,7 @@
   import PageTabs from '../components/PageTabs.svelte';
   import Toast from '../components/Toast.svelte';
   import AdventEditor from '../components/AdventEditor.svelte';
+  import FestiveItemsEditor from '../components/FestiveItemsEditor.svelte';
 
   let { tab = 'winter' } = $props();
 
@@ -52,6 +53,7 @@
   const tabs = [
     { id: 'winter', label: t('events.tab.winter'), path: '/admin/content/events' },
     { id: 'advent', label: t('events.tab.advent'), path: '/admin/content/events/advent' },
+    { id: 'items', label: t('events.tab.items'), path: '/admin/content/events/items' },
   ];
   // what is going on right now (for the hint under the mode)
   const now = $derived(!form ? '' : form.winter === 'none' ? t('events.now.off')
@@ -66,6 +68,8 @@
 
   {#if tab === 'advent'}
     <AdventEditor />
+  {:else if tab === 'items'}
+    <FestiveItemsEditor />
   {:else if form}
     <section class="card part">
       <div class="p-head">

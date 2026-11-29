@@ -127,6 +127,7 @@ permissions:
       mradmin.config: true
       mradmin.appearance: true
       mradmin.events: true
+      mradmin.events.give: true
       mradmin.server.restart: true
       mradmin.server.setup: true
       mradmin.backup.manage: true
@@ -300,6 +301,9 @@ permissions:
     default: op
   mradmin.events:
     description: "Web interface: festive events - winter look, Advent calendar (texts and items), greeting, snow and fireworks in game (Content -> Festive events)."
+    default: op
+  mradmin.events.give:
+    description: "Give the Christmas items (gingerbread, candy cane, cookie, chocolate Santa, decoration) to players: /mradmin events give."
     default: op
   mradmin.advent:
     description: "Open the Advent calendar in game and collect its items (/adventkalender)."

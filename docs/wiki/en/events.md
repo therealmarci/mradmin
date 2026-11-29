@@ -8,6 +8,7 @@ At Christmas time your server gets a winter look – in the browser and in game.
 - **Greeting:** On Sundays of Advent, from the 24th to the 27th of December, on New Year's Eve and New Year the server greets you with a short chat line when you join.
 - **Snow:** From the 23rd of December to the 2nd of January it snows in the whole overworld. Water does not freeze, and at most a thin layer stays. Afterwards the server removes this snow again.
 - **Snow at a chunk loader:** During that time the settings of your chunk loader (MRchunks) have the button **❄ Remove snow** – it removes the event snow in the loader's area and keeps it free until January. Normal snow (snowy biomes, placed by players) is never touched.
+- **Christmas items:** gingerbread, candy cane, Christmas cookie and chocolate Santa can be eaten (they fill you up like a golden carrot); the Christmas decoration with server name and year can be placed and is a collectible. You get them from the Advent calendar or from the team.
 - **Fireworks:** On the 31st of December and the 1st of January now and then a firework lights up the sky at night in game - to be seen, but without a bang.
 
 ## For admins
@@ -26,6 +27,23 @@ What the winter look shows in the browser is described in the guide of the [web 
 ### Tab Advent calendar
 
 24 doors, each with a **text** (Markdown, up to 600 characters) and up to **9 items** from the item editor (as in MRpvp's kit editor). The widget **Advent calendar** on the start page shows the texts and items of open doors; the content of doors that are still closed is not even sent. Items are collected in game only (`/adventkalender`, permission `mradmin.advent`, in `mradmin.player`). MRadmin remembers who collected what per Christmas time – next year everything starts again.
+
+### Tab Items
+
+The Christmas items are **player heads with a picture** – no resource pack needed:
+
+| Item | `give` name | What it does |
+|---|---|---|
+| Gingerbread | `lebkuchen` | eat (like a golden carrot) |
+| Candy cane | `zuckerstange` | eat (like a golden carrot) |
+| Christmas cookie | `weihnachtskeks` | eat (like a golden carrot) |
+| Chocolate Santa | `schokonikolaus` | eat (like a golden carrot) |
+| Christmas decoration <server> <year> | `deko` | place – breaking it gives exactly this item back, the year stays (collectible) |
+
+- Foods cannot be placed (they would turn into a plain head).
+- **Giving out:** in the Advent calendar through the row "Christmas items" or with `/mradmin events give <player> <item> [amount]` (permission `mradmin.events.give`).
+- **Changing pictures:** paste a texture link (`http://textures.minecraft.net/texture/…`) or the "value" of a head from a head collection. Items players already have get the new picture the next time they join.
+- Names and lines are in the server language (`general.server-language`), the server name comes from **Appearance**.
 
 ### How the snow works
 

@@ -86,6 +86,40 @@ public final class Heads {
         return image;
     }
 
+    /** A head from a texture of Mojang's texture server (the hash after /texture/), e.g. for custom items. */
+    public byte[] texture(String hash) {
+        if (!hash.matches("[0-9a-f]{20,80}")) {
+            return fallback();
+        }
+        UUID key = UUID.nameUUIDFromBytes(("texture:" + hash).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        long now = System.currentTimeMillis();
+        Cached cached = cache.get(key);
+        if (cached != null && cached.until() > now) {
+            return cached.png();
+        }
+        byte[] png;
+        try {
+            png = render(download(URI.create("https://textures.minecraft.net/texture/" + hash)));
+        } catch (Exception e) {
+            png = fallback();
+        }
+        cache.put(key, new Cached(png, now + CACHE_MILLIS));
+        return png;
+    }
+
+    private BufferedImage download(URI uri) throws IOException, InterruptedException {
+        HttpResponse<byte[]> response = http.send(HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(5)).build(),
+                HttpResponse.BodyHandlers.ofByteArray());
+        if (response.statusCode() != 200 || response.body().length > 64 * 1024) {
+            throw new IOException("skin download failed: " + response.statusCode());
+        }
+        BufferedImage image = ImageIO.read(new ByteArrayInputStream(response.body()));
+        if (image == null || image.getWidth() < 64 || image.getHeight() < 16) {
+            throw new IOException("not a skin");
+        }
+        return image;
+    }
+
     /** Face (8x8 at 8,8) with the hat layer (8x8 at 40,8) on top, scaled up without blurring. */
     private static byte[] render(BufferedImage skin) throws IOException {
         BufferedImage head = new BufferedImage(SIZE, SIZE, BufferedImage.TYPE_INT_ARGB);

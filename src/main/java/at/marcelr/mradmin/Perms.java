@@ -92,6 +92,8 @@ public final class Perms {
     public static final String EVENTS = "mradmin.events";
     /** Open the Advent calendar in game and collect its items (/adventkalender). */
     public static final String ADVENT = "mradmin.advent";
+    /** Give the Christmas items to players (/mradmin events give). */
+    public static final String EVENTS_GIVE = "mradmin.events.give";
     /** Accept or reject whitelist applications (their tickets). */
     public static final String APPLICATIONS = "mradmin.applications";
 

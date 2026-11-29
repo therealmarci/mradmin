@@ -8,6 +8,7 @@ Zur Weihnachtszeit bekommt dein Server einen Winterlook – im Browser und im Sp
 - **Gruß:** An Adventssonntagen, vom 24. bis 27. Dezember, an Silvester und an Neujahr begrüßt dich der Server beim Betreten mit einer kurzen Chatzeile.
 - **Schnee:** Vom 23. Dezember bis 2. Januar schneit es in der ganzen Oberwelt. Wasser friert dabei nicht zu, und es bleibt höchstens eine dünne Schicht liegen. Danach räumt der Server diesen Schnee wieder weg.
 - **Schnee am Chunkloader:** In dieser Zeit gibt es in den Einstellungen deines Chunkloaders (MRchunks) den Knopf **❄ Schnee entfernen** – er entfernt den Event-Schnee im Bereich des Loaders und hält ihn bis Januar schneefrei. Normaler Schnee (verschneite Biome, selbst gesetzter) bleibt immer unangetastet.
+- **Weihnachts-Items:** Lebkuchen, Zuckerstange, Weihnachtskeks und Schokonikolaus kann man essen (sie sättigen wie eine Goldkarotte); die Weihnachtsdeko mit Servername und Jahr lässt sich aufstellen und ist ein Sammelstück. Es gibt sie im Adventskalender oder vom Team.
 - **Feuerwerk:** Am 31. Dezember und 1. Januar leuchtet nachts im Spiel ab und zu ein Feuerwerk am Himmel - zu sehen, aber ohne Knall.
 
 ## Für Admins
@@ -26,6 +27,23 @@ Was der Winterlook im Browser zeigt, steht in der Anleitung der [Weboberfläche]
 ### Reiter Adventskalender
 
 24 Türchen, je mit einem **Text** (Markdown, bis 600 Zeichen) und bis zu **9 Items** aus dem Item-Editor (wie im Kit-Editor von MRpvp). Das Widget **Adventskalender** auf der Startseite zeigt die Texte und Items geöffneter Türchen; den Inhalt noch geschlossener Türchen schickt der Server gar nicht erst mit. Abgeholt wird nur im Spiel (`/adventkalender`, Permission `mradmin.advent`, in `mradmin.player`). Wer was abgeholt hat, merkt sich MRadmin pro Weihnachtszeit – im nächsten Jahr beginnt alles von vorn.
+
+### Reiter Items
+
+Die Weihnachts-Items sind **Spielerköpfe mit Bild** – kein Resource Pack nötig:
+
+| Item | `give`-Name | Was es kann |
+|---|---|---|
+| Lebkuchen | `lebkuchen` | essen (wie Goldkarotte) |
+| Zuckerstange | `zuckerstange` | essen (wie Goldkarotte) |
+| Weihnachtskeks | `weihnachtskeks` | essen (wie Goldkarotte) |
+| Schokonikolaus | `schokonikolaus` | essen (wie Goldkarotte) |
+| Weihnachtsdeko <Server> <Jahr> | `deko` | aufstellen – beim Abbauen bekommt man genau dieses Item zurück, das Jahr bleibt (Sammelstück) |
+
+- Lebensmittel lassen sich nicht aufstellen (sonst wären sie danach nur noch ein normaler Kopf).
+- **Verteilen:** im Adventskalender über die Zeile „Weihnachts-Items“ oder mit `/mradmin events give <spieler> <item> [anzahl]` (Permission `mradmin.events.give`).
+- **Bilder austauschen:** Textur-Link (`http://textures.minecraft.net/texture/…`) oder den „Value“ eines Kopfes aus einer Kopf-Sammlung einfügen. Items, die Spieler schon haben, bekommen das neue Bild beim nächsten Betreten.
+- Namen und Beschreibungen stehen in der Server-Sprache (`general.server-language`), der Servername kommt aus **Aussehen**.
 
 ### So funktioniert der Schnee
 

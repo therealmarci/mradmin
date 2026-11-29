@@ -40,6 +40,64 @@ public final class EventRoutes {
         server.route("POST", "/api/festive", r::save);
         server.route("GET", "/api/festive/advent", r::advent);
         server.route("POST", "/api/festive/advent", r::adventSave);
+        server.route("GET", "/api/festive/items", r::items);
+        server.route("POST", "/api/festive/items", r::itemSave);
+        server.route("GET", "/api/festive/items/{id}/face.png", r::itemFace);
+    }
+
+    private final Heads heads = new Heads();
+
+    /** The Christmas items: id, name, food or decoration, picture and the item as the item editor knows it. */
+    private void items(Http http) throws Exception {
+        require(http);
+        var festive = plugin.festiveItems();
+        List<Map<String, Object>> out = server.sync(() -> {
+            List<Map<String, Object>> list = new java.util.ArrayList<>();
+            for (var kind : at.marcelr.mradmin.events.FestiveItems.KINDS) {
+                Map<String, Object> o = new LinkedHashMap<>();
+                o.put("id", kind.id());
+                o.put("food", kind.food());
+                o.put("texture", festive.texture(kind));
+                o.put("custom", !festive.texture(kind).equals(kind.texture()));
+                o.put("item", plugin.modules().items().describe(festive.create(kind, 1)));
+                list.add(o);
+            }
+            return list;
+        });
+        http.json(200, Map.of("items", out));
+    }
+
+    /** Changes the picture of an item {id, texture} (texture URL, hash or base64 value; empty = default). */
+    private void itemSave(Http http) throws Exception {
+        require(http);
+        JsonObject body = http.body();
+        var kind = at.marcelr.mradmin.events.FestiveItems.kind(body.has("id") ? body.get("id").getAsString() : "");
+        if (kind == null) {
+            throw new Http.WebException(404, "not-found");
+        }
+        String raw = body.has("texture") ? body.get("texture").getAsString() : "";
+        String hash = raw.isBlank() ? null : at.marcelr.mradmin.events.FestiveItems.parseTexture(raw);
+        if (!raw.isBlank() && hash == null) {
+            throw new Http.WebException(400, "festive-texture-invalid");
+        }
+        server.sync(() -> {
+            plugin.festiveItems().setTexture(kind, hash);
+            return null;
+        });
+        plugin.storage().audit(new Storage.AuditRow(System.currentTimeMillis(), http.account().id(), http.account().name(),
+                http.storedIp(), "festive-item", kind.id() + " " + (hash == null ? "default" : hash)));
+        http.json(200, Map.of("ok", true));
+    }
+
+    /** The face of an item's picture as PNG (made by MRadmin from Mojang's texture server). */
+    private void itemFace(Http http) throws Exception {
+        require(http);
+        var kind = at.marcelr.mradmin.events.FestiveItems.kind(http.param("id"));
+        if (kind == null) {
+            throw new Http.WebException(404, "not-found");
+        }
+        String hash = server.sync(() -> plugin.festiveItems().texture(kind));
+        http.send(200, "image/png", heads.texture(hash), "private, max-age=3600");
     }
 
     /** The 24 doors for the editor: text and items (as the item editor knows them). */

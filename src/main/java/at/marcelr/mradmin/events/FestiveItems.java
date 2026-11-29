@@ -1,0 +1,261 @@
+package at.marcelr.mradmin.events;
+
+import at.marcelr.mradmin.MRAdmin;
+import com.destroystokyo.paper.profile.PlayerProfile;
+import com.destroystokyo.paper.profile.ProfileProperty;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.Consumable;
+import io.papermc.paper.datacomponent.item.FoodProperties;
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.block.Block;
+import org.bukkit.block.Skull;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Item;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockDropItemEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.SkullMeta;
+import org.bukkit.persistence.PersistentDataType;
+import org.jspecify.annotations.Nullable;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * The Christmas items of the festive events: player heads with a picture (no resource pack). The foods (gingerbread,
+ * candy cane, Christmas cookie, chocolate Santa) are eaten like a golden carrot and cannot be placed (they would turn
+ * into a plain head); the decoration can be placed and gives exactly itself back when broken. Each item carries its
+ * id ({@code mradmin:festive_item}); pictures can be changed in the web (storage "festive-items") - items players
+ * already have are brought up to date when they join. Names and lines in the server language. Main thread only.
+ */
+public final class FestiveItems implements Listener {
+
+    /** One item: id, default picture (hash on Mojang's texture server), whether it is food. */
+    public record Kind(String id, String texture, boolean food) {
+    }
+
+    public static final List<Kind> KINDS = List.of(
+            new Kind("lebkuchen", "9012d8efb125cef68861f1f50ca6f4df8122c3cfe9a24a4a53131fcf66569c47", true),
+            new Kind("zuckerstange", "ff0b5b03fe186220d1e8cf31cb15800b324434fe31c86d426004b7ce01de805", true),
+            new Kind("weihnachtskeks", "a180c74229690a59f950dd282325d389fd88a13db669ab29bb500b8bd346e9ef", true),
+            new Kind("schokonikolaus", "a7989fd3a59b6cc9e8337f5c2e67132fa0b2eb18bac7bbbfa52eb931b0e419fe", true),
+            new Kind("deko", "54f05be62e6d925ff236da81eab4e4e73eb954a8226f35e2f8bcf7d0ced59681", false));
+
+    private static final String STORE = "festive-items";
+    /** like a golden carrot */
+    private static final int NUTRITION = 6;
+    private static final float SATURATION = 14.4f;
+
+    private final MRAdmin plugin;
+    private final NamespacedKey key;
+    /** the Christmas year a decoration was given out in (stays on the item - a collectible of that year) */
+    private final NamespacedKey yearKey;
+    private final Map<String, String> textures = new LinkedHashMap<>();
+    private boolean loaded;
+
+    public FestiveItems(MRAdmin plugin) {
+        this.plugin = plugin;
+        this.key = new NamespacedKey(plugin, "festive_item");
+        this.yearKey = new NamespacedKey(plugin, "festive_year");
+    }
+
+    public static @Nullable Kind kind(String id) {
+        for (Kind k : KINDS) {
+            if (k.id().equalsIgnoreCase(id)) {
+                return k;
+            }
+        }
+        return null;
+    }
+
+    // ------------------------------------------------------------------ pictures
+
+    /** The picture of an item (hash on textures.minecraft.net): the one set in the web or the default. */
+    public String texture(Kind kind) {
+        load();
+        return textures.getOrDefault(kind.id(), kind.texture());
+    }
+
+    /** Sets the picture of an item (null = back to the default). */
+    public void setTexture(Kind kind, @Nullable String hash) {
+        load();
+        if (hash == null || hash.equals(kind.texture())) {
+            textures.remove(kind.id());
+        } else {
+            textures.put(kind.id(), hash);
+        }
+        YamlConfiguration y = new YamlConfiguration();
+        textures.forEach((id, h) -> y.set("textures." + id, h));
+        plugin.storage().saveState(STORE, y.saveToString());
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            refresh(player);
+        }
+    }
+
+    private void load() {
+        if (loaded) {
+            return;
+        }
+        loaded = true;
+        try {
+            String text = plugin.storage().loadState(STORE);
+            if (text != null && !text.isBlank()) {
+                YamlConfiguration y = new YamlConfiguration();
+                y.loadFromString(text);
+                var section = y.getConfigurationSection("textures");
+                if (section != null) {
+                    for (String id : section.getKeys(false)) {
+                        textures.put(id, section.getString(id));
+                    }
+                }
+            }
+        } catch (Exception e) {
+            plugin.getLogger().warning("Could not read the festive items: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Reads a picture from what an admin pasted: a texture URL (…/texture/&lt;hash&gt;), the hash itself or the
+     * base64 "value" of a head. @return the hash, or null if none is in it
+     */
+    public static @Nullable String parseTexture(String input) {
+        String text = input == null ? "" : input.trim();
+        if (text.startsWith("ey")) {
+            try {
+                text = new String(Base64.getDecoder().decode(text), StandardCharsets.UTF_8);
+            } catch (IllegalArgumentException e) {
+                return null;
+            }
+        }
+        var m = java.util.regex.Pattern.compile("(?:texture/)?([0-9a-f]{40,80})").matcher(text.toLowerCase(java.util.Locale.ROOT));
+        return m.find() ? m.group(1) : null;
+    }
+
+    // ------------------------------------------------------------------ items
+
+    /** A new stack of an item. */
+    public ItemStack create(Kind kind, int amount) {
+        ItemStack item = new ItemStack(Material.PLAYER_HEAD, Math.clamp(amount, 1, 64));
+        if (!kind.food()) {
+            int year = WinterCalendar.christmasYear(plugin.festiveDate().today());
+            item.editMeta(meta -> meta.getPersistentDataContainer().set(yearKey, PersistentDataType.INTEGER, year));
+        }
+        apply(item, kind);
+        return item;
+    }
+
+    /** The id of a Christmas item, or null. */
+    public @Nullable String idOf(@Nullable ItemStack item) {
+        if (item == null || item.getType() != Material.PLAYER_HEAD || !item.hasItemMeta()) {
+            return null;
+        }
+        return item.getItemMeta().getPersistentDataContainer().get(key, PersistentDataType.STRING);
+    }
+
+    /** Picture, name, lines, id and (for foods) the eating of a kind onto an item. */
+    private void apply(ItemStack item, Kind kind) {
+        String hash = texture(kind);
+        var messages = plugin.messages();
+        SkullMeta meta = (SkullMeta) item.getItemMeta();
+        // the same profile for the same picture, so the items stack
+        PlayerProfile profile = Bukkit.createProfile(UUID.nameUUIDFromBytes(("mradmin-festive:" + kind.id() + ":" + hash)
+                .getBytes(StandardCharsets.UTF_8)), "MRadmin");
+        String json = "{\"textures\":{\"SKIN\":{\"url\":\"http://textures.minecraft.net/texture/" + hash + "\"}}}";
+        profile.setProperty(new ProfileProperty("textures", Base64.getEncoder().encodeToString(json.getBytes(StandardCharsets.UTF_8))));
+        meta.setPlayerProfile(profile);
+        Integer year = meta.getPersistentDataContainer().get(yearKey, PersistentDataType.INTEGER);
+        String server = plugin.settings().branding().name();
+        var tags = net.kyori.adventure.text.minimessage.tag.resolver.TagResolver.resolver(
+                at.marcelr.mradmin.Messages.tag("year", year != null ? year : WinterCalendar.christmasYear(plugin.festiveDate().today())),
+                at.marcelr.mradmin.Messages.tag("server", server.isBlank() ? "Minecraft" : server));
+        meta.itemName(messages.server(() -> messages.item("festive-item-" + kind.id(), tags)));
+        meta.lore(messages.server(() -> messages.lore("festive-item-" + kind.id() + "-lore", tags)));
+        meta.getPersistentDataContainer().set(key, PersistentDataType.STRING, kind.id());
+        item.setItemMeta(meta);
+        if (kind.food()) {
+            item.setData(DataComponentTypes.FOOD, FoodProperties.food().nutrition(NUTRITION).saturation(SATURATION).build());
+            item.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable().build());
+        }
+    }
+
+    /** Brings the Christmas items of a player up to date (picture or texts changed in the meantime). */
+    public void refresh(Player player) {
+        for (ItemStack item : player.getInventory().getContents()) {
+            String id = idOf(item);
+            Kind kind = id == null ? null : kind(id);
+            if (kind != null) {
+                apply(item, kind);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ in the world
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onJoin(PlayerJoinEvent event) {
+        refresh(event.getPlayer());
+    }
+
+    /** Foods cannot be placed; the decoration remembers what it is. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPlace(BlockPlaceEvent event) {
+        String id = idOf(event.getItemInHand());
+        Kind kind = id == null ? null : kind(id);
+        if (kind == null) {
+            return;
+        }
+        if (kind.food()) {
+            event.setCancelled(true);
+            plugin.messages().send(event.getPlayer(), "festive-item-no-place");
+            return;
+        }
+        if (event.getBlockPlaced().getState() instanceof Skull skull) {
+            skull.getPersistentDataContainer().set(key, PersistentDataType.STRING, kind.id());
+            Integer year = event.getItemInHand().getItemMeta().getPersistentDataContainer().get(yearKey, PersistentDataType.INTEGER);
+            if (year != null) {
+                skull.getPersistentDataContainer().set(yearKey, PersistentDataType.INTEGER, year);
+            }
+            skull.update(true, false);
+        }
+    }
+
+    /** A placed decoration gives exactly itself back. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onDrop(BlockDropItemEvent event) {
+        if (!(event.getBlockState() instanceof Skull skull)) {
+            return;
+        }
+        String id = skull.getPersistentDataContainer().get(key, PersistentDataType.STRING);
+        Kind kind = id == null ? null : kind(id);
+        if (kind == null) {
+            return;
+        }
+        Integer year = skull.getPersistentDataContainer().get(yearKey, PersistentDataType.INTEGER);
+        for (Item drop : event.getItems()) {
+            if (drop.getItemStack().getType() == Material.PLAYER_HEAD) {
+                ItemStack item = new ItemStack(Material.PLAYER_HEAD, drop.getItemStack().getAmount());
+                if (year != null) {
+                    item.editMeta(meta -> meta.getPersistentDataContainer().set(yearKey, PersistentDataType.INTEGER, year));
+                }
+                apply(item, kind);
+                drop.setItemStack(item);
+            }
+        }
+    }
+
+    /** Whether a block is a placed Christmas decoration. */
+    public boolean isDecoration(Block block) {
+        return block.getState() instanceof Skull skull && skull.getPersistentDataContainer().has(key);
+    }
+}
