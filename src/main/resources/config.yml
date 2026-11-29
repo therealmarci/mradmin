@@ -17,7 +17,7 @@
 # ==============================================================================
 
 # Do not change - used for automatic config updates.
-config-version: 69
+config-version: 70
 
 
 # ------------------------------------------------------------------------------
@@ -732,6 +732,12 @@ stream-deck:
   enabled: true
   # Stream Decks per player at most. Connecting one more signs out the one used longest ago.
   max-devices: 5
+  # The team plugin ("MRadmin Team"): off = it gets no data (its keys show "no permission"), the player plugin keeps
+  # working. Team keys also need mradmin.deck.team and an own sign-in in the web interface.
+  team: true
+  # Tick "may switch" by default when a Stream Deck is confirmed in the browser or a key is made (in game the player
+  # picks one of two buttons anyway). Off = a new Stream Deck only shows until switching is allowed.
+  allow-control: false
 
 # Sending mail (SMTP) for replies to unban requests and contact requests. Everything works without sending
 # mail too: requesters see replies via their status link, and for contact requests a button in the ticket opens

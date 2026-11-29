@@ -93,7 +93,7 @@ public final class DeckRoutes {
      * extra permission for team keys on the Stream Deck.
      */
     private boolean team(UUID player) {
-        return may(player, Perms.DECK_TEAM) && may(player, WebPermissions.PERM_WEB) && server.auth().teamReady(player);
+        return plugin.settings().deck().team() && may(player, Perms.DECK_TEAM) && may(player, WebPermissions.PERM_WEB) && server.auth().teamReady(player);
     }
 
     /** May the Stream Deck of this request switch things (approved when it was confirmed)? */
@@ -168,7 +168,8 @@ public final class DeckRoutes {
         if (p == null) {
             throw new Http.WebException(404, "deck-code-invalid");
         }
-        http.json(200, Map.of("code", p.shown(), "name", p.name(), "ip", p.ip(), "created", p.created()));
+        http.json(200, Map.of("code", p.shown(), "name", p.name(), "ip", p.ip(), "created", p.created(),
+                "controlDefault", plugin.settings().deck().allowControl()));
     }
 
     private void confirm(Http http) throws Exception {
@@ -204,6 +205,7 @@ public final class DeckRoutes {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("enabled", plugin.settings().deck().enabled());
         result.put("allowed", may(http.account().id(), Perms.DECK));
+        result.put("controlDefault", plugin.settings().deck().allowControl());
         result.put("devices", list);
         http.json(200, result);
     }

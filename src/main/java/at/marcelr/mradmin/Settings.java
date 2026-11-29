@@ -367,7 +367,8 @@ public record Settings(
 
         return new Settings(zone, maintenance, kuma, announce, adminMode, update, gui, tickets, Set.copyOf(features),
                 storage(c, log), web(c, log), health(c, log), mail(c, log), requests(c), versions(c, log), playerWeb(c),
-                new DeckSettings(c.getBoolean("stream-deck.enabled", true), Math.clamp(c.getInt("stream-deck.max-devices", 5), 1, 20)),
+                new DeckSettings(c.getBoolean("stream-deck.enabled", true), Math.clamp(c.getInt("stream-deck.max-devices", 5), 1, 20),
+                        c.getBoolean("stream-deck.team", true), c.getBoolean("stream-deck.allow-control", false)),
                 branding(c, log));
     }
 
@@ -398,10 +399,11 @@ public record Settings(
     }
 
     /**
-     * The Stream Deck plugin of MRadmin (section stream-deck): whether players may connect a Stream Deck (with
-     * mradmin.deck) and how many per player.
+     * The Stream Deck plugins of MRadmin (section stream-deck): whether players may connect a Stream Deck (with
+     * mradmin.deck), how many per player, whether the team plugin ("MRadmin Team") gets data, and whether "may switch"
+     * is ticked by default when a Stream Deck is confirmed in the browser or a key is made.
      */
-    public record DeckSettings(boolean enabled, int maxDevices) {
+    public record DeckSettings(boolean enabled, int maxDevices, boolean team, boolean allowControl) {
     }
 
     /**

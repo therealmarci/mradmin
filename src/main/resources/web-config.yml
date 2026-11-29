@@ -1328,6 +1328,16 @@ sections:
         max: 20
         name: {de: Stream Decks pro Spieler, en: Stream Decks per player}
         help: {de: "Höchstens so viele Stream Decks pro Spieler. Ein weiteres meldet das am längsten ungenutzte ab.", en: "At most this many Stream Decks per player. One more signs out the one used longest ago."}
+      - key: stream-deck.team
+        type: bool
+        when: stream-deck.enabled
+        name: {de: "Team-Plugin erlaubt", en: "Team plugin allowed"}
+        help: {de: "Das Stream-Deck-Plugin „MRadmin Team“. Aus = es bekommt keine Daten (die Tasten zeigen „Kein Recht“), das Spieler-Plugin läuft weiter. Team-Tasten brauchen zusätzlich mradmin.deck.team und eine eigene Anmeldung.", en: "The Stream Deck plugin \"MRadmin Team\". Off = it gets no data (the keys show \"no permission\"), the player plugin keeps working. Team keys also need mradmin.deck.team and an own sign-in."}
+      - key: stream-deck.allow-control
+        type: bool
+        when: stream-deck.enabled
+        name: {de: "Schalten standardmäßig erlauben", en: "Allow switching by default"}
+        help: {de: "Beim Bestätigen im Browser und beim Schlüssel ist „Darf auch schalten“ schon angehakt. Im Spiel wählt man ohnehin einen der zwei Knöpfe. Aus = ein neues Stream Deck zeigt nur an, bis Schalten erlaubt wird.", en: "When confirming in the browser and when making a key, \"may also switch\" is already ticked. In game you pick one of the two buttons anyway. Off = a new Stream Deck only shows until switching is allowed."}
 
   - id: requests
     name: {de: Öffentliche Formulare, en: Public forms}

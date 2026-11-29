@@ -15,14 +15,20 @@
   let asking = $state(null);
   let keyName = $state('');
   let newKey = $state('');
-  // May the Stream Deck also switch things (restart, admin mode, announcement, chunk loaders) - off unless chosen.
+  // May the Stream Deck also switch things (restart, admin mode, announcement, chunk loaders) - ticked by default only
+  // when the server says so (stream-deck.allow-control).
   let control = $state(false);
   let keyControl = $state(false);
   let busy = $state(false);
 
   async function load() {
     try {
+      const first = data === null;
       data = await api('GET', '/deck/devices');
+      if (first) {
+        control = data.controlDefault === true;
+        keyControl = data.controlDefault === true;
+      }
     } catch (e) {
       error = errorText(e);
     }
@@ -54,7 +60,7 @@
       message = t('deck.connected', { name: result.name });
       asking = null;
       code = '';
-      control = false;
+      control = data?.controlDefault === true;
       load();
     } catch (e) {
       error = errorText(e);
@@ -71,7 +77,7 @@
       const result = await api('POST', '/deck/keys', { name: keyName.trim(), control: keyControl ? 'true' : 'false' });
       newKey = result.key;
       keyName = '';
-      keyControl = false;
+      keyControl = data?.controlDefault === true;
       load();
     } catch (e) {
       error = errorText(e);
