@@ -88,6 +88,10 @@ public final class Perms {
     public static final String CONFIG = "mradmin.config";
     /** Look of the web interface: name, logo, colour, footer (Server -> Appearance). */
     public static final String APPEARANCE = "mradmin.appearance";
+    /** Festive events: winter look, Advent calendar, greeting, snow and fireworks in game (Content -> Festive events). */
+    public static final String EVENTS = "mradmin.events";
+    /** Open the Advent calendar in game and collect its items (/adventkalender). */
+    public static final String ADVENT = "mradmin.advent";
     /** Accept or reject whitelist applications (their tickets). */
     public static final String APPLICATIONS = "mradmin.applications";
 

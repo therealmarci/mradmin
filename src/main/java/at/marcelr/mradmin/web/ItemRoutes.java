@@ -29,9 +29,10 @@ public final class ItemRoutes {
 
     public static void register(WebServer server) {
         ItemRoutes r = new ItemRoutes(server);
-        server.route("GET", "/api/items/catalog", r::catalog);
-        server.route("GET", "/api/items/atlas.png", r::atlas);
-        server.route("GET", "/api/items/names/{lang}", r::names);
+        // pictures and names of items also for players (Advent calendar on the start page); editing stays team only
+        server.account("GET", "/api/items/catalog", r::catalog);
+        server.account("GET", "/api/items/atlas.png", r::atlas);
+        server.account("GET", "/api/items/names/{lang}", r::names);
         server.route("POST", "/api/items/preview", r::preview);
     }
 

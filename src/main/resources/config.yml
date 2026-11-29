@@ -17,7 +17,7 @@
 # ==============================================================================
 
 # Do not change - used for automatic config updates.
-config-version: 73
+config-version: 74
 
 
 # ------------------------------------------------------------------------------
@@ -688,11 +688,24 @@ branding:
     link-2: {label: "", url: ""}
     link-3: {label: "", url: ""}
     link-4: {label: "", url: ""}
-  # Winter look of the player area: none, auto (from the 1st Sunday of Advent to the 6th of January) or winter (always).
-  # Snow, a string of lights, a winter night as background, a hat on the logo; in the Christmas time also an Advent wreath, a countdown, a festive
-  # greeting and the Advent calendar widget, from New Year's Eve a short firework. On phones only the snow.
-  # The administration keeps its normal look.
-  season: none
+
+# Festive events (easiest in the web under Content -> Festive events, permission mradmin.events).
+events:
+  winter:
+    # Winter look: none, auto (from the 1st Sunday of Advent to the 6th of January) or winter (always).
+    # In the web (player area): snow, a string of lights, a winter night as background, a hat on the logo; in the
+    # Christmas time also an Advent wreath, a countdown, a festive greeting and the Advent calendar widget, from New
+    # Year's Eve a short firework. On phones only the snow. The administration keeps its normal look.
+    mode: none
+    # In game: players get a short greeting in the chat when they join on special days (Sundays of Advent,
+    # 24th-27th December, New Year's Eve, New Year) - only visible to them, once a day.
+    greeting: true
+    # In game: real snow in the overworld from the 23rd of December to the 2nd of January (switched on and off with the
+    # first restart in that time; water does not freeze, at most one layer, removed again afterwards).
+    snow: true
+    # In game: now and then fireworks far away in the sky on the 31st of December and the 1st of January, only at
+    # night in Minecraft.
+    fireworks: true
 
 # Player area of the web interface: every player gets their own page - their chunk loaders, duel statistics, tickets,
 # rankings ... (whatever the installed MRtechnology plugins offer). The address is always <web.public-url>/me (can be

@@ -37,8 +37,20 @@ public record Settings(
         VersionsSettings versions,
         PlayerWebSettings playerWeb,
         DeckSettings deck,
-        BrandingSettings branding
+        BrandingSettings branding,
+        EventSettings events
 ) {
+
+    /**
+     * Festive events (section events, edited in the web under Content -> Festive events).
+     *
+     * @param winterMode "none", "auto" (1st Sunday of Advent - 6th January) or "winter" (always)
+     * @param greeting   greet players in the chat when they join on special days
+     * @param snow       real snow in game from the 23rd of December to the 2nd of January
+     * @param fireworks  fireworks in the sky on the 31st of December and the 1st of January (Minecraft nights)
+     */
+    public record EventSettings(String winterMode, boolean greeting, boolean snow, boolean fireworks) {
+    }
 
     /**
      * The look of the web interface for players (section branding, edited in the web under Server -> Appearance).
@@ -49,9 +61,7 @@ public record Settings(
      * @param footerText text in the footer of the page and the mails
      * @param links      up to 4 links in the footer (only with label and http(s) address)
      */
-    /** @param season winter look of the player area: "none", "auto" (1st Sunday of Advent - 6th January) or "winter" (always) */
-    public record BrandingSettings(String name, String tagline, String accent, String footerText, List<Link> links,
-                                   String season) {
+    public record BrandingSettings(String name, String tagline, String accent, String footerText, List<Link> links) {
 
         /** A link in the footer. */
         public record Link(String label, String url) {
@@ -371,7 +381,9 @@ public record Settings(
                 storage(c, log), web(c, log), health(c, log), mail(c, log), requests(c), versions(c, log), playerWeb(c),
                 new DeckSettings(c.getBoolean("stream-deck.enabled", true), Math.clamp(c.getInt("stream-deck.max-devices", 5), 1, 20),
                         c.getBoolean("stream-deck.team", true), c.getBoolean("stream-deck.allow-control", false)),
-                branding(c, log));
+                branding(c, log),
+                new EventSettings(season(c.getString("events.winter.mode", "none")), c.getBoolean("events.winter.greeting", true),
+                        c.getBoolean("events.winter.snow", true), c.getBoolean("events.winter.fireworks", true)));
     }
 
     private static BrandingSettings branding(FileConfiguration c, Logger log) {
@@ -393,8 +405,7 @@ public record Settings(
         }
         return new BrandingSettings(cut(c.getString("branding.name", "").trim(), 40),
                 cut(c.getString("branding.tagline", "").trim(), 120), accent.toLowerCase(Locale.ROOT),
-                cut(c.getString("branding.footer-text", "").trim(), 300), List.copyOf(links),
-                season(c.getString("branding.season", "none")));
+                cut(c.getString("branding.footer-text", "").trim(), 300), List.copyOf(links));
     }
 
     /** The winter look: none, auto or winter ("christmas" of config-version 72 means winter). */

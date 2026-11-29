@@ -22,6 +22,7 @@
   import LoginsCard from './components/LoginsCard.svelte';
   import Footer from './components/Footer.svelte';
   import Season from './components/Season.svelte';
+  import Events from './pages/Events.svelte';
   import MailLink from './pages/MailLink.svelte';
   import Home from './pages/Home.svelte';
   import Account from './pages/Account.svelte';
@@ -271,6 +272,7 @@
     { id: 'content', label: t('nav.group.content'), items: [
       ...(may.news ? [{ id: 'news', label: t('news.area.posts'), path: '/admin/content/news', icon: 'news' }] : []),
       ...(may.announce ? [{ id: 'announce', label: t('news.area.announce'), path: '/admin/content/announce', icon: 'megaphone' }] : []),
+      ...(may.events ? [{ id: 'events', label: t('events.title'), path: '/admin/content/events', icon: 'gift' }] : []),
     ] },
     { id: 'plugins', label: t('nav.group.plugins'), items: [
       ...(may.mrchunks ? [{ id: 'mrchunks', label: t('nav.chunks'), path: '/admin/plugins/mrchunks', icon: 'grid', ...moduleCount('mrchunks') }] : []),
@@ -481,6 +483,8 @@
       <Players />
     {:else if area === 'community' && sub[0] === 'punishments' && may.punishments}
       <Punishments />
+    {:else if area === 'content' && sub[0] === 'events' && may.events}
+      <Events tab={sub[1] === 'advent' ? 'advent' : 'winter'} />
     {:else if area === 'content' && ((sub[0] === 'news' && may.news) || (sub[0] === 'announce' && may.announce))}
       {#key sub[0]}<News {me} section={sub[0] === 'announce' ? 'announce' : 'posts'} />{/key}
     {:else if area === 'plugins' && sub[0] === 'mrchunks' && may.mrchunks}

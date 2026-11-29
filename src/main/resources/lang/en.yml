@@ -1112,3 +1112,26 @@ backup-status-job-failed: "<dark_gray>• <white><job></white> <red>last one fai
 backup-config-broken: "<red>backups.yml is broken - backups are paused. <hover:show_text:'<gray><error>'><dark_gray>[Error]</dark_gray></hover>"
 backup-restart-waiting: "<yellow>A backup is still running - the restart follows right after."
 backup-restore-reason: "Restoring a backup"
+
+# Festive events (greeting on join on special days)
+event-greet-advent: "<hover:show_text:'<gray><days> days until Christmas'><gold>🕯 Happy Advent Sunday, <white><player></white>!</hover>"
+event-greet-christmas: "<hover:show_text:'<gray>Happy holidays from the whole team'><red>🎄 Merry Christmas, <white><player></white>!</hover>"
+event-greet-rutsch: "<hover:show_text:'<gray><year> starts tonight at midnight'><gold>✨ Happy New Year, <white><player></white>!</hover>"
+event-greet-newyear: "<hover:show_text:'<gray>All the best for <year>'><gold>🎆 Happy New Year, <white><player></white>!</hover>"
+
+# Advent calendar (/adventkalender)
+gui-title-advent: "<dark_red>🎄 Advent calendar"
+advent-info-name: "<gold>Advent calendar"
+advent-info-lore:
+  - "<gray>Collected: <white><n></white> of <white><total></white>"
+  - "<gray>Catch up on missed doors until the 6th of January"
+advent-door-name: "<gold>Door <n>"
+advent-door-locked: "<gray>Opens on the <n>th of December"
+advent-door-today: "<yellow>✦ New today!"
+advent-door-take: "<green>Click to collect"
+advent-door-taken: "<green>✔ Collected"
+advent-door-empty: "<gray>No gift today"
+advent-claimed: "<prefix><green>🎁 Door <n> collected!"
+advent-full: "<prefix><hover:show_text:'<gray>You need <n> free slots in your inventory.'><red>No room in your inventory.</hover>"
+advent-door-closed: "<prefix><hover:show_text:'<gray>It opens on the <n>th of December.'><red>This door is still closed.</hover>"
+advent-closed: "<prefix><hover:show_text:'<gray>From the 1st of December to the 6th of January.'><red>The Advent calendar is closed right now.</hover>"

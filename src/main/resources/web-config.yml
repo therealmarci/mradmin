@@ -1189,14 +1189,6 @@ sections:
         type: string
         name: {de: Text in der Fußzeile, en: Footer text}
         help: {de: Auf der Seite und in den Mails. Leer = keiner., en: On the page and in the mails. Empty = none.}
-      - key: branding.season
-        type: choice
-        name: {de: Festliches Design, en: Festive look}
-        help: {de: "Nur im Spielerbereich: Schnee, Lichterkette, Winternacht als Hintergrund, Mütze auf dem Logo; vom 1. Advent bis 6. Januar auch Adventskranz, Countdown, Gruß, Adventskalender und Feuerwerk. Am Handy nur Schnee.", en: "Only in the player area: snow, a string of lights, a winter night as background, a hat on the logo; from the 1st Sunday of Advent to the 6th of January also an Advent wreath, countdown, greeting, Advent calendar and fireworks. On phones only the snow."}
-        options:
-          - {value: none, de: Aus, en: "Off"}
-          - {value: auto, de: Automatisch, en: Automatic}
-          - {value: winter, de: Immer, en: Always}
       - key: branding.links
         type: table
         name: {de: Links in der Fußzeile, en: Footer links}
@@ -1210,6 +1202,31 @@ sections:
           link-3: {de: Link 3, en: Link 3}
           link-4: {de: Link 4, en: Link 4}
 
+  - id: events
+    name: {de: Festliche Events, en: Festive events}
+    group: {de: "Weboberfläche & Karte", en: "Web interface & map"}
+    help: {de: "Winterlook im Spielerbereich und Weihnachten im Spiel - am einfachsten unter Inhalte → Festliche Events.", en: "Winter look of the player area and Christmas in game - easiest under Content → Festive events."}
+    fields:
+      - key: events.winter.mode
+        type: choice
+        name: {de: Winter, en: Winter}
+        help: {de: "Nur im Spielerbereich: Schnee, Lichterkette, Winternacht als Hintergrund, Mütze auf dem Logo; vom 1. Advent bis 6. Januar auch Adventskranz, Countdown, Gruß, Adventskalender und Feuerwerk. Am Handy nur Schnee. Schaltet auch die Teile im Spiel.", en: "Only in the player area: snow, a string of lights, a winter night as background, a hat on the logo; from the 1st Sunday of Advent to the 6th of January also an Advent wreath, countdown, greeting, Advent calendar and fireworks. On phones only the snow. Also switches the parts in game."}
+        options:
+          - {value: none, de: Aus, en: "Off"}
+          - {value: auto, de: Automatisch, en: Automatic}
+          - {value: winter, de: Immer, en: Always}
+      - key: events.winter.greeting
+        type: bool
+        name: {de: Gruß beim Betreten, en: Greeting on join}
+        help: {de: "An Adventssonntagen, vom 24. bis 27. Dezember, an Silvester und Neujahr eine kurze Chatzeile nur für den Spieler, einmal am Tag.", en: "On Sundays of Advent, from the 24th to the 27th of December, on New Year's Eve and New Year a short chat line only for the player, once a day."}
+      - key: events.winter.snow
+        type: bool
+        name: {de: Schnee im Spiel, en: Snow in game}
+        help: {de: "Vom 23. Dezember bis 2. Januar echter Schnee in der Oberwelt (an und aus mit dem ersten Neustart in der Zeit). Wasser gefriert nicht, höchstens eine Schicht, danach wird nur dieser Schnee wieder entfernt.", en: "From the 23rd of December to the 2nd of January real snow in the overworld (on and off with the first restart in that time). Water does not freeze, at most one layer, afterwards only this snow is removed again."}
+      - key: events.winter.fireworks
+        type: bool
+        name: {de: Feuerwerk im Spiel, en: Fireworks in game}
+        help: {de: "Am 31. Dezember und 1. Januar ab und zu Raketen weit weg am Himmel, nur in Minecraft-Nächten.", en: "On the 31st of December and the 1st of January now and then rockets far away in the sky, only at Minecraft night."}
   - id: player-web
     name: {de: Spielerseite, en: Player page}
     group: {de: "Weboberfläche & Karte", en: "Web interface & map"}

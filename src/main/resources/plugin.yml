@@ -25,6 +25,10 @@ commands:
     description: "Your own page and account in the web interface: address and a 6-digit code to sign in, /web status, /web devices, /web logout, /web reset."
     usage: /web [status|devices|logout|reset]
     aliases: [website, me]
+  adventkalender:
+    description: "Advent calendar: collect the items behind the doors (from the 1st of December, catching up until the 6th of January)."
+    usage: /adventkalender
+    aliases: [advent, adventcalendar]
   staffchat:
     description: Chat for the team only (without a message it toggles).
     usage: /sc [message]
@@ -37,7 +41,7 @@ permissions:
   # The same in every MRtechnology plugin: <plugin>.player for players, <plugin>.groups.support / staff / admin for
   # the team - each group contains the one below. The single permissions further down stay usable on their own.
   mradmin.player:
-    description: "Player: /report - open tickets and view, answer and close your own; /web - own page in the web interface; Stream Deck; /mradmin map - link to the web map, other players on it; /mradmin version."
+    description: "Player: /report - open tickets and view, answer and close your own; /web - own page in the web interface; Stream Deck; /mradmin map - link to the web map, other players on it; /adventkalender; /mradmin version."
     default: op
     children:
       mradmin.version: true
@@ -46,6 +50,7 @@ permissions:
       mradmin.deck: true
       mradmin.map: true
       mradmin.map.players: true
+      mradmin.advent: true
   mradmin.groups.bots:
     description: "Group bots (second accounts): no rights in MRadmin - no /web, no /report. In the waiting room they count as normal players. Not in the team groups; give it to second accounts only (LuckPerms group \"bots\")."
     default: false
@@ -121,6 +126,7 @@ permissions:
       mradmin.versions.install: true
       mradmin.config: true
       mradmin.appearance: true
+      mradmin.events: true
       mradmin.server.restart: true
       mradmin.server.setup: true
       mradmin.backup.manage: true
@@ -291,6 +297,12 @@ permissions:
     default: op
   mradmin.appearance:
     description: "Web interface: change the look - name, logo, browser icon, accent colour and footer (Server -> Appearance)."
+    default: op
+  mradmin.events:
+    description: "Web interface: festive events - winter look, Advent calendar (texts and items), greeting, snow and fireworks in game (Content -> Festive events)."
+    default: op
+  mradmin.advent:
+    description: "Open the Advent calendar in game and collect its items (/adventkalender)."
     default: op
   mradmin.applications:
     description: "Web interface: accept (puts the player on the whitelist) or reject whitelist applications in their tickets."

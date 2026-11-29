@@ -70,7 +70,7 @@ public final class BrandingRoutes {
         result.put("accentText", Branding.textOn(b.accent()));
         result.put("footer", b.footerText());
         result.put("links", links);
-        result.put("season", b.season());
+        result.put("season", plugin.settings().events().winterMode());
         result.put("logo", branding().stamp("logo"));
         result.put("icon", branding().stamp("icon"));
         http.json(200, result);
@@ -95,9 +95,6 @@ public final class BrandingRoutes {
         changes.put("branding.tagline", str(body, "tagline", 120));
         changes.put("branding.accent", accent.toLowerCase(java.util.Locale.ROOT));
         changes.put("branding.footer-text", str(body, "footer", 300));
-        if (body.has("season")) {
-            changes.put("branding.season", at.marcelr.mradmin.Settings.season(str(body, "season", 20)));
-        }
         Map<String, Object> rows = new LinkedHashMap<>();
         List<JsonObject> links = new ArrayList<>();
         if (body.has("links") && body.get("links").isJsonArray()) {
@@ -172,13 +169,12 @@ public final class BrandingRoutes {
         com.google.gson.JsonArray guests = plugin.landing().widgets("guests");
         com.google.gson.JsonArray members = plugin.landing().widgets("members");
         java.time.LocalDate today = java.time.LocalDate.now(plugin.settings().zone());
-        at.marcelr.mradmin.branding.Landing.hideClosedDoors(guests, today);
-        at.marcelr.mradmin.branding.Landing.hideClosedDoors(members, today);
         com.google.gson.JsonArray widgets = new com.google.gson.JsonArray();
         widgets.addAll(guests);
         widgets.addAll(members);
         int news = 0;
         boolean online = false;
+        boolean advent = false;
         for (JsonElement e : widgets) {
             JsonObject w = e.getAsJsonObject();
             String type = w.get("type").getAsString();
@@ -187,11 +183,17 @@ public final class BrandingRoutes {
                 news = Math.max(news, d.get("count").getAsInt());
             } else if (type.equals("online") || (type.equals("banner") && d.get("online").getAsBoolean())) {
                 online = true;
+            } else if (type.equals("advent")) {
+                advent = true;
             }
         }
         JsonObject result = new JsonObject();
         result.add("guests", guests);
         result.add("members", members);
+        if (advent) {
+            // the Advent calendar: open doors with text and items, closed ones empty (collected in game only)
+            result.add("advent", new com.google.gson.Gson().toJsonTree(server.sync(() -> plugin.advent().publicView(today))));
+        }
         com.google.gson.JsonArray posts = new com.google.gson.JsonArray();
         for (var post : news > 0 ? server.news().visible() : java.util.List.<at.marcelr.mradmin.news.News.Post>of()) {
             if (post.alert() || posts.size() >= news) {

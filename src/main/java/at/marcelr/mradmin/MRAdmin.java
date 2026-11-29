@@ -140,6 +140,8 @@ public final class MRAdmin extends JavaPlugin implements Listener {
     private WebServer web;
     private final at.marcelr.mradmin.branding.Branding branding = new at.marcelr.mradmin.branding.Branding(this);
     private final at.marcelr.mradmin.branding.Landing landing = new at.marcelr.mradmin.branding.Landing(this);
+    private final at.marcelr.mradmin.events.AdventCalendar advent = new at.marcelr.mradmin.events.AdventCalendar(this);
+    private final at.marcelr.mradmin.events.GameFireworks gameFireworks = new at.marcelr.mradmin.events.GameFireworks(this);
     private HealthMonitor health;
     /** The waiting room server read through its agent (performance, since 1.6). */
     private at.marcelr.mradmin.network.RoomAgent roomAgent;
@@ -184,6 +186,7 @@ public final class MRAdmin extends JavaPlugin implements Listener {
         var selfRoutes = at.marcelr.mradmin.web.self.SelfRoutes.register(web);
         at.marcelr.mradmin.web.deck.DeckRoutes.register(web, selfRoutes);
         at.marcelr.mradmin.web.BrandingRoutes.register(web);
+        at.marcelr.mradmin.web.EventRoutes.register(web);
         at.marcelr.mradmin.web.BackupRoutes.register(web);
         // Every mail also as HTML in the look of the server.
         web.requests().mailer().useHtml(branding::mail);
@@ -191,6 +194,7 @@ public final class MRAdmin extends JavaPlugin implements Listener {
         web.deckDevices().load();
         webAuth.takeOverOldSessions();
         landing.load();
+        advent.load();
         newsDelivery = new at.marcelr.mradmin.news.NewsDelivery(this, web.news());
         items = new at.marcelr.mradmin.items.ItemAssets(this);
         web.push().load();
@@ -243,6 +247,9 @@ public final class MRAdmin extends JavaPlugin implements Listener {
         pm.registerEvents(staffChat, this);
         pm.registerEvents(web.requests(), this);
         pm.registerEvents(newsDelivery, this);
+        pm.registerEvents(new at.marcelr.mradmin.events.FestiveGreeting(this), this);
+        pm.registerEvents(gameFireworks, this);
+        gameFireworks.start();
         pm.registerEvents(waitingRoom, this);
         // despawns and deaths for the area part of ticket logs, and the logging service (last 30 minutes of play)
         pm.registerEvents(tickets.logs().area(), this);
@@ -256,6 +263,7 @@ public final class MRAdmin extends JavaPlugin implements Listener {
         register("report", new ReportCommand(this));
         register("web", new at.marcelr.mradmin.command.SelfWebCommand(this));
         register("staffchat", staffChat);
+        register("adventkalender", new at.marcelr.mradmin.command.AdventCommand(this));
 
         startServices();
         // After all plugins are enabled: which of MRsleep/MRchunks are there.
@@ -569,6 +577,11 @@ public final class MRAdmin extends JavaPlugin implements Listener {
     /** The public start page in front of the sign-in. */
     public at.marcelr.mradmin.branding.Landing landing() {
         return landing;
+    }
+
+    /** The Advent calendar (festive events). */
+    public at.marcelr.mradmin.events.AdventCalendar advent() {
+        return advent;
     }
 
     public WebServer web() {

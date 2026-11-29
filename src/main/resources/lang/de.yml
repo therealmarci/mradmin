@@ -1112,3 +1112,26 @@ backup-status-job-failed: "<dark_gray>• <white><job></white> <red>zuletzt fehl
 backup-config-broken: "<red>backups.yml ist fehlerhaft - Backups pausieren. <hover:show_text:'<gray><error>'><dark_gray>[Fehler]</dark_gray></hover>"
 backup-restart-waiting: "<yellow>Ein Backup läuft noch - der Neustart folgt gleich danach."
 backup-restore-reason: "Backup wird wiederhergestellt"
+
+# Festliche Events (Gruß beim Betreten an besonderen Tagen)
+event-greet-advent: "<hover:show_text:'<gray>Noch <days> Tage bis Weihnachten'><gold>🕯 Schönen <n>. Advent, <white><player></white>!</hover>"
+event-greet-christmas: "<hover:show_text:'<gray>Schöne Feiertage wünscht das ganze Team'><red>🎄 Frohe Weihnachten, <white><player></white>!</hover>"
+event-greet-rutsch: "<hover:show_text:'<gray>Heute um Mitternacht beginnt <year>'><gold>✨ Guten Rutsch, <white><player></white>!</hover>"
+event-greet-newyear: "<hover:show_text:'<gray>Alles Gute für <year>'><gold>🎆 Frohes neues Jahr, <white><player></white>!</hover>"
+
+# Adventskalender (/adventkalender)
+gui-title-advent: "<dark_red>🎄 Adventskalender"
+advent-info-name: "<gold>Adventskalender"
+advent-info-lore:
+  - "<gray>Abgeholt: <white><n></white> von <white><total></white>"
+  - "<gray>Verpasste Türchen bis 6. Januar nachholen"
+advent-door-name: "<gold>Türchen <n>"
+advent-door-locked: "<gray>Öffnet am <n>. Dezember"
+advent-door-today: "<yellow>✦ Heute neu!"
+advent-door-take: "<green>Klicken zum Abholen"
+advent-door-taken: "<green>✔ Abgeholt"
+advent-door-empty: "<gray>Heute ohne Geschenk"
+advent-claimed: "<prefix><green>🎁 Türchen <n> abgeholt!"
+advent-full: "<prefix><hover:show_text:'<gray>Du brauchst <n> freie Plätze im Inventar.'><red>Kein Platz im Inventar.</hover>"
+advent-door-closed: "<prefix><hover:show_text:'<gray>Es öffnet sich am <n>. Dezember.'><red>Dieses Türchen ist noch zu.</hover>"
+advent-closed: "<prefix><hover:show_text:'<gray>Vom 1. Dezember bis 6. Januar.'><red>Der Adventskalender ist gerade geschlossen.</hover>"

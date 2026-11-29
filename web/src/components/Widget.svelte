@@ -10,6 +10,8 @@
   import SelfHero from '../self/SelfHero.svelte';
   import SelfTile from '../self/SelfTile.svelte';
   import Apply from '../pages/Apply.svelte';
+  import ItemIcon from './ItemIcon.svelte';
+  import { loadItems } from '../lib/items.svelte.js';
   import { festive, seasonDay, seasonNow } from '../lib/season.svelte.js';
 
   let { widget, ctx } = $props();
@@ -64,6 +66,9 @@
     const now = seasonNow();
     return now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
   }
+  $effect(() => {
+    if (widget.type === 'advent') loadItems();
+  });
   function openDoor(n) {
     if (n > day.door && !ctx.editing) return;
     door = door === n ? 0 : n;
@@ -222,10 +227,16 @@
       {/each}
     </div>
     {#if door}
+      {@const content = ctx.advent?.[door - 1]}
       <div class="door-text">
         <strong>{t('widget.adventDoor', { n: door })}</strong>
-        {#if d.doors?.[door - 1]}<div class="md">{@html markdown(d.doors[door - 1])}</div>
-        {:else}<p class="muted small">{t('widget.adventEmpty')}</p>{/if}
+        {#if content?.text}<div class="md">{@html markdown(content.text)}</div>{/if}
+        {#if content?.items?.length}
+          <div class="door-items">
+            {#each content.items as item, k (k)}<ItemIcon {item} size={36} />{/each}
+          </div>
+          <p class="muted small">{t('widget.adventCollect')}</p>
+        {:else if !content?.text}<p class="muted small">{t('widget.adventEmpty')}</p>{/if}
       </div>
     {:else if festiveOn && day.door === 0}
       <p class="muted small">{t('widget.adventSoon')}</p>
@@ -300,6 +311,11 @@
   @keyframes door-glow {
     0%, 100% { box-shadow: 0 0 0 0 rgb(255 210 63 / 0%); }
     50% { box-shadow: 0 0 12px 2px rgb(255 210 63 / 55%); }
+  }
+  .door-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
   }
   .door-text {
     display: grid;

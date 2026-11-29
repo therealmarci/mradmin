@@ -58,7 +58,7 @@
     banner: () => ({ image: '', address: '', online: true }), address: () => ({ title: '', address: '' }),
     news: () => ({ title: '', count: 4 }), text: () => ({ title: '', text: '' }), image: () => ({ image: '', alt: '', fit: 'cover' }),
     links: () => ({ title: '', items: [] }), discord: () => ({ url: '', text: '' }), login: () => ({ title: '', text: '' }),
-    apply: () => ({ title: '', text: '' }), advent: () => ({ title: '', doors: Array(24).fill('') }),
+    apply: () => ({ title: '', text: '' }), advent: () => ({ title: '' }),
   };
 
   const widgets = $derived(editing ? draft[editPage] : (data?.[page] ?? []));
@@ -78,7 +78,7 @@
     return true;
   }
   const shown = $derived(editing ? widgets : widgets.filter(filled));
-  const ctx = $derived({ player: viewer, news: data?.news ?? [], online: data?.online, application: !!data?.application, editing, onsignin });
+  const ctx = $derived({ player: viewer, news: data?.news ?? [], online: data?.online, application: !!data?.application, advent: data?.advent ?? null, editing, onsignin });
   const current = $derived(draft[editPage].find((w) => w.id === selected) ?? null);
   const changed = $derived(editing && JSON.stringify(draft) !== JSON.stringify({ guests: data?.guests ?? [], members: data?.members ?? [] }));
   // Personal widgets only on the players' page, the call to log in only on the visitors' page.
@@ -346,11 +346,7 @@
       <label>{t('landingEdit.text')}<input bind:value={current.data.text} maxlength="300" placeholder={t('landing.signinText')} /></label>
     {/if}
     {#if current.type === 'advent'}
-      <strong class="small">{t('widget.adventDoors')}</strong>
       <span class="muted small">{t('widget.adventDoorsHint')}</span>
-      {#each Array(24) as _, k (k)}
-        <label>{t('widget.adventDoor', { n: k + 1 })}<textarea rows="2" bind:value={current.data.doors[k]} maxlength="600"></textarea></label>
-      {/each}
     {/if}
     {#if current.type === 'apply'}
       <label>{t('landingEdit.text')}<input bind:value={current.data.text} maxlength="300" placeholder={t('apply.widgetText')} /></label>
