@@ -1,7 +1,7 @@
 <script>
   // Server -> Backups. On top the key figures (planned on/off, next and last backup, space) and what runs right now;
-  // in the middle the backup browser - a time line of all backups, the list by day and the chosen backup with its
-  // content tree; on the right the jobs and the targets. Everything is checked again by the server
+  // then the backup browser - a time line of all backups, the list by day and the chosen backup with its content
+  // tree - and below it the jobs and the targets. Everything is checked again by the server
   // (BackupRoutes.java); secrets of the targets never come to the page.
   import { untrack } from 'svelte';
   import { api } from '../lib/api.js';
@@ -10,6 +10,7 @@
   import Toast from '../components/Toast.svelte';
   import Timeline from '../components/backup/Timeline.svelte';
   import BackupDetail from '../components/backup/BackupDetail.svelte';
+  import Badge from '../components/backup/Badge.svelte';
   import JobWizard from '../components/backup/JobWizard.svelte';
   import BackupTargetDialog from '../components/BackupTargetDialog.svelte';
   import BackupRestoreDialog from '../components/BackupRestoreDialog.svelte';
@@ -23,7 +24,6 @@
   let busy = $state(false);
   let selected = $state(null);
   let day = $state(null);
-  let panel = $state(false);
   let range = $state(14);
   let tests = $state({});
 
@@ -120,6 +120,12 @@
   const percent = (p) => (p.total > 0 ? Math.min(100, Math.round((p.done / p.total) * 100)) : null);
   const cloud = (type) => ['gdrive', 'onedrive', 'dropbox'].includes(type);
   const time = (ms) => new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+
+  /** "daily at 04:00", "every 6 hours", "only by hand" */
+  function schedule(j) {
+    if (j.intervalHours > 0) return j.intervalHours === 1 ? t('bk.wz.s.hourly') : t('bk.wz.s.every', { n: j.intervalHours });
+    return j.times.length ? t('bk.wz.s.at', { times: j.times.join(', ') }) : t('bk.wz.s.manual');
+  }
 
   function targetInfo(x) {
     const o = x.options;
@@ -222,33 +228,45 @@
       </section>
     {/if}
 
-    <section class="card browser">
-      <div class="browser-head">
-        <h2>{t('bk.list.title')}</h2>
-        <button class="secondary mini" onclick={() => (panel = true)}>⚙ {t('bk.panel.open')}</button>
+    <section class="card group">
+      <div class="g-head">
+        <div class="g-title"><h2>{t('bk.list.title')}</h2><span class="muted small">{t('bk.browser.sub')}</span></div>
       </div>
-      <Timeline backups={data.backups} {day} bind:range onselect={pickDay} />
+      <div class="sub">
+        <Timeline backups={data.backups} {day} bind:range onselect={pickDay} />
+      </div>
       {#if data.backups.length}
         <div class="split">
-          <div class="list">
-            <div class="day">{day !== null ? dayLabel(day) : ''}</div>
-            {#each dayItems as b (b.id)}
-              <button type="button" class="item" class:on={b.id === selected} onclick={() => (selected = b.id)}
-                title={time(b.time) + ' · ' + t('bk.trigger.' + b.trigger)}>
-                <i style="background: {colorOf(b.job)}"></i>
-                <span class="i-job">{b.jobName}</span>
-                <span class="i-flags">
-                  {#if b.pinned}<span title={b.label || t('bk.list.pinned')}>📌</span>{/if}
-                  {#if b.trigger === 'manual' && !b.pinned}<span title={t('bk.list.manualHint')}>✋</span>{/if}
-                  {#if b.expires}<span title={t('bk.list.autoHint', { why: t('bk.trigger.' + b.trigger), time: new Date(b.expires).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' }) })}>🛟</span>{/if}
-                  {#if b.base}<span class="delta" title={t('bk.list.incrementalHint')}>Δ</span>{/if}
-                </span>
-                <span class="i-size">{size(b.size)}</span>
-              </button>
-            {/each}
-            {#if !dayItems.length}<p class="muted small pad">{t('bk.list.pickDay')}</p>{/if}
+          <div class="sub list">
+            <div class="l-head">
+              <strong>{day !== null ? dayLabel(day) : ''}</strong>
+              <span class="muted tiny">{t('bk.day.summary', { n: dayItems.length, size: size(dayItems.reduce((s, b) => s + b.size, 0)) })}</span>
+            </div>
+            <div class="rows">
+              {#each dayItems as b (b.id)}
+                <button type="button" class="item" class:on={b.id === selected} onclick={() => (selected = b.id)}
+                  title={time(b.time) + ' · ' + t('bk.trigger.' + b.trigger)}>
+                  <i style="background: {colorOf(b.job)}"></i>
+                  <span class="i-job">{b.jobName}</span>
+                  <span class="i-flags">
+                    {#if b.pinned}<Badge kind="pinned" title={b.label || t('bk.badge.pinned')} />{/if}
+                    {#if b.trigger === 'manual' && !b.pinned}<Badge kind="manual" />{/if}
+                    {#if b.expires}<Badge kind="auto" title={t('bk.list.autoHint', { why: t('bk.trigger.' + b.trigger), time: new Date(b.expires).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' }) })} />{/if}
+                    {#if b.base}<Badge kind="delta" />{/if}
+                    {#if b.verified && !b.verifiedOk}<Badge kind="broken" />{/if}
+                  </span>
+                  <span class="i-size">{size(b.size)}</span>
+                </button>
+              {/each}
+              {#if !dayItems.length}<p class="muted small pad">{t('bk.list.pickDay')}</p>{/if}
+            </div>
+            <div class="legend">
+              {#each ['pinned', 'manual', 'auto', 'delta'] as k (k)}
+                <span><Badge kind={k} /> {t('bk.badge.' + k)}</span>
+              {/each}
+            </div>
           </div>
-          <div class="detail-wrap">
+          <div class="sub detail-wrap">
             {#if backup}
               <BackupDetail {backup} {data} {size} {busy} color={colorOf(backup.job)}
                 onrestore={(ids, labels) => restoreDialog.open(backup, ids, labels)} onaction={backupAction} />
@@ -258,32 +276,26 @@
           </div>
         </div>
       {:else}
-        <div class="empty">
-          <span class="empty-ico" aria-hidden="true">🗄️</span>
+        <div class="sub empty">
           <strong>{t('bk.list.emptyTitle')}</strong>
           <span class="muted small">{t('bk.list.empty')}</span>
         </div>
       {/if}
     </section>
 
-    {#if panel}
-      <div class="scrim" role="presentation" onclick={() => (panel = false)}></div>
-      <aside class="panel" aria-label={t('bk.panel.open')}>
-        <div class="panel-head">
-          <h2>{t('bk.panel.open')}</h2>
-          <button class="x" onclick={() => (panel = false)} aria-label={t('common.close')}>✕</button>
+    <div class="manage">
+      <section class="card group">
+        <div class="g-head">
+          <div class="g-title"><h2>{t('bk.jobs.title')}</h2><span class="muted small">{t('bk.jobs.sub')}</span></div>
+          {#if may.manage}<button class="secondary mini" disabled={!data.targets.length} onclick={() => wizard.open(null)}>+ {t('bk.jobs.addShort')}</button>{/if}
         </div>
-        <section class="side-card">
-          <div class="side-head">
-            <h3>{t('bk.jobs.title')}</h3>
-            {#if may.manage}<button class="link" disabled={!data.targets.length} onclick={() => wizard.open(null)}>+ {t('bk.jobs.addShort')}</button>{/if}
-          </div>
+        <div class="tiles">
           {#each data.jobs as j (j.id)}
-            <div class="job" class:off={!j.enabled}>
-              <i style="background: {colorOf(j.id)}"></i>
+            <div class="sub job" class:off={!j.enabled} style="--c: {colorOf(j.id)}">
               <button type="button" class="job-main" disabled={!may.manage} onclick={() => wizard.open(j)}>
                 <span class="j-name">{j.name}{#if !j.enabled}<span class="muted small"> · {t('bk.jobs.off')}</span>{/if}</span>
-                <span class="j-sub" class:bad-text={j.last && !j.last.ok} title={j.last?.error || ''}>
+                <span class="j-line">{schedule(j)} · {j.targets.map((id) => data.targets.find((x) => x.id === id)?.name ?? id).join(', ')}</span>
+                <span class="j-line" class:bad-text={j.last && !j.last.ok} title={j.last?.error || ''}>
                   {j.last && !j.last.ok ? t('bk.job.lastFailed') : j.next && data.enabled ? t('bk.job.next', { time: dateTime(j.next) })
                     : j.last ? t('bk.job.lastOk') + ' ' + ago(j.last.time) : t('bk.job.never')}
                 </span>
@@ -294,17 +306,19 @@
             </div>
           {/each}
           {#if !data.jobs.length}<p class="muted small">{t('bk.jobs.empty')}</p>{/if}
-        </section>
+        </div>
+      </section>
 
-        <section class="side-card">
-          <div class="side-head">
-            <h3>{t('bk.targets.title')}</h3>
-            {#if may.manage}<button class="link" onclick={() => targetDialog.open(null)}>+ {t('bk.targets.addShort')}</button>{/if}
-          </div>
+      <section class="card group">
+        <div class="g-head">
+          <div class="g-title"><h2>{t('bk.targets.title')}</h2><span class="muted small">{t('bk.targets.sub')}</span></div>
+          {#if may.manage}<button class="secondary mini" onclick={() => targetDialog.open(null)}>+ {t('bk.targets.addShort')}</button>{/if}
+        </div>
+        <div class="tiles">
           {#each data.targets as x (x.id)}
             {@const tr = tests[x.id]}
             {@const max = x.maxGb > 0 ? x.maxGb * 1024 ** 3 : 0}
-            <div class="target">
+            <div class="sub target">
               <div class="t-head">
                 <span class="type">{t('bk.type.' + x.type)}</span>
                 <button type="button" class="t-name" disabled={!may.manage} onclick={() => targetDialog.open(x)}>{x.name}</button>
@@ -326,9 +340,9 @@
               {/if}
             </div>
           {/each}
-        </section>
-      </aside>
-    {/if}
+        </div>
+      </section>
+    </div>
   {:else if !error}
     <p class="muted">{t('common.loading')}</p>
   {/if}
@@ -478,30 +492,47 @@
     to { margin-left: 100%; }
   }
 
-  /* browser */
-  .browser-head {
+  /* groups (cards) with sub-tiles */
+  .group {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+    align-content: start;
+  }
+  .g-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
   }
-  .browser-head h2 {
+  .g-title {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+  }
+  .g-title h2 {
     margin: 0;
     font-size: 1.05rem;
   }
-  .browser {
-    display: grid;
-    gap: 16px;
+  .sub {
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-2);
     min-width: 0;
   }
+  .tiny {
+    font-size: 0.76rem;
+  }
+
+  /* browser */
   .split {
     display: grid;
-    grid-template-columns: 280px minmax(0, 1fr);
-    gap: 18px;
-    border-top: 1px solid var(--border);
-    padding-top: 14px;
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
   }
-  @media (max-width: 760px) {
+  @media (max-width: 860px) {
     .split {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -510,26 +541,27 @@
     display: grid;
     gap: 8px;
     align-content: start;
-    min-width: 0;
   }
-  .item i, .job > i {
+  .l-head {
+    display: grid;
+    gap: 1px;
+    padding: 0 4px 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .rows {
+    display: grid;
+    gap: 3px;
+  }
+  .item i {
     width: 8px;
     height: 8px;
     border-radius: 50%;
     display: inline-block;
     flex: none;
   }
-  .day {
-    font-size: 0.78rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--muted);
-    padding: 2px 8px 6px;
-  }
   .item {
     display: grid;
-    grid-template-columns: 8px minmax(0, 1fr) auto auto;
+    grid-template-columns: 8px minmax(0, 1fr) auto 64px;
     align-items: center;
     gap: 8px;
     justify-content: stretch;
@@ -543,11 +575,11 @@
     font-size: 0.86rem;
   }
   .item:hover {
-    background: var(--surface-2);
+    background: var(--surface);
     filter: none;
   }
   .item.on {
-    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    background: color-mix(in srgb, var(--accent) 10%, var(--surface));
     border-color: color-mix(in srgb, var(--accent) 45%, transparent);
   }
   .i-job {
@@ -559,16 +591,26 @@
   .i-flags {
     display: inline-flex;
     gap: 3px;
-    font-size: 0.8rem;
-  }
-  .delta {
-    font-weight: 700;
-    color: var(--muted);
   }
   .i-size {
     color: var(--muted);
     font-size: 0.78rem;
     font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    padding: 8px 4px 0;
+    border-top: 1px solid var(--border);
+    font-size: 0.74rem;
+    color: var(--muted);
+  }
+  .legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
   }
   .detail-wrap {
     min-width: 0;
@@ -583,94 +625,43 @@
     padding: 30px 10px;
     text-align: center;
   }
-  .empty-ico {
-    font-size: 2rem;
-  }
 
-  /* panel: jobs and targets */
-  .scrim {
-    position: fixed;
-    inset: 0;
-    background: rgb(0 0 0 / 40%);
-    z-index: 40;
-  }
-  .panel {
-    position: fixed;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    width: min(400px, 100vw);
-    z-index: 41;
-    overflow: auto;
+  /* jobs and targets */
+  .manage {
     display: grid;
-    align-content: start;
-    gap: 18px;
-    padding: 18px 18px 30px;
-    background: var(--surface);
-    border-left: 1px solid var(--border);
-    box-shadow: var(--shadow);
-    animation: in 0.18s ease-out;
+    gap: 14px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
   }
-  @keyframes in {
-    from { transform: translateX(30px); opacity: 0; }
+  @media (max-width: 860px) {
+    .manage {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
-  .panel-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .panel-head h2 {
-    margin: 0;
-    font-size: 1.05rem;
-  }
-  .x {
-    background: transparent;
-    color: var(--muted);
-    border: 0;
-    padding: 4px 8px;
-  }
-  .side-card {
+  .tiles {
     display: grid;
-    gap: 6px;
-  }
-  .side-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 4px;
-  }
-  .side-head h3 {
-    margin: 0;
-    font-size: 0.95rem;
-  }
-  .link {
-    background: transparent;
-    color: var(--accent);
-    border: 0;
-    padding: 2px 4px;
-    font-size: 0.84rem;
+    gap: 8px;
   }
   .job {
     display: grid;
-    grid-template-columns: 8px minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 10px;
-    padding: 6px 2px;
-    border-top: 1px solid var(--border);
+    border-left: 4px solid var(--c);
   }
   .job.off {
     opacity: 0.65;
   }
   .job-main {
     display: grid;
-    gap: 1px;
+    gap: 2px;
     justify-items: start;
     justify-content: stretch;
     text-align: left;
     background: transparent;
     color: var(--text);
     border: 0;
-    padding: 2px 0;
+    padding: 0;
     font-weight: 400;
     min-width: 0;
   }
@@ -680,31 +671,29 @@
   }
   .j-name {
     font-weight: 600;
-    font-size: 0.9rem;
+    font-size: 0.92rem;
   }
-  .j-sub {
-    font-size: 0.76rem;
+  .j-line {
+    font-size: 0.78rem;
     color: var(--muted);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     max-width: 100%;
   }
-  .j-sub.bad-text {
+  .j-line.bad-text {
     color: var(--bad);
   }
   .run {
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
     padding: 0;
     border-radius: 50%;
     font-size: 0.72rem;
   }
   .target {
     display: grid;
-    gap: 3px;
-    padding: 8px 2px;
-    border-top: 1px solid var(--border);
+    gap: 4px;
   }
   .t-head {
     display: flex;
@@ -727,7 +716,7 @@
     border: 0;
     padding: 0;
     font-weight: 600;
-    font-size: 0.9rem;
+    font-size: 0.92rem;
   }
   .t-info {
     font: 0.76rem ui-monospace, SFMono-Regular, Consolas, monospace;
@@ -741,7 +730,7 @@
   .meter {
     height: 5px;
     border-radius: 999px;
-    background: var(--surface-2);
+    background: var(--surface);
     overflow: hidden;
   }
   .meter span {
@@ -756,3 +745,4 @@
     margin-top: 3px;
   }
 </style>
+

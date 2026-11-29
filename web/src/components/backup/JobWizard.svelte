@@ -158,17 +158,28 @@
   {#if f}
     <div class="wz">
       <header class="top">
-        <div class="title">
-          <span class="eyebrow">{isNew ? t('bk.jobs.new') : t('bk.wz.edit')}</span>
-          <input id="bk-wz-title" class="name" type="text" maxlength="60" bind:value={f.name} placeholder={t('bk.wz.namePlaceholder')}
-            aria-label={t('bk.f.name')} oninput={() => { if (isNew && !idTouched) f.id = slug(f.name); }} />
-          {#if isNew}
-            <label class="id">{t('bk.f.id')}: <input type="text" maxlength="32" bind:value={f.id} oninput={() => (idTouched = true)} /></label>
-          {/if}
-        </div>
-        {#if !isNew}<label class="switch"><input type="checkbox" bind:checked={f.enabled} /> <span>{t('bk.f.enabled')}</span></label>{/if}
+        <h3 id="bk-wz-title">{isNew ? t('bk.jobs.new') : t('bk.wz.edit')}</h3>
         <button type="button" class="x" onclick={close} aria-label={t('common.close')}>✕</button>
       </header>
+
+      <section class="job-tile">
+        <label class="jf grow2"><span class="jl">{t('bk.f.name')}</span>
+          <input type="text" maxlength="60" bind:value={f.name} placeholder={t('bk.wz.namePlaceholder')}
+            oninput={() => { if (isNew && !idTouched) f.id = slug(f.name); }} /></label>
+        <label class="jf"><span class="jl">{t('bk.f.id')}</span>
+          {#if isNew}
+            <input class="mono" type="text" maxlength="32" bind:value={f.id} oninput={() => (idTouched = true)} />
+          {:else}
+            <input class="mono" type="text" value={f.id} readonly title={t('bk.wz.idFixed')} />
+          {/if}
+          <span class="jh">{isNew ? t('bk.wz.idHint') : t('bk.wz.idFixed')}</span></label>
+        {#if !isNew}
+          <div class="jf state"><span class="jl">{t('bk.wz.state')}</span>
+            <label class="toggle big" title={f.enabled ? t('bk.f.enabled') : t('bk.jobs.off')}>
+              <input type="checkbox" bind:checked={f.enabled} /><span></span></label>
+            <span class="jh">{f.enabled ? t('bk.wz.active') : t('bk.jobs.off')}</span></div>
+        {/if}
+      </section>
 
       <ol class="steps">
         {#each STEPS as s, i (s)}
@@ -187,6 +198,8 @@
 
       <div class="body">
         {#if step === 0}
+          <section class="group">
+          <div class="g-head"><strong>{t('bk.wz.g.what')}</strong><span>{t('bk.wz.g.whatSub')}</span></div>
           <div class="areas">
             {#each AREAS as a (a.key)}
               {@const x = f[a.key]}
@@ -248,7 +261,10 @@
               </section>
             {/each}
           </div>
+          </section>
         {:else if step === 1}
+          <section class="group">
+          <div class="g-head"><strong>{t('bk.wz.g.where')}</strong><span>{t('bk.wz.g.whereSub')}</span></div>
           {#if data.targets.length}
             <div class="targets">
               {#each data.targets as x (x.id)}
@@ -273,7 +289,10 @@
           {:else}
             <p class="muted">{t('bk.wz.noTargets')}</p>
           {/if}
+          </section>
         {:else}
+          <section class="group">
+          <div class="g-head"><strong>{t('bk.wz.g.schedule')}</strong><span>{t('bk.wz.g.scheduleSub')}</span></div>
           <div class="plan">
             <section class="tile">
               <div class="t-head">
@@ -327,14 +346,12 @@
               <p class="info">{f.incremental ? t('bk.wz.incrementalHint', { n: fullEveryDays(f.keep) }) : t('bk.wz.fullHint')}</p>
             </section>
 
-            <section class="tile wide">
-              <div class="t-head">
-                <span class="ico">🗓</span>
-                <div class="t-title"><strong>{t('bk.wz.howLong')}</strong><small>{t('bk.wz.howLongSub')}</small></div>
-              </div>
-              <KeepStep bind:f backups={data.backups} {size} />
-            </section>
           </div>
+          </section>
+          <section class="group">
+            <div class="g-head"><strong>{t('bk.wz.g.keep')}</strong><span>{t('bk.wz.g.keepSub')}</span></div>
+            <KeepStep bind:f backups={data.backups} {size} />
+          </section>
         {/if}
       </div>
 
@@ -369,62 +386,110 @@
   }
   .wz {
     display: grid;
-    gap: 16px;
+    gap: 14px;
     padding: 18px 20px 18px;
   }
+  /* no scroll bars in the assistant (it still scrolls) */
+  dialog,
+  .body,
+  .pick,
+  textarea {
+    scrollbar-width: none;
+  }
+  dialog::-webkit-scrollbar,
+  .body::-webkit-scrollbar,
+  .pick::-webkit-scrollbar,
+  textarea::-webkit-scrollbar {
+    display: none;
+  }
 
-  /* header: the name of the job is the title */
+  /* header and the tile with name, id and state */
   .top {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: 12px;
   }
-  .title {
-    flex: 1;
-    display: grid;
-    gap: 2px;
-    min-width: 0;
-  }
-  .eyebrow {
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-  .name {
-    font-size: 1.3rem;
-    font-weight: 700;
-    padding: 4px 8px;
-    margin-left: -8px;
-    border: 1px solid transparent;
-    background: transparent;
-    width: 100%;
-  }
-  .name:hover,
-  .name:focus {
-    border-color: var(--border);
-    background: var(--surface-2);
-  }
-  .id {
-    display: flex;
-    align-items: center;
-    gap: 6px;
+  .top h3 {
     margin: 0;
-    font-size: 0.78rem;
-    font-weight: 400;
-    color: var(--muted);
-  }
-  .id input {
-    width: 180px;
-    padding: 2px 6px;
-    font: 0.78rem ui-monospace, SFMono-Regular, Consolas, monospace;
+    flex: 1;
+    font-size: 1.15rem;
   }
   .x {
     background: transparent;
     color: var(--muted);
     border: 0;
     padding: 4px 8px;
+  }
+  .job-tile {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+    gap: 14px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface-2);
+    align-items: start;
+  }
+  .jf {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    font-weight: 400;
+    min-width: 0;
+  }
+  .jl {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .jf input[type='text'] {
+    padding: 7px 10px;
+    font-size: 0.95rem;
+    background: var(--surface);
+  }
+  .jf.grow2 input {
+    font-weight: 600;
+  }
+  .jf input[readonly] {
+    color: var(--muted);
+    cursor: default;
+  }
+  .mono {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  }
+  .jh {
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+  .state {
+    justify-items: start;
+  }
+
+  /* group = a big tile that holds tiles */
+  .group {
+    display: grid;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--surface-2) 40%, var(--surface));
+  }
+  .group + .group {
+    margin-top: 12px;
+  }
+  .g-head {
+    display: grid;
+    gap: 1px;
+    padding: 0 2px;
+  }
+  .g-head strong {
+    font-size: 0.95rem;
+  }
+  .g-head span {
+    font-size: 0.78rem;
+    color: var(--muted);
   }
 
   /* steps */
@@ -662,6 +727,19 @@
   .toggle input:checked + span::after {
     transform: translateX(16px);
   }
+  .toggle.big span {
+    width: 44px;
+    height: 26px;
+  }
+  .toggle.big span::after {
+    top: 4px;
+    left: 4px;
+    width: 18px;
+    height: 18px;
+  }
+  .toggle.big input:checked + span::after {
+    transform: translateX(18px);
+  }
   .toggle input:focus-visible + span {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
@@ -738,9 +816,6 @@
     gap: 12px;
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     align-items: stretch;
-  }
-  .tile.wide {
-    grid-column: 1 / -1;
   }
   .chips {
     display: flex;
@@ -861,6 +936,12 @@
   }
 
   @media (max-width: 820px) {
+    .job-tile {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .job-tile .grow2 {
+      grid-column: 1 / -1;
+    }
     .areas,
     .plan {
       grid-template-columns: minmax(0, 1fr);

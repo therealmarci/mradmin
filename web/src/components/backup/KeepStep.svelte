@@ -97,7 +97,7 @@
     gap: 3px;
     padding: 3px;
     border-radius: 10px;
-    background: var(--surface);
+    background: var(--surface-2);
     border: 1px solid var(--border);
   }
   .modes button {
@@ -114,7 +114,7 @@
   }
   .rules {
     display: grid;
-    background: var(--surface);
+    background: var(--surface-2);
     border: 1px solid var(--border);
     border-radius: 12px;
     overflow: hidden;
@@ -130,7 +130,7 @@
     border-top: 1px solid var(--border);
   }
   .rule.single {
-    background: var(--surface);
+    background: var(--surface-2);
     border: 1px solid var(--border);
     border-radius: 12px;
     padding: 10px 12px;
@@ -139,6 +139,7 @@
     color: var(--muted);
   }
   .rule input[type='number'] {
+    background: var(--surface);
     padding: 4px 8px;
     font-weight: 700;
     text-align: right;
@@ -150,8 +151,7 @@
     font-size: 0.84rem;
     color: var(--muted);
   }
-  .tick,
-  .switch {
+  .tick {
     display: flex;
     align-items: center;
     gap: 9px;
@@ -160,8 +160,7 @@
     font-size: 0.92rem;
     cursor: pointer;
   }
-  .tick input,
-  .switch input {
+  .tick input {
     width: 17px;
     height: 17px;
     padding: 0;
@@ -174,7 +173,7 @@
     gap: 10px;
     padding: 12px 14px 10px;
     border-radius: 12px;
-    background: var(--surface);
+    background: var(--surface-2);
     border: 1px solid var(--border);
   }
   .p-head {
@@ -267,13 +266,6 @@
     width: 6px;
     height: 6px;
     background: color-mix(in srgb, var(--accent) 55%, var(--surface));
-  }
-  .sub {
-    display: grid;
-    gap: 6px;
-    padding: 12px 14px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
   }
   .hint {
     font-size: 0.8rem;

@@ -243,6 +243,13 @@
 </dialog>
 
 <style>
+  /* no scroll bars in the window (it still scrolls) */
+  dialog, dialog * {
+    scrollbar-width: none;
+  }
+  dialog::-webkit-scrollbar, dialog *::-webkit-scrollbar {
+    display: none;
+  }
   dialog {
     width: min(600px, calc(100vw - 32px));
     max-height: calc(100dvh - 32px);

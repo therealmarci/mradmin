@@ -5,6 +5,7 @@
   import { api } from '../../lib/api.js';
   import { t, errorText } from '../../lib/i18n.js';
   import { dateTime } from '../../lib/format.js';
+  import Badge from './Badge.svelte';
 
   let { backup, data, color, size, onrestore, onaction, busy = false } = $props();
 
@@ -86,22 +87,29 @@
     <span class="swatch" style="background: {color}"></span>
     <div class="title">
       <h3>{dateTime(backup.time)}</h3>
-      <span class="muted small">{backup.jobName} · {t('bk.trigger.' + backup.trigger)}{backup.by && !['schedule', 'update', 'restart'].includes(backup.by) ? ' · ' + backup.by : ''}</span>
+      <span class="muted small">{backup.jobName}</span>
     </div>
     <span class="big">{size(backup.size)}</span>
   </div>
 
-  <div class="facts">
-    {#each backup.copies as c (c)}<span class="tag">📍 {targetName(c)}</span>{/each}
-    <span class="tag">{t('bk.list.files', { n: backup.files })}</span>
-    {#if backup.pinned}<span class="tag info">📌 {backup.label || t('bk.list.pinned')}</span>{/if}
-    {#if backup.trigger === 'manual' && !backup.pinned}<span class="tag info" title={t('bk.list.manualHint')}>✋ {t('bk.detail.manual')}</span>{/if}
-    {#if backup.expires}<span class="tag auto" title={backup.label}>🛟 {t('bk.detail.auto', { time: dateTime(backup.expires) })}</span>{/if}
-    {#if backup.base}{@const full = data.backups.find((x) => x.id === backup.base)}
-      <span class="tag" title={t('bk.list.incrementalHint')}>Δ {t('bk.detail.incremental', { time: full ? dateTime(full.time) : '?' })}</span>{/if}
-    {#if backup.verified}<span class="tag {backup.verifiedOk ? 'good' : 'bad'}">{backup.verifiedOk ? t('bk.list.checked') : t('bk.list.broken')}</span>{/if}
-    {#if backup.skipped}<span class="tag warn" title={t('bk.list.skippedHint')}>{t('bk.list.skipped', { n: backup.skipped })}</span>{/if}
-  </div>
+  <dl class="facts">
+    <div><dt>{t('bk.detail.trigger')}</dt><dd>{t('bk.trigger.' + backup.trigger)}{backup.by && !['schedule', 'update', 'restart'].includes(backup.by) ? ' · ' + backup.by : ''}</dd></div>
+    <div><dt>{t('bk.detail.files')}</dt><dd>{t('bk.list.files', { n: backup.files })}</dd></div>
+    <div><dt>{t('bk.detail.where')}</dt><dd>{backup.copies.map(targetName).join(', ')}</dd></div>
+    <div><dt>{t('bk.detail.kind')}</dt><dd>{backup.base ? t('bk.detail.kindDelta') : t('bk.detail.kindFull')}</dd></div>
+  </dl>
+
+  {#if backup.pinned || backup.trigger === 'manual' || backup.expires || backup.base || backup.verified || backup.skipped}
+    <div class="badges">
+      {#if backup.pinned}<Badge kind="pinned" text={backup.label || t('bk.list.pinned')} />{/if}
+      {#if backup.trigger === 'manual' && !backup.pinned}<Badge kind="manual" text={t('bk.detail.manual')} />{/if}
+      {#if backup.expires}<Badge kind="auto" text={t('bk.detail.auto', { time: dateTime(backup.expires) })} title={backup.label || ''} />{/if}
+      {#if backup.base}{@const full = data.backups.find((x) => x.id === backup.base)}
+        <Badge kind="delta" text={t('bk.detail.incremental', { time: full ? dateTime(full.time) : '?' })} />{/if}
+      {#if backup.verified}<Badge kind={backup.verifiedOk ? 'checked' : 'broken'} text={backup.verifiedOk ? t('bk.list.checked') : t('bk.list.broken')} />{/if}
+      {#if backup.skipped}<Badge kind="skipped" text={t('bk.list.skipped', { n: backup.skipped })} title={t('bk.list.skippedHint')} />{/if}
+    </div>
+  {/if}
 
   <div class="actions">
     {#if data.may.restore}
@@ -110,14 +118,15 @@
     {/if}
     {#if data.may.download}<a class="button secondary" href={'/api/backups/item/' + encodeURIComponent(backup.id) + '/download'} download>⬇ {t('bk.list.download')}</a>{/if}
     {#if data.may.manage}
-      <button class="secondary" disabled={busy} onclick={() => onaction?.('pin')}>{backup.pinned ? t('bk.list.unpin') : '📌 ' + t('bk.list.pin')}</button>
+      <button class="secondary" disabled={busy} onclick={() => onaction?.('pin')}>{backup.pinned ? t('bk.list.unpin') : t('bk.list.pin')}</button>
       <button class="secondary" disabled={busy || !!data.progress} onclick={() => onaction?.('verify')}>{t('bk.list.verify')}</button>
       <button class="danger" disabled={busy} onclick={() => onaction?.('delete')}>{t('bk.list.delete')}</button>
     {/if}
   </div>
   {#if !data.canRestore && data.may.restore}<p class="muted tiny">{t('bk.restore.noStarterHint')}</p>{/if}
 
-  <h4>{t('bk.tree.title')}</h4>
+  <section class="content">
+    <h4>{t('bk.tree.title')}</h4>
   {#if error}<div class="error">{error}</div>{/if}
   <div class="tree">
     {#each GROUPS as kind (kind)}
@@ -157,6 +166,7 @@
       {/if}
     {/each}
   </div>
+  </section>
 </div>
 
 <style>
@@ -187,7 +197,7 @@
     font-size: 1.15rem;
   }
   h4 {
-    margin: 6px 0 0;
+    margin: 4px 0 0;
     font-size: 0.85rem;
     color: var(--muted);
     text-transform: uppercase;
@@ -198,7 +208,39 @@
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
-  .facts, .actions {
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 1px;
+    margin: 0;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--border);
+  }
+  .facts div {
+    display: grid;
+    gap: 2px;
+    padding: 9px 12px;
+    background: var(--surface);
+    min-width: 0;
+  }
+  .facts dt {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .facts dd {
+    margin: 0;
+    font-size: 0.88rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .badges,
+  .actions {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
@@ -217,35 +259,12 @@
   .actions .danger {
     margin-left: auto;
   }
-  .tag {
-    font-size: 0.76rem;
-    font-weight: 600;
-    padding: 3px 9px;
-    border-radius: 999px;
-    background: var(--surface-2);
-    color: var(--muted);
-  }
-  .tag.good {
-    color: var(--good);
-    background: color-mix(in srgb, var(--good) 14%, transparent);
-  }
-  .tag.bad {
-    color: var(--bad);
-    background: color-mix(in srgb, var(--bad) 14%, transparent);
-  }
-  .tag.warn {
-    color: var(--warn);
-    background: color-mix(in srgb, var(--warn) 14%, transparent);
-  }
-  .tag.auto {
-    color: var(--warn);
-    background: color-mix(in srgb, var(--warn) 12%, transparent);
-  }
-  .tag.info {
-    color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 12%, transparent);
+  .content {
+    display: grid;
+    gap: 8px;
   }
   .tree {
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 12px;
     padding: 6px 0;

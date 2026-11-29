@@ -7,8 +7,8 @@ MRadmin backs up your **worlds**, the **plugin folders** and the **server files*
 
 ## The page
 - **On top** the key figures: planned backups on/off, next and last backup, space used. While a backup runs, its progress shows below (with **Cancel**).
-- **Backup browser:** a **time line** with one dot per day that has backups (ring = a pinned one among them, red = a damaged one; range 7, 14, 30 or 90 days). Clicking a day shows its backups below (job and size; 📌 pinned, ✋ started by hand, 🛟 made automatically, Δ only changes). Next to them the chosen backup: when, where it lies, and its **content** - world data, worlds, plugins, server files with their size. If the backup lies on this machine, the content opens down to single folders and files.
-- **Jobs & targets** opens a side panel with the jobs (▶ = back up now, click = edit) and the targets (fill level, test connection).
+- **Backup browser:** on top a **time line** with one dot per day that has backups (ring = a pinned one among them, red = a damaged one; range 7, 14, 30 or 90 days). Below on the left the backups of the chosen day (job, size and coloured **bubbles** with one letter: **P** pinned, **M** started by hand (manual), **A** made automatically, **C** only changes, **D** damaged - the legend is below them), on the right the chosen backup: occasion, files, where it lies, kind, the actions and its **content** - world data, worlds, plugins, server files with their size. If the backup lies on this machine, the content opens down to single folders and files. **Jobs** and **targets** are below the browser.
+- **Jobs** (▶ = back up now, click = edit) and **targets** (fill level, test connection) are tiles of their own below the browser.
 
 ## At a glance
 - **Jobs** decide *what* is backed up, *when* and *where to*. You can have several, e.g. "worlds hourly" and "everything daily". They are made with a **three-page assistant**: **Selection** (tiles worlds, plugins, server files - each on/off and "Everything" or "Choose"), **Target** (one or more targets) and **Planning** (tiles When, How, How long). A sentence at the bottom always sums up the job.
@@ -54,7 +54,7 @@ Only one backup runs at a time, more wait. If a restart countdown ends while a b
 
 ## Saving space
 - **What is compressed already is not packed again:** JARs, pictures and archives go into the ZIP without compressing them again - packing them a second time saves nothing but costs time. Everything else, also the world files (they hold a lot of empty space), is packed with `backup.compression-level`.
-- **Save space** (per job, page "Planning", tile "How"): between two full backups a backup only holds the files that changed since the last full backup (Δ in the list). When a complete backup is made again, MRadmin decides itself: once a week, more often when the retention is shorter than two weeks (about after half of it). With hourly backups this mostly saves the bigger part of the space. When restoring, MRadmin puts full backup and changes together itself; a full backup stays as long as backups of changes build on it, and if it is deleted, they go with it.
+- **Save space** (per job, page "Planning", tile "How"): between two full backups a backup only holds the files that changed since the last full backup (bubble **C** in the list). When a complete backup is made again, MRadmin decides itself: once a week, more often when the retention is shorter than two weeks (about after half of it). With hourly backups this mostly saves the bigger part of the space. When restoring, MRadmin puts full backup and changes together itself; a full backup stays as long as backups of changes build on it, and if it is deleted, they go with it.
 
 > [!NOTE]
 > A backup of changes on its own (e.g. downloaded) only holds the changed files - to unpack it by hand you first need the full backup it builds on.
@@ -76,10 +76,10 @@ The **custom rules** - each with a tick and a number, they apply together:
 Default for new jobs: the newest per day for 7 days, per week for 4 weeks and per month for 3 months - about 13 backups for a quarter of a year. Below the rules, **What stays** shows on a time line which backups are left, how many and roughly how much space they need. With **Save space** full backups are drawn big and backups of changes small.
 
 The very newest backup always stays. Outside the rules are:
-- **Started by hand** (✋, "Back up now" or `/mradmin backup run`, whatever the job): MRadmin never deletes it by itself.
-- **Pinned** (📌) with a note like "before the update to 26.4": never either.
-- **Before an update** (🛟, backup before plugin or Paper updates): deleted after **48 hours**.
-- **Before a restore** (🛟): deleted after **3 days**.
+- **Started by hand** (bubble **M**, "Back up now" or `/mradmin backup run`, whatever the job): MRadmin never deletes it by itself.
+- **Pinned** (bubble **P**) with a note like "before the update to 26.4": never either.
+- **Before an update** (bubble **A**, backup before plugin or Paper updates): deleted after **48 hours**.
+- **Before a restore** (bubble **A**): deleted after **3 days**.
 
 To keep a backup made automatically, pin it.
 
@@ -120,7 +120,7 @@ MRadmin only sees its own area: with Google Drive the files it makes itself (fol
 3. Choose when the server restarts for it (now or with a countdown) and confirm with a 2FA code, passkey or password.
 
 Then this happens:
-- MRadmin backs up **the state now** (automatic backup 🛟, "before restore of …", stays 3 days), so you can go back.
+- MRadmin backs up **the state now** (automatic backup, bubble **A**, "before restore of …", stays 3 days), so you can go back.
 - If the backup is not on this machine (SFTP, S3, cloud), MRadmin fetches it into the temporary folder (`backup.temp-folder`).
 - The server restarts. The **starter** replaces the chosen parts while Paper is down - the chosen folder is emptied first, so no newer files are left over.
 - The result shows afterwards in the console, the log and the Discord log. If it does not work (e.g. damaged file), the server starts with the state it had.

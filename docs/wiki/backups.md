@@ -7,8 +7,8 @@ MRadmin sichert deine **Welten**, die **Plugin-Ordner** und die **Server-Dateien
 
 ## Die Seite
 - **Oben** die Kennzahlen: geplante Backups an/aus, nächstes und letztes Backup, belegter Platz. Läuft gerade ein Backup, steht darunter der Fortschritt (mit **Abbrechen**).
-- **Backup-Browser:** eine **Zeitleiste** mit einem Punkt pro Tag, an dem es Backups gibt (Ring = ein angeheftetes dabei, rot = ein beschädigtes; Zeitraum 7, 14, 30 oder 90 Tage). Ein Klick auf einen Tag zeigt darunter seine Backups (Auftrag und Größe; 📌 angeheftet, ✋ von Hand gestartet, 🛟 automatisch erstellt, Δ nur Änderungen). Rechts daneben das gewählte Backup: wann, wo es liegt, und sein **Inhalt** - Weltdaten, Welten, Plugins, Server-Dateien mit ihrer Größe. Liegt das Backup auf diesem Rechner, lässt sich der Inhalt bis zu einzelnen Ordnern und Dateien aufklappen.
-- **Aufträge & Ziele** öffnet ein Seitenpanel mit den Aufträgen (▶ = jetzt sichern, Klick = bearbeiten) und den Zielen (Füllstand, Verbindung testen).
+- **Backup-Browser:** oben eine **Zeitleiste** mit einem Punkt pro Tag, an dem es Backups gibt (Ring = ein angeheftetes dabei, rot = ein beschädigtes; Zeitraum 7, 14, 30 oder 90 Tage). Darunter links die Backups des gewählten Tages (Auftrag, Größe und farbige **Blasen** mit einem Buchstaben: **P** angeheftet, **H** von Hand gestartet, **A** automatisch erstellt, **Ä** nur Änderungen, **B** beschädigt - die Legende steht darunter), rechts das gewählte Backup: Anlass, Dateien, wo es liegt, Art, die Aktionen und sein **Inhalt** - Weltdaten, Welten, Plugins, Server-Dateien mit ihrer Größe. Liegt das Backup auf diesem Rechner, lässt sich der Inhalt bis zu einzelnen Ordnern und Dateien aufklappen. **Aufträge** und **Ziele** stehen unter dem Browser.
+- **Aufträge** (▶ = jetzt sichern, Klick = bearbeiten) und **Ziele** (Füllstand, Verbindung testen) stehen als eigene Kacheln unter dem Browser.
 
 ## Auf einen Blick
 - **Aufträge** legen fest, *was* gesichert wird, *wann* und *wohin*. Du kannst mehrere haben, z.B. „Welten stündlich“ und „alles täglich“. Angelegt werden sie mit einem **Assistenten in drei Seiten**: **Auswahl** (Kacheln Welten, Plugins, Server-Dateien - je an/aus und „Alles“ oder „Auswahl“), **Ziel** (ein oder mehrere Ziele) und **Planung** (Kacheln Wann, Wie, Wie lange). Unten steht immer ein Satz, der den Auftrag zusammenfasst.
@@ -54,7 +54,7 @@ Es läuft immer nur ein Backup gleichzeitig, weitere warten. Endet ein Neustart-
 
 ## Speicher sparen
 - **Bereits Komprimiertes wird nicht noch einmal gepackt:** JARs, Bilder und Archive legt MRadmin ohne erneute Kompression ins ZIP - ein zweites Mal packen spart dort nichts, kostet aber Zeit. Alles andere, auch die Weltdateien (sie enthalten viel Leerraum), wird mit `backup.compression-level` gepackt.
-- **Platz sparen** (pro Auftrag, Seite „Planung“, Kachel „Wie“): Zwischen zwei Voll-Backups enthält ein Backup nur die Dateien, die sich seit dem letzten Voll-Backup geändert haben (Δ in der Liste). Wann wieder ein vollständiges Backup entsteht, legt MRadmin selbst fest: einmal pro Woche, bei einer Aufbewahrung unter zwei Wochen öfter (etwa nach der halben Aufbewahrungszeit). Bei stündlichen Backups spart das meist den Großteil des Platzes. Beim Wiederherstellen setzt MRadmin Voll-Backup und Änderungen selbst zusammen; ein Voll-Backup bleibt so lange liegen, wie Änderungs-Backups darauf aufbauen, und wird es gelöscht, gehen diese mit.
+- **Platz sparen** (pro Auftrag, Seite „Planung“, Kachel „Wie“): Zwischen zwei Voll-Backups enthält ein Backup nur die Dateien, die sich seit dem letzten Voll-Backup geändert haben (Blase **Ä** in der Liste). Wann wieder ein vollständiges Backup entsteht, legt MRadmin selbst fest: einmal pro Woche, bei einer Aufbewahrung unter zwei Wochen öfter (etwa nach der halben Aufbewahrungszeit). Bei stündlichen Backups spart das meist den Großteil des Platzes. Beim Wiederherstellen setzt MRadmin Voll-Backup und Änderungen selbst zusammen; ein Voll-Backup bleibt so lange liegen, wie Änderungs-Backups darauf aufbauen, und wird es gelöscht, gehen diese mit.
 
 > [!NOTE]
 > Ein Änderungs-Backup allein (z.B. heruntergeladen) enthält nur die geänderten Dateien - zum Entpacken von Hand brauchst du zuerst das Voll-Backup, auf dem es aufbaut.
@@ -76,10 +76,10 @@ Die **eigenen Regeln** - jede mit Häkchen und Zahl, sie gelten zusammen:
 Standard für neue Aufträge: das neueste pro Tag für 7 Tage, pro Woche für 4 Wochen und pro Monat für 3 Monate - etwa 13 Backups für ein Vierteljahr. Unter den Regeln zeigt **Was bleibt** auf einer Zeitachse, welche Stände übrig bleiben, wie viele es sind und wie viel Platz sie etwa brauchen. Mit **Platz sparen** sind dort volle Backups groß und Änderungs-Backups klein gezeichnet.
 
 Das allerneueste Backup bleibt immer. Außerhalb der Regeln stehen:
-- **Von Hand gestartet** (✋, „Jetzt sichern“ oder `/mradmin backup run`, egal welcher Auftrag): MRadmin löscht es nie von selbst.
-- **Angeheftet** (📌) mit einer Notiz wie „vor dem Update auf 26.4“: ebenfalls nie.
-- **Vor einem Update** (🛟, Backup vor Plugin- oder Paper-Updates): wird nach **48 Stunden** gelöscht.
-- **Vor einer Wiederherstellung** (🛟): wird nach **3 Tagen** gelöscht.
+- **Von Hand gestartet** (Blase **H**, „Jetzt sichern“ oder `/mradmin backup run`, egal welcher Auftrag): MRadmin löscht es nie von selbst.
+- **Angeheftet** (Blase **P**) mit einer Notiz wie „vor dem Update auf 26.4“: ebenfalls nie.
+- **Vor einem Update** (Blase **A**, Backup vor Plugin- oder Paper-Updates): wird nach **48 Stunden** gelöscht.
+- **Vor einer Wiederherstellung** (Blase **A**): wird nach **3 Tagen** gelöscht.
 
 Willst du ein automatisch erstelltes Backup behalten, hefte es an.
 
@@ -120,7 +120,7 @@ MRadmin sieht nur seinen eigenen Bereich: bei Google Drive die Dateien, die es s
 3. Zeitpunkt für den Neustart wählen (sofort oder mit Countdown) und mit 2FA-Code, Passkey oder Passwort bestätigen.
 
 Dann passiert Folgendes:
-- MRadmin sichert **den jetzigen Stand** (automatisches Backup 🛟, „before restore of …“, bleibt 3 Tage), damit du zurück kannst.
+- MRadmin sichert **den jetzigen Stand** (automatisches Backup, Blase **A**, „before restore of …“, bleibt 3 Tage), damit du zurück kannst.
 - Liegt das Backup nicht auf diesem Rechner (SFTP, S3, Cloud), holt MRadmin es in den Zwischenordner (`backup.temp-folder`).
 - Der Server startet neu. Der **Starter** ersetzt die gewählten Teile, solange Paper aus ist - der gewählte Ordner wird dabei vorher geleert, damit keine neueren Dateien übrig bleiben.
 - Das Ergebnis steht danach in der Konsole, im Protokoll und im Discord-Log. Klappt es nicht (z.B. Datei beschädigt), startet der Server mit dem bisherigen Stand.
