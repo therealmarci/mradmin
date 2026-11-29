@@ -7,8 +7,8 @@ MRadmin backs up your **worlds**, the **plugin folders** and the **server files*
 
 ## The page
 - **On top** the key figures: planned backups on/off, next and last backup, space used. While a backup runs, its progress shows below (with **Cancel**).
-- **Backup browser:** a **time line** with all backups (one lane per job, each job in its colour, pinned ones with a ring, damaged ones red; range 7, 14, 30 or 90 days). Below on the left the backups by day, on the right the chosen backup: when, which job, where it lies, and its **content** - world data, worlds, plugins, server files with their size. If the backup lies on this machine, the content opens down to single folders and files.
-- **On the right** the jobs (▶ = back up now, click = edit) and the targets (fill level, test connection).
+- **Backup browser:** a **time line** with one dot per day that has backups (ring = a pinned one among them, red = a damaged one; range 7, 14, 30 or 90 days). Clicking a day shows its backups below (job and size; 📌 pinned, 🛟 made automatically, Δ only changes). Next to them the chosen backup: when, where it lies, and its **content** - world data, worlds, plugins, server files with their size. If the backup lies on this machine, the content opens down to single folders and files.
+- **Jobs & targets** opens a side panel with the jobs (▶ = back up now, click = edit) and the targets (fill level, test connection).
 
 ## At a glance
 - **Jobs** decide *what* is backed up, *when* and *where to*. You can have several, e.g. "worlds hourly" and "everything daily". They are made with a **four-step assistant** (What → When → Where to → Retention); a sentence on top always sums up the job.
@@ -50,12 +50,21 @@ Per job:
 
 Only one backup runs at a time, more wait. If a restart countdown ends while a backup runs, the restart waits up to `backup.restart-wait-minutes` (default 10) for it - then the backup is stopped.
 
+## Saving space
+- **What is compressed already is not packed again:** JARs, pictures and archives go into the ZIP without compressing them again - packing them a second time saves nothing but costs time. Everything else, also the world files (they hold a lot of empty space), is packed with `backup.compression-level`.
+- **Only back up changes** (per job, in the step "Retention"): between two full backups a backup only holds the files that changed since the last full backup (Δ in the list). Every **full backup every n days** (default 7) a complete one is made again. With hourly backups this mostly saves the bigger part of the space. When restoring, MRadmin puts full backup and changes together itself; a full backup stays as long as backups of changes build on it, and if it is deleted, they go with it.
+
+> [!NOTE]
+> A backup of changes on its own (e.g. downloaded) only holds the changed files - to unpack it by hand you first need the full backup it builds on.
+
 ## How long do backups stay?
 Per job: of each of the last **n hours, days, weeks and months** the newest backup stays (default 24 / 7 / 4 / 6). The very newest backup and **pinned** ones always stay.
 
 Per target there is also **At most (GB)**: above it, the oldest backups go until it fits.
 
-**Pin** (menu "⋯" at the backup) with a note like "before the update to 26.4": MRadmin never deletes this backup by itself.
+**Pin** with a note like "before the update to 26.4": MRadmin never deletes this backup by itself.
+
+**Backups made automatically** (🛟, e.g. the state before a restore) do not count for the job's retention and are deleted by themselves after **3 days**. To keep one, pin it.
 
 ## Setting up targets
 
@@ -92,7 +101,7 @@ MRadmin only sees its own area: with Google Drive the files it makes itself (fol
 3. Choose when the server restarts for it (now or with a countdown) and confirm with a 2FA code, passkey or password.
 
 Then this happens:
-- MRadmin backs up **the state now** (pinned, "before restore of …"), so you can go back.
+- MRadmin backs up **the state now** (automatic backup 🛟, "before restore of …", stays 3 days), so you can go back.
 - If the backup is not on this machine (SFTP, S3, cloud), MRadmin fetches it into the temporary folder (`backup.temp-folder`).
 - The server restarts. The **starter** replaces the chosen parts while Paper is down - the chosen folder is emptied first, so no newer files are left over.
 - The result shows afterwards in the console, the log and the Discord log. If it does not work (e.g. damaged file), the server starts with the state it had.
@@ -103,7 +112,7 @@ A waiting restore can be **taken back** until the restart (notice at the top of 
 > Restoring needs the [starter](starter.md). Without it: **download** the backup, stop the server, unpack the ZIP in the server folder (the paths in the ZIP are the paths below the server folder) and start the server again.
 
 ## Checking and downloading
-- **Check** (menu "⋯"): reads the whole backup, compares the checksum and every file in the ZIP. The result shows as "checked" or "damaged" at the backup.
+- **Check**: reads the whole backup, compares the checksum and every file in the ZIP. The result shows as "checked" or "damaged" at the backup.
 - **Download**: the ZIP right from the browser, also from SFTP, S3 or the cloud. Backups hold all plugin configs with their passwords and webhooks - so only those with `mradmin.backup.download` may.
 - "**n missing**" at a backup: these files were locked or unreadable while backing up (e.g. open in another program). Which ones, the console says.
 

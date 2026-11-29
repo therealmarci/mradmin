@@ -22,7 +22,8 @@
   let tone = $state('good');
   let busy = $state(false);
   let selected = $state(null);
-  let jobFilter = $state('all');
+  let day = $state(null);
+  let panel = $state(false);
   let range = $state(14);
   let tests = $state({});
 
@@ -36,7 +37,11 @@
     try {
       data = await api('GET', '/backups');
       error = '';
-      if (!selected || !data.backups.some((b) => b.id === selected)) selected = data.backups[0]?.id ?? null;
+      // the newest day with backups, its newest backup - unless something is chosen that still exists
+      if (day === null || !data.backups.some((b) => dayOf(b.time) === day)) day = data.backups[0] ? dayOf(data.backups[0].time) : null;
+      if (!selected || !data.backups.some((b) => b.id === selected && dayOf(b.time) === day)) {
+        selected = data.backups.find((b) => dayOf(b.time) === day)?.id ?? null;
+      }
     } catch (e) {
       error = errorText(e);
     }
@@ -92,16 +97,16 @@
   const colors = $derived(Object.fromEntries((data?.jobs ?? []).map((j, i) => [j.id, PALETTE[i % PALETTE.length]])));
   const colorOf = (job) => colors[job] ?? 'var(--muted)';
   const backup = $derived(data?.backups.find((b) => b.id === selected) ?? null);
-  const list = $derived(!data ? [] : data.backups.filter((b) => jobFilter === 'all' || (jobFilter === 'pinned' ? b.pinned : b.job === jobFilter)));
-  const byDay = $derived.by(() => {
-    const groups = [];
-    for (const b of list) {
-      const day = new Date(b.time).toDateString();
-      if (!groups.length || groups.at(-1).day !== day) groups.push({ day, time: b.time, items: [] });
-      groups.at(-1).items.push(b);
-    }
-    return groups;
-  });
+  function dayOf(time) {
+    const d = new Date(time);
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  }
+  const dayItems = $derived(!data || day === null ? [] : data.backups.filter((b) => dayOf(b.time) === day));
+  function pickDay(d) {
+    day = d;
+    selected = data.backups.find((b) => dayOf(b.time) === d)?.id ?? null;
+  }
   const dayLabel = (time) => {
     const d = new Date(time).toDateString();
     if (d === new Date().toDateString()) return t('bk.day.today');
@@ -217,57 +222,57 @@
       </section>
     {/if}
 
-    <div class="layout">
-      <!-- The browser -->
-      <section class="card browser">
-        <Timeline backups={data.backups} jobs={data.jobs} {colors} {selected} bind:range onselect={(id) => (selected = id)} />
-        {#if data.backups.length}
-          <div class="split">
-            <div class="list">
-              <div class="filters">
-                <button type="button" class:on={jobFilter === 'all'} onclick={() => (jobFilter = 'all')}>{t('bk.filter.all')}</button>
-                {#each data.jobs as j (j.id)}
-                  <button type="button" class:on={jobFilter === j.id} onclick={() => (jobFilter = j.id)}><i style="background: {colorOf(j.id)}"></i>{j.name}</button>
-                {/each}
-                {#if data.backups.some((b) => b.pinned)}<button type="button" class:on={jobFilter === 'pinned'} onclick={() => (jobFilter = 'pinned')}>📌</button>{/if}
-              </div>
-              <div class="days">
-                {#each byDay as g (g.day)}
-                  <div class="day">{dayLabel(g.time)}</div>
-                  {#each g.items as b (b.id)}
-                    <button type="button" class="item" class:on={b.id === selected} onclick={() => (selected = b.id)}>
-                      <i style="background: {colorOf(b.job)}"></i>
-                      <span class="i-time">{time(b.time)}</span>
-                      <span class="i-job">{b.jobName}</span>
-                      <span class="i-flags">{b.pinned ? '📌' : ''}{b.verified && !b.verifiedOk ? '⚠' : ''}</span>
-                      <span class="i-size">{size(b.size)}</span>
-                    </button>
-                  {/each}
-                {/each}
-                {#if !list.length}<p class="muted small pad">{t('bk.list.noneFilter')}</p>{/if}
-              </div>
-            </div>
-            <div class="detail-wrap">
-              {#if backup}
-                <BackupDetail {backup} {data} {size} {busy} color={colorOf(backup.job)}
-                  onrestore={(ids, labels) => restoreDialog.open(backup, ids, labels)} onaction={backupAction} />
-              {:else}
-                <p class="muted">{t('bk.list.pick')}</p>
-              {/if}
-            </div>
+    <section class="card browser">
+      <div class="browser-head">
+        <h2>{t('bk.list.title')}</h2>
+        <button class="secondary mini" onclick={() => (panel = true)}>⚙ {t('bk.panel.open')}</button>
+      </div>
+      <Timeline backups={data.backups} {day} bind:range onselect={pickDay} />
+      {#if data.backups.length}
+        <div class="split">
+          <div class="list">
+            <div class="day">{day !== null ? dayLabel(day) : ''}</div>
+            {#each dayItems as b (b.id)}
+              <button type="button" class="item" class:on={b.id === selected} onclick={() => (selected = b.id)}
+                title={time(b.time) + ' · ' + t('bk.trigger.' + b.trigger)}>
+                <i style="background: {colorOf(b.job)}"></i>
+                <span class="i-job">{b.jobName}</span>
+                <span class="i-flags">
+                  {#if b.pinned}<span title={b.label || t('bk.list.pinned')}>📌</span>{/if}
+                  {#if b.auto}<span title={t('bk.list.autoHint', { days: data.autoKeepDays })}>🛟</span>{/if}
+                  {#if b.base}<span class="delta" title={t('bk.list.incrementalHint')}>Δ</span>{/if}
+                </span>
+                <span class="i-size">{size(b.size)}</span>
+              </button>
+            {/each}
+            {#if !dayItems.length}<p class="muted small pad">{t('bk.list.pickDay')}</p>{/if}
           </div>
-        {:else}
-          <div class="empty">
-            <span class="empty-ico" aria-hidden="true">🗄️</span>
-            <strong>{t('bk.list.emptyTitle')}</strong>
-            <span class="muted small">{t('bk.list.empty')}</span>
+          <div class="detail-wrap">
+            {#if backup}
+              <BackupDetail {backup} {data} {size} {busy} color={colorOf(backup.job)}
+                onrestore={(ids, labels) => restoreDialog.open(backup, ids, labels)} onaction={backupAction} />
+            {:else}
+              <p class="muted">{t('bk.list.pick')}</p>
+            {/if}
           </div>
-        {/if}
-      </section>
+        </div>
+      {:else}
+        <div class="empty">
+          <span class="empty-ico" aria-hidden="true">🗄️</span>
+          <strong>{t('bk.list.emptyTitle')}</strong>
+          <span class="muted small">{t('bk.list.empty')}</span>
+        </div>
+      {/if}
+    </section>
 
-      <!-- Jobs and targets -->
-      <aside class="side">
-        <section class="card side-card">
+    {#if panel}
+      <div class="scrim" role="presentation" onclick={() => (panel = false)}></div>
+      <aside class="panel" aria-label={t('bk.panel.open')}>
+        <div class="panel-head">
+          <h2>{t('bk.panel.open')}</h2>
+          <button class="x" onclick={() => (panel = false)} aria-label={t('common.close')}>✕</button>
+        </div>
+        <section class="side-card">
           <div class="side-head">
             <h3>{t('bk.jobs.title')}</h3>
             {#if may.manage}<button class="link" disabled={!data.targets.length} onclick={() => wizard.open(null)}>+ {t('bk.jobs.addShort')}</button>{/if}
@@ -290,7 +295,7 @@
           {#if !data.jobs.length}<p class="muted small">{t('bk.jobs.empty')}</p>{/if}
         </section>
 
-        <section class="card side-card">
+        <section class="side-card">
           <div class="side-head">
             <h3>{t('bk.targets.title')}</h3>
             {#if may.manage}<button class="link" onclick={() => targetDialog.open(null)}>+ {t('bk.targets.addShort')}</button>{/if}
@@ -322,7 +327,7 @@
           {/each}
         </section>
       </aside>
-    </div>
+    {/if}
   {:else if !error}
     <p class="muted">{t('common.loading')}</p>
   {/if}
@@ -472,17 +477,16 @@
     to { margin-left: 100%; }
   }
 
-  /* layout */
-  .layout {
-    display: grid;
-    gap: 14px;
-    grid-template-columns: minmax(0, 1fr) 290px;
-    align-items: start;
+  /* browser */
+  .browser-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
   }
-  @media (max-width: 1000px) {
-    .layout {
-      grid-template-columns: minmax(0, 1fr);
-    }
+  .browser-head h2 {
+    margin: 0;
+    font-size: 1.05rem;
   }
   .browser {
     display: grid;
@@ -491,7 +495,7 @@
   }
   .split {
     display: grid;
-    grid-template-columns: 260px minmax(0, 1fr);
+    grid-template-columns: 280px minmax(0, 1fr);
     gap: 18px;
     border-top: 1px solid var(--border);
     padding-top: 14px;
@@ -507,55 +511,24 @@
     align-content: start;
     min-width: 0;
   }
-  .filters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-  }
-  .filters button {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 3px 9px;
-    font-size: 0.78rem;
-    font-weight: 600;
-    border-radius: 999px;
-    background: transparent;
-    color: var(--muted);
-    border: 1px solid var(--border);
-  }
-  .filters button.on {
-    color: var(--accent);
-    border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
-    background: color-mix(in srgb, var(--accent) 10%, transparent);
-  }
-  .filters i, .item i, .job > i {
+  .item i, .job > i {
     width: 8px;
     height: 8px;
     border-radius: 50%;
     display: inline-block;
     flex: none;
   }
-  .days {
-    max-height: 560px;
-    overflow: auto;
-    display: grid;
-    align-content: start;
-  }
   .day {
-    font-size: 0.72rem;
+    font-size: 0.78rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--muted);
-    padding: 10px 6px 4px;
-    position: sticky;
-    top: 0;
-    background: var(--surface);
+    padding: 2px 8px 6px;
   }
   .item {
     display: grid;
-    grid-template-columns: 8px 44px minmax(0, 1fr) auto auto;
+    grid-template-columns: 8px minmax(0, 1fr) auto auto;
     align-items: center;
     gap: 8px;
     justify-content: stretch;
@@ -576,14 +549,19 @@
     background: color-mix(in srgb, var(--accent) 10%, transparent);
     border-color: color-mix(in srgb, var(--accent) 45%, transparent);
   }
-  .i-time {
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
   .i-job {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    font-weight: 600;
+  }
+  .i-flags {
+    display: inline-flex;
+    gap: 3px;
+    font-size: 0.8rem;
+  }
+  .delta {
+    font-weight: 700;
     color: var(--muted);
   }
   .i-size {
@@ -608,15 +586,51 @@
     font-size: 2rem;
   }
 
-  /* side */
-  .side {
+  /* panel: jobs and targets */
+  .scrim {
+    position: fixed;
+    inset: 0;
+    background: rgb(0 0 0 / 40%);
+    z-index: 40;
+  }
+  .panel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(400px, 100vw);
+    z-index: 41;
+    overflow: auto;
     display: grid;
-    gap: 14px;
+    align-content: start;
+    gap: 18px;
+    padding: 18px 18px 30px;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    animation: in 0.18s ease-out;
+  }
+  @keyframes in {
+    from { transform: translateX(30px); opacity: 0; }
+  }
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .panel-head h2 {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+  .x {
+    background: transparent;
+    color: var(--muted);
+    border: 0;
+    padding: 4px 8px;
   }
   .side-card {
     display: grid;
     gap: 6px;
-    padding: 14px 14px 10px;
   }
   .side-head {
     display: flex;

@@ -118,6 +118,7 @@ public final class BackupRoutes {
         out.put("canRestore", b.canRestore());
         out.put("pendingRestore", b.pendingRestore());
         out.put("restartDelays", plugin.settings().versions().restartDelays());
+        out.put("autoKeepDays", BackupManager.AUTO_KEEP_DAYS);
         out.put("tempFolder", plugin.getConfig().getString("backup.temp-folder", "backups/.tmp"));
         BackupManager.Progress p = b.progress();
         out.put("progress", p == null ? null : Map.of("job", p.job(), "jobName", p.jobName(), "trigger", p.trigger(),
@@ -174,6 +175,8 @@ public final class BackupRoutes {
             m.put("verified", x.verified());
             m.put("verifiedOk", x.verifiedOk());
             m.put("skipped", x.skipped());
+            m.put("auto", x.auto());
+            m.put("base", x.base());
             m.put("parts", x.parts().stream().map(part -> Map.of("id", part.id(), "kind", part.kind(), "label", part.label(),
                     "paths", part.paths(), "bytes", part.bytes(), "files", part.files())).toList());
             list.add(m);
@@ -210,6 +213,8 @@ public final class BackupRoutes {
         m.put("beforeRestart", j.beforeRestart());
         m.put("beforeUpdates", j.beforeUpdates());
         m.put("targets", j.targets());
+        m.put("incremental", j.incremental());
+        m.put("fullEveryDays", j.fullEveryDays());
         m.put("keep", Map.of("hourly", j.keep().hourly(), "daily", j.keep().daily(), "weekly", j.keep().weekly(),
                 "monthly", j.keep().monthly()));
         return m;
@@ -337,7 +342,8 @@ public final class BackupRoutes {
                 bool(o, "serverFiles"), strings(o, "exclude", 50, 200), List.copyOf(times), number(o, "intervalHours", 0, 168),
                 bool(o, "onlyIfPlayed"), bool(o, "beforeRestart"), bool(o, "beforeUpdates"), targets,
                 new Retention.Policy(number(keep, "hourly", 0, 1000), number(keep, "daily", 0, 1000),
-                        number(keep, "weekly", 0, 1000), number(keep, "monthly", 0, 1000)));
+                        number(keep, "weekly", 0, 1000), number(keep, "monthly", 0, 1000)),
+                bool(o, "incremental"), Math.max(1, number(o, "fullEveryDays", 0, 90)));
         next.jobs().put(id, job);
         backups().save(next);
         audit(http, "backup-job-saved", id);

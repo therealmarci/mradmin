@@ -164,7 +164,8 @@ class BackupLogicTest {
 
     private static BackupConfig.Job job(boolean jars) {
         return new BackupConfig.Job("server", "Server", true, List.of("*"), List.of("mrpvp_arenas"), true, jars, true,
-                BackupConfig.DEFAULT_EXCLUDES, List.of(), 0, false, false, false, List.of("local"), Retention.Policy.DEFAULT);
+                BackupConfig.DEFAULT_EXCLUDES, List.of(), 0, false, false, false, List.of("local"), Retention.Policy.DEFAULT,
+                false, 7);
     }
 
     @Test
@@ -220,6 +221,34 @@ class BackupLogicTest {
         assertEquals("nether now", Files.readString(root.resolve("world/dimensions/minecraft/the_nether/region/r.0.0.mca")));
         assertEquals("starter", Files.readString(root.resolve("plugins/MRadmin/starter/starter.jar")));
         assertEquals("old props", Files.readString(root.resolve("server.properties")));
+    }
+
+    @Test
+    void restoresFullPlusChanges(@TempDir Path dir) throws IOException {
+        Path root = dir.resolve("server");
+        write(root.resolve("plugins/X/a.yml"), "now a");
+        write(root.resolve("plugins/X/b.yml"), "now b");
+        write(root.resolve("plugins/X/new.yml"), "made later");
+        Path fullDir = dir.resolve("full");
+        Path changesDir = dir.resolve("changes");
+        Files.createDirectories(fullDir);
+        Files.createDirectories(changesDir);
+        Path full = zip(fullDir, "plugins/X/a.yml", "full a", "plugins/X/b.yml", "full b", "plugins/X/c.yml", "full c");
+        Path changes = zip(changesDir, "plugins/X/a.yml", "changed a");
+        int n = Restore.apply(root, List.of(full, changes), List.of(Restore.sha256(full), Restore.sha256(changes)),
+                List.of("plugins/X/"), new Glob(List.of()), List.of("plugins/X/c.yml"));
+        assertEquals(2, n);
+        assertEquals("changed a", Files.readString(root.resolve("plugins/X/a.yml")));
+        assertEquals("full b", Files.readString(root.resolve("plugins/X/b.yml")));
+        assertFalse(Files.exists(root.resolve("plugins/X/c.yml")));
+        assertFalse(Files.exists(root.resolve("plugins/X/new.yml")));
+    }
+
+    @Test
+    void compressedFilesAreKnown() {
+        assertFalse(BackupConfig.compressed("world/dimensions/minecraft/overworld/region/r.0.0.mca"));
+        assertTrue(BackupConfig.compressed("plugins/Foo.JAR"));
+        assertFalse(BackupConfig.compressed("plugins/MRadmin/config.yml"));
     }
 
     @Test

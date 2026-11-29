@@ -28,7 +28,8 @@ public final class Collector {
             "commands.yml", "help.yml", "permissions.yml", "eula.txt", "whitelist.json", "ops.json",
             "banned-players.json", "banned-ips.json", "usercache.json", "mrserver.properties", "config/");
     /** Never backed up: MRadmin's starter folder (its copies of MRadmin and Paper, its state) and lock files. */
-    public static final List<String> ALWAYS_EXCLUDED = List.of("plugins/MRadmin/starter/", "session.lock",
+    public static final List<String> ALWAYS_EXCLUDED = List.of("plugins/MRadmin/starter/", "plugins/MRadmin/backup-state/",
+            "session.lock",
             "*.restoring", "*.mradmin-part");
 
     /** A loaded world: its name, its own folder and the folder of its save (the one with level.dat). */
@@ -40,7 +41,7 @@ public final class Collector {
     }
 
     /** One file: where it is and its name in the ZIP. */
-    public record Entry(Path source, String name, long size) {
+    public record Entry(Path source, String name, long size, long time) {
     }
 
     public record Result(List<Part> parts, List<Entry> entries, long bytes) {
@@ -154,7 +155,7 @@ public final class Collector {
                 if (!path.endsWith("/")) {
                     if (Files.isRegularFile(p) && !excluded.matches(path)) {
                         long size = Files.size(p);
-                        entries.add(new Entry(p, path, size));
+                        entries.add(new Entry(p, path, size, Files.getLastModifiedTime(p).toMillis()));
                         bytes[0] += size;
                     }
                     continue;
@@ -171,7 +172,7 @@ public final class Collector {
                     public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
                         String r = rel(root, file);
                         if (r != null && attrs.isRegularFile() && !excluded.matches(r)) {
-                            entries.add(new Entry(file, r, attrs.size()));
+                            entries.add(new Entry(file, r, attrs.size(), attrs.lastModifiedTime().toMillis()));
                             bytes[0] += attrs.size();
                         }
                         return FileVisitResult.CONTINUE;

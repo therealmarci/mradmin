@@ -69,6 +69,7 @@
       </div>
       <p class="muted small">{backup.jobName} · {dateTime(backup.time)}</p>
       <p class="warn small">{t('bk.restore.warning')}</p>
+      {#if backup.base}<p class="muted small">{t('bk.restore.incremental')}</p>{/if}
       {#if error}<div class="error">{error}</div>{/if}
 
       <div class="parts">

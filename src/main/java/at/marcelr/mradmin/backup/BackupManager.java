@@ -71,6 +71,8 @@ public final class BackupManager {
     private static final String INDEX = "backup-index";
     private static final DateTimeFormatter NAME = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
     private static final Gson GSON = new Gson();
+    /** Backups MRadmin makes itself (before a restore) go after this many days. */
+    public static final int AUTO_KEEP_DAYS = 3;
     /** At most this many file names of unreadable files in the log. */
     private static final int MAX_SKIPPED_LOGGED = 10;
 
@@ -99,6 +101,7 @@ public final class BackupManager {
     private volatile long holdingSince;
     private BukkitTask tick;
     private final AtomicLong done = new AtomicLong();
+    private final java.util.concurrent.atomic.AtomicBoolean expiring = new java.util.concurrent.atomic.AtomicBoolean();
 
     public BackupManager(MRAdmin plugin) {
         this.plugin = plugin;
@@ -269,6 +272,25 @@ public final class BackupManager {
     private void tick() {
         if (!Npcs.online().isEmpty()) {
             played = System.currentTimeMillis();
+        }
+        long oldest = System.currentTimeMillis() - AUTO_KEEP_DAYS * 86_400_000L;
+        if (index.all().stream().anyMatch(b -> b.auto() && b.time() < oldest) && expiring.compareAndSet(false, true)) {
+            worker.execute(() -> {
+                try {
+                    for (BackupIndex.Backup b : index.all()) {
+                        if (b.auto() && b.time() < oldest) {
+                            try {
+                                delete(b.id());
+                                plugin.getLogger().info("Automatic backup " + b.id() + " deleted (older than " + AUTO_KEEP_DAYS + " days).");
+                            } catch (IOException e) {
+                                plugin.getLogger().warning("Could not delete automatic backup " + b.id() + ": " + e.getMessage());
+                            }
+                        }
+                    }
+                } finally {
+                    expiring.set(false);
+                }
+            });
         }
         if (!enabled() || configError != null) {
             return;
@@ -456,9 +478,10 @@ public final class BackupManager {
     /**
      * Makes one backup of the job: save the worlds, pack, store at all targets, clean up old ones.
      *
-     * @param pinned for restores: the backup before it is pinned and old backups are not cleaned up
+     * @param auto a backup MRadmin makes itself (before a restore): marked, gone after {@link #AUTO_KEEP_DAYS} days, no
+     *             clean-up of the job's other backups, always complete
      */
-    private BackupIndex.Backup make(BackupConfig.Job job, String trigger, String by, boolean pinned, String label)
+    private BackupIndex.Backup make(BackupConfig.Job job, String trigger, String by, boolean auto, String label)
             throws IOException {
         long begin = System.currentTimeMillis();
         String id = job.id() + "-" + NAME.format(Instant.ofEpochMilli(begin).atZone(plugin.settings().zone()));
@@ -511,6 +534,23 @@ public final class BackupManager {
             throw new IOException("could not save the worlds: " + e.getMessage(), e);
         }
 
+        // incremental: only what changed since the job's last full backup (while it is younger than full-every-days)
+        BackupIndex.Backup base = null;
+        Map<String, long[]> baseFiles = null;
+        if (job.incremental() && !auto) {
+            long limit = begin - job.fullEveryDays() * 86_400_000L;
+            base = index.all().stream().filter(x -> x.job().equals(job.id()) && !x.incremental() && !x.auto()
+                    && x.time() > limit && Files.isRegularFile(stateFile(x.id()))).findFirst().orElse(null);
+            if (base != null) {
+                baseFiles = readState(base.id());
+                if (baseFiles == null) {
+                    base = null;
+                }
+            }
+        }
+        List<String> removed = new ArrayList<>();
+        int packed = 0;
+
         Path part = packFolder.resolve(name + ".mradmin-part");
         Path out = packFolder.resolve(name);
         Collector.Result content;
@@ -545,7 +585,24 @@ public final class BackupManager {
             }
             List<Collector.Entry> worldEntries = new ArrayList<>();
             List<Collector.Entry> otherEntries = new ArrayList<>();
+            if (baseFiles != null) {
+                java.util.Set<String> now = new java.util.HashSet<>();
+                for (Collector.Entry e : content.entries()) {
+                    now.add(e.name());
+                }
+                for (String gone : baseFiles.keySet()) {
+                    if (!now.contains(gone)) {
+                        removed.add(gone);
+                    }
+                }
+            }
             for (Collector.Entry e : content.entries()) {
+                if (baseFiles != null) {
+                    long[] was = baseFiles.get(e.name());
+                    if (was != null && was[0] == e.size() && was[1] == e.time()) {
+                        continue;
+                    }
+                }
                 (worldPaths.stream().anyMatch(p -> p.endsWith("/") ? e.name().startsWith(p) : e.name().equals(p))
                         ? worldEntries : otherEntries).add(e);
             }
@@ -572,11 +629,20 @@ public final class BackupManager {
                 manifest.put("mradmin", plugin.getPluginMeta().getVersion());
                 manifest.put("parts", content.parts());
                 manifest.put("unreadable", unreadable);
+                if (base != null) {
+                    manifest.put("base", base.id());
+                    manifest.put("removed", removed);
+                }
                 zip.putNextEntry(new ZipEntry("mradmin-backup.json"));
                 zip.write(GSON.toJson(manifest).getBytes(java.nio.charset.StandardCharsets.UTF_8));
                 zip.closeEntry();
             }
             skipped = unreadable.size();
+            packed = worldEntries.size() + otherEntries.size() - skipped;
+            if (job.incremental() && base == null && !auto) {
+                // the base of the next incremental backups: what this full backup holds
+                writeState(id, content.entries());
+            }
             if (skipped > 0) {
                 plugin.getLogger().warning("Backup '" + job.id() + "': " + skipped + " files could not be read and are missing: "
                         + String.join(", ", unreadable.subList(0, Math.min(MAX_SKIPPED_LOGGED, skipped)))
@@ -643,12 +709,12 @@ public final class BackupManager {
             }
             parts.add(new BackupIndex.Part(p.id(), p.kind(), p.label(), p.paths(), bytes, files));
         }
-        BackupIndex.Backup b = new BackupIndex.Backup(id, job.id(), job.name(), begin, size, content.entries().size() - skipped,
-                sha, trigger, by, pinned, label, parts, copies, 0, false, skipped);
+        BackupIndex.Backup b = new BackupIndex.Backup(id, job.id(), job.name(), begin, size, packed,
+                sha, trigger, by, false, label, parts, copies, 0, false, skipped, auto, base == null ? "" : base.id());
         index.put(b);
         saveIndex();
 
-        if (!pinned) {
+        if (!auto) {
             // a backup before a restore leaves everything else as it is
             progress = new Progress(job.id(), job.name(), trigger, by, "cleanup", "", 0, 0, begin);
             cleanup(job);
@@ -674,6 +740,8 @@ public final class BackupManager {
             } catch (IOException ignored) {
                 // time is a nice-to-have
             }
+            // worlds, JARs, pictures are compressed already - packing them again costs time and saves next to nothing
+            zip.setLevel(BackupConfig.compressed(e.name()) ? 0 : level());
             zip.putNextEntry(entry);
             try {
                 t.transferTo(zip);
@@ -728,14 +796,24 @@ public final class BackupManager {
             List<Retention.Item> items = new ArrayList<>();
             for (BackupIndex.Backup b : index.all()) {
                 if (b.job().equals(job.id()) && b.copies().containsKey(targetId)) {
-                    items.add(new Retention.Item(b.id(), b.time(), b.size(), b.pinned()));
+                    items.add(new Retention.Item(b.id(), b.time(), b.size(), b.pinned() || b.auto()));
                 }
             }
-            for (String id : Retention.remove(items, job.keep(), t.maxBytes(), plugin.settings().zone())) {
+            java.util.Set<String> gone = new java.util.LinkedHashSet<>(Retention.remove(items, job.keep(), t.maxBytes(),
+                    plugin.settings().zone()));
+            for (BackupIndex.Backup b : index.all()) {
+                if (b.incremental() && b.copies().containsKey(targetId) && !gone.contains(b.id())) {
+                    gone.remove(b.base());
+                }
+            }
+            for (String id : gone) {
                 BackupIndex.Backup b = index.get(id);
                 try {
                     target(t).delete(b.copies().get(targetId));
                     index.removeCopy(id, targetId);
+                    if (index.get(id) == null) {
+                        Files.deleteIfExists(stateFile(id));
+                    }
                     removed++;
                 } catch (IOException | RuntimeException e) {
                     plugin.getLogger().warning("Could not delete old backup " + id + " at " + t.name() + ": " + e.getMessage());
@@ -754,12 +832,18 @@ public final class BackupManager {
 
     // ------------------------------------------------------------------ single backups (web interface)
 
-    /** Deletes a backup at all targets. */
+    /** Deletes a backup at all targets - a full backup together with the incremental ones built on it. */
     public void delete(String id) throws IOException {
         BackupIndex.Backup b = index.get(id);
         if (b == null) {
             return;
         }
+        for (BackupIndex.Backup x : index.all()) {
+            if (id.equals(x.base())) {
+                delete(x.id());
+            }
+        }
+        Files.deleteIfExists(stateFile(id));
         List<String> errors = new ArrayList<>();
         for (Map.Entry<String, String> c : b.copies().entrySet()) {
             BackupConfig.Target t = config.targets().get(c.getKey());
@@ -864,6 +948,60 @@ public final class BackupManager {
         });
     }
 
+    // ------------------------------------------------------------------ incremental backups
+
+    /** What a full backup of an incremental job holds (path, size, time of change) - the base of the next ones. */
+    private Path stateFile(String id) {
+        return plugin.getDataFolder().toPath().resolve("backup-state").resolve(id + ".txt.gz");
+    }
+
+    private void writeState(String id, List<Collector.Entry> entries) throws IOException {
+        Path file = stateFile(id);
+        Files.createDirectories(file.getParent());
+        try (var out = new java.io.PrintWriter(new java.io.OutputStreamWriter(
+                new java.util.zip.GZIPOutputStream(Files.newOutputStream(file)), java.nio.charset.StandardCharsets.UTF_8))) {
+            for (Collector.Entry e : entries) {
+                out.print(e.name() + "\t" + e.size() + "\t" + e.time() + "\n");
+            }
+        }
+    }
+
+    private Map<String, long[]> readState(String id) {
+        Map<String, long[]> files = new java.util.HashMap<>();
+        try (var in = new java.io.BufferedReader(new java.io.InputStreamReader(
+                new java.util.zip.GZIPInputStream(Files.newInputStream(stateFile(id))), java.nio.charset.StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = in.readLine()) != null) {
+                String[] p = line.split("\t");
+                if (p.length == 3) {
+                    files.put(p[0], new long[]{Long.parseLong(p[1]), Long.parseLong(p[2])});
+                }
+            }
+            return files;
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** The files an incremental backup says are gone since its full backup (from its mradmin-backup.json). */
+    private static List<String> removedIn(Path zip) throws IOException {
+        try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(zip.toFile())) {
+            ZipEntry e = z.getEntry("mradmin-backup.json");
+            if (e == null) {
+                return List.of();
+            }
+            try (InputStream in = z.getInputStream(e)) {
+                var json = com.google.gson.JsonParser.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                        .getAsJsonObject();
+                List<String> list = new ArrayList<>();
+                if (json.has("removed")) {
+                    json.getAsJsonArray("removed").forEach(x -> list.add(x.getAsString()));
+                }
+                return list;
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ content
 
     /** A file in a backup: its path in the ZIP, size and time of change. */
@@ -919,7 +1057,7 @@ public final class BackupManager {
     /** Paths never touched by a restore (the starter, the backup settings and list, the backups themselves). */
     private List<String> keep() {
         List<String> keep = new ArrayList<>(List.of("plugins/MRadmin/starter/", "plugins/MRadmin/" + CONFIG_FILE,
-                "plugins/MRadmin/" + INDEX + ".yml"));
+                "plugins/MRadmin/" + INDEX + ".yml", "plugins/MRadmin/backup-state/"));
         for (BackupConfig.Target t : config.targets().values()) {
             if (t.type().equals("local")) {
                 String rel = Collector.rel(server, ((LocalTarget) target(t)).folder());
@@ -1004,18 +1142,31 @@ public final class BackupManager {
                 BackupConfig.Job before = new BackupConfig.Job(b.job(), source == null ? b.jobName() : source.name(), true,
                         worlds, List.of(), plugins || jars, jars, serverFiles,
                         source == null ? BackupConfig.DEFAULT_EXCLUDES : source.exclude(), List.of(), 0, false, false, false,
-                        List.of(localTargets.getFirst()), new Retention.Policy(0, 0, 0, 0));
+                        List.of(localTargets.getFirst()), new Retention.Policy(0, 0, 0, 0), false, 7);
                 cancel = false;
                 make(before, "restore", by, true, "before restore of " + id);
                 progress = new Progress(b.job(), b.jobName(), "restore", by, "fetching", "", 0, b.size(), System.currentTimeMillis());
-                Path zip = localCopy(b);
-                if (!Restore.sha256(zip).equalsIgnoreCase(b.sha256())) {
+                BackupIndex.Backup full = b.incremental() ? index.get(b.base()) : b;
+                if (full == null) {
+                    throw new IOException("the full backup this one builds on is gone");
+                }
+                Path zip = localCopy(full);
+                if (!Restore.sha256(zip).equalsIgnoreCase(full.sha256())) {
                     throw new IOException("the backup file is damaged (checksum)");
                 }
                 Properties order = new Properties();
                 order.setProperty("id", id);
                 order.setProperty("zip", zip.toAbsolutePath().toString());
-                order.setProperty("sha256", b.sha256());
+                order.setProperty("sha256", full.sha256());
+                if (b.incremental()) {
+                    Path changes = localCopy(b);
+                    if (!Restore.sha256(changes).equalsIgnoreCase(b.sha256())) {
+                        throw new IOException("the backup file is damaged (checksum)");
+                    }
+                    order.setProperty("zip2", changes.toAbsolutePath().toString());
+                    order.setProperty("sha256-2", b.sha256());
+                    order.setProperty("removed", String.join("\n", removedIn(changes)));
+                }
                 order.setProperty("parts", String.join(",", paths));
                 order.setProperty("keep", String.join(",", keep()));
                 order.setProperty("by", by);

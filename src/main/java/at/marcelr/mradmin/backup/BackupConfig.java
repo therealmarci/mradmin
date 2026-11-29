@@ -37,6 +37,17 @@ public final class BackupConfig {
             "gdrive", List.of("client-id", "client-secret", "refresh-token", "account", "folder-id"),
             "onedrive", List.of("client-id", "tenant", "refresh-token", "account"),
             "dropbox", List.of("client-id", "refresh-token", "account"));
+    /** Files that are compressed already (JARs, pictures, archives): put into the ZIP without packing again. */
+    public static boolean compressed(String name) {
+        String n = name.toLowerCase(java.util.Locale.ROOT);
+        int dot = n.lastIndexOf('.');
+        return dot >= 0 && COMPRESSED.contains(n.substring(dot + 1));
+    }
+
+    // Not .mca: region files have lots of empty sectors and shrink a lot (measured: 164 MB stored vs. 46 MB packed).
+    private static final Set<String> COMPRESSED = Set.of("jar", "zip", "gz", "tgz", "xz", "zst", "lz4", "bz2", "7z", "rar",
+            "png", "jpg", "jpeg", "webp", "gif", "ogg", "mp3", "mp4", "woff2");
+
     /** Ids of jobs and targets: lower case, digits, "-" and "_". */
     public static final Pattern ID = Pattern.compile("[a-z0-9][a-z0-9_-]{0,31}");
     /** Excluded in every new job (rendered map pictures, logs, caches - all made again by themselves). */
@@ -55,7 +66,8 @@ public final class BackupConfig {
     public record Job(String id, String name, boolean enabled, List<String> worlds, List<String> skipWorlds,
                       boolean plugins, boolean pluginJars, boolean serverFiles, List<String> exclude,
                       List<String> times, int intervalHours, boolean onlyIfPlayed, boolean beforeRestart,
-                      boolean beforeUpdates, List<String> targets, Retention.Policy keep) {
+                      boolean beforeUpdates, List<String> targets, Retention.Policy keep, boolean incremental,
+                      int fullEveryDays) {
 
         public boolean allWorlds() {
             return worlds.contains("*");
@@ -82,7 +94,8 @@ public final class BackupConfig {
         BackupConfig c = new BackupConfig();
         c.targets.put("local", new Target("local", "Local", "local", Map.of("path", "backups"), 0));
         c.jobs.put("server", new Job("server", "Server", true, List.of("*"), List.of("mrpvp_arenas"), true, false,
-                true, DEFAULT_EXCLUDES, List.of("04:00"), 0, true, false, true, List.of("local"), Retention.Policy.DEFAULT));
+                true, DEFAULT_EXCLUDES, List.of("04:00"), 0, true, false, true, List.of("local"), Retention.Policy.DEFAULT,
+                false, 7));
         return c;
     }
 
@@ -148,7 +161,8 @@ public final class BackupConfig {
                         strings(s.getStringList("exclude")), List.copyOf(times),
                         Math.max(0, Math.min(168, s.getInt("interval-hours", 0))), s.getBoolean("only-if-played", true),
                         s.getBoolean("before-restart", false), s.getBoolean("before-updates", true),
-                        strings(s.getStringList("targets")), keep));
+                        strings(s.getStringList("targets")), keep, s.getBoolean("incremental", false),
+                        Math.max(1, Math.min(90, s.getInt("full-every-days", 7)))));
             }
         }
         return c;
@@ -191,7 +205,8 @@ public final class BackupConfig {
                 "  gdrive / onedrive / dropbox: client-id (+ client-secret for Google, tenant for OneDrive); refresh-token",
                 "        and account are set by \"Connect\" in the web interface",
                 "jobs.<id>: name, enabled, worlds ([\"*\"] = all), skip-worlds, plugins, plugin-jars, server-files, exclude,",
-                "  times (HH:MM) or interval-hours, only-if-played, before-restart, before-updates, targets, keep"));
+                "  times (HH:MM) or interval-hours, only-if-played, before-restart, before-updates, targets, keep,",
+                "  incremental (between full backups only changed files), full-every-days"));
         for (Target t : targets.values()) {
             String p = "targets." + t.id() + ".";
             y.set(p + "name", t.name());
@@ -221,6 +236,8 @@ public final class BackupConfig {
             y.set(p + "keep.daily", j.keep().daily());
             y.set(p + "keep.weekly", j.keep().weekly());
             y.set(p + "keep.monthly", j.keep().monthly());
+            y.set(p + "incremental", j.incremental());
+            y.set(p + "full-every-days", j.fullEveryDays());
         }
         Files.createDirectories(file.getParent());
         Path temp = file.resolveSibling(file.getFileName() + ".tmp");

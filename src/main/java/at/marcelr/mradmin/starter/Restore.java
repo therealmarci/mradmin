@@ -46,11 +46,18 @@ public final class Restore {
         String id = p.getProperty("id", "");
         Result result;
         try {
-            Path zip = Path.of(p.getProperty("zip", ""));
+            List<Path> zips = new ArrayList<>(List.of(Path.of(p.getProperty("zip", ""))));
+            List<String> shas = new ArrayList<>(List.of(p.getProperty("sha256", "")));
+            // an incremental backup: its full backup first ("zip"), then the changes ("zip2")
+            if (!p.getProperty("zip2", "").isEmpty()) {
+                zips.add(Path.of(p.getProperty("zip2")));
+                shas.add(p.getProperty("sha256-2", ""));
+            }
             List<String> parts = list(p.getProperty("parts", ""));
             List<String> keep = list(p.getProperty("keep", ""));
+            List<String> removed = list(p.getProperty("removed", ""));
             say.accept("Restoring backup " + id + " (" + parts.size() + " parts) - this can take a while.");
-            int count = apply(files.server(), zip, p.getProperty("sha256", ""), parts, new Glob(keep));
+            int count = apply(files.server(), zips, shas, parts, new Glob(keep), removed);
             say.accept("Backup " + id + " restored (" + count + " files).");
             result = new Result(true, id, count, "");
         } catch (IOException | RuntimeException e) {
@@ -82,12 +89,25 @@ public final class Restore {
      * @return number of files written
      */
     public static int apply(Path server, Path zip, String sha256, List<String> parts, Glob keep) throws IOException {
+        return apply(server, List.of(zip), List.of(sha256), parts, keep, List.of());
+    }
+
+    /**
+     * Like {@link #apply(Path, Path, String, List, Glob)} with several ZIPs in order (a full backup, then the changes
+     * since it - later files win) and files to delete afterwards (gone since the full backup).
+     */
+    public static int apply(Path server, List<Path> zips, List<String> sha256s, List<String> parts, Glob keep,
+                            List<String> removed) throws IOException {
         Path root = server.toAbsolutePath().normalize();
-        if (!Files.isRegularFile(zip)) {
-            throw new IOException("backup file not found: " + zip);
-        }
-        if (!sha256.isEmpty() && !sha256.equalsIgnoreCase(sha256(zip))) {
-            throw new IOException("the backup file changed (checksum) - nothing was touched");
+        for (int i = 0; i < zips.size(); i++) {
+            Path zip = zips.get(i);
+            if (!Files.isRegularFile(zip)) {
+                throw new IOException("backup file not found: " + zip);
+            }
+            String sha256 = i < sha256s.size() ? sha256s.get(i) : "";
+            if (!sha256.isEmpty() && !sha256.equalsIgnoreCase(sha256(zip))) {
+                throw new IOException("the backup file changed (checksum) - nothing was touched");
+            }
         }
         if (parts.isEmpty()) {
             throw new IOException("nothing selected");
@@ -109,13 +129,14 @@ public final class Restore {
                 Files.deleteIfExists(target);
             }
         }
-        int count = 0;
+        java.util.Set<String> written = new java.util.HashSet<>();
         byte[] buffer = new byte[1 << 16];
+        for (Path zip : zips) {
         try (InputStream in = Files.newInputStream(zip); ZipInputStream z = new ZipInputStream(in)) {
             ZipEntry e;
             while ((e = z.getNextEntry()) != null) {
                 String name = e.getName();
-                if (e.isDirectory() || !selected(name, clean) || keep.matches(name)) {
+                if (e.isDirectory() || !selected(name, clean) || keep.matches(name) || name.equals("mradmin-backup.json")) {
                     continue;
                 }
                 Path out = inside(root, name);
@@ -131,10 +152,17 @@ public final class Restore {
                 if (e.getLastModifiedTime() != null) {
                     Files.setLastModifiedTime(out, e.getLastModifiedTime());
                 }
-                count++;
+                written.add(name);
             }
         }
-        return count;
+        }
+        for (String gone : removed) {
+            if (selected(gone, clean) && !keep.matches(gone)) {
+                Files.deleteIfExists(inside(root, gone));
+                written.remove(gone);
+            }
+        }
+        return written.size();
     }
 
     static boolean selected(String name, List<String> parts) {

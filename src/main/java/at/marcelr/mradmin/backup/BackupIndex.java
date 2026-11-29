@@ -19,23 +19,32 @@ public final class BackupIndex {
     public record Part(String id, String kind, String label, List<String> paths, long bytes, long files) {
     }
 
+    /**
+     * @param auto made by MRadmin itself (e.g. before a restore) - goes by itself after a few days
+     * @param base for an incremental backup: the full backup it builds on ("" = a full backup)
+     */
     public record Backup(String id, String job, String jobName, long time, long size, long files, String sha256,
                          String trigger, String by, boolean pinned, String label, List<Part> parts,
-                         Map<String, String> copies, long verified, boolean verifiedOk, int skipped) {
+                         Map<String, String> copies, long verified, boolean verifiedOk, int skipped, boolean auto,
+                         String base) {
 
         Backup with(Map<String, String> newCopies) {
             return new Backup(id, job, jobName, time, size, files, sha256, trigger, by, pinned, label, parts, newCopies,
-                    verified, verifiedOk, skipped);
+                    verified, verifiedOk, skipped, auto, base);
         }
 
         Backup pin(boolean on, String newLabel) {
             return new Backup(id, job, jobName, time, size, files, sha256, trigger, by, on, newLabel, parts, copies,
-                    verified, verifiedOk, skipped);
+                    verified, verifiedOk, skipped, on ? false : auto, base);
         }
 
         Backup checked(long when, boolean ok) {
             return new Backup(id, job, jobName, time, size, files, sha256, trigger, by, pinned, label, parts, copies,
-                    when, ok, skipped);
+                    when, ok, skipped, auto, base);
+        }
+
+        public boolean incremental() {
+            return base != null && !base.isEmpty();
         }
     }
 
@@ -71,7 +80,8 @@ public final class BackupIndex {
             backups.put(id, new Backup(id, s.getString("job", ""), s.getString("job-name", ""), s.getLong("time"),
                     s.getLong("size"), s.getLong("files"), s.getString("sha256", ""), s.getString("trigger", ""),
                     s.getString("by", ""), s.getBoolean("pinned"), s.getString("label", ""), parts, copies,
-                    s.getLong("verified"), s.getBoolean("verified-ok"), s.getInt("skipped")));
+                    s.getLong("verified"), s.getBoolean("verified-ok"), s.getInt("skipped"), s.getBoolean("auto"),
+                    s.getString("base", "")));
         }
     }
 
@@ -107,6 +117,8 @@ public final class BackupIndex {
             y.set(p + "verified", b.verified());
             y.set(p + "verified-ok", b.verifiedOk());
             y.set(p + "skipped", b.skipped());
+            y.set(p + "auto", b.auto());
+            y.set(p + "base", b.base());
         }
         return y;
     }
