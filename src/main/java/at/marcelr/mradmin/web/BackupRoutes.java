@@ -179,7 +179,14 @@ public final class BackupRoutes {
             list.add(m);
         }
         out.put("backups", list);
-        out.put("worlds", server.sync(() -> Bukkit.getWorlds().stream().map(World::getName).toList()));
+        List<String> worlds;
+        try {
+            worlds = server.sync(() -> Bukkit.getWorlds().stream().map(World::getName).toList());
+        } catch (Exception e) {
+            // the server is shutting down
+            throw new Http.WebException(503, "server-stopping");
+        }
+        out.put("worlds", worlds);
         out.put("defaults", Map.of("exclude", BackupConfig.DEFAULT_EXCLUDES, "serverFiles", Collector.SERVER_FILES));
         out.put("may", Map.of("run", may(http, Perms.BACKUP_RUN), "manage", may(http, Perms.BACKUP_MANAGE),
                 "download", may(http, Perms.BACKUP_DOWNLOAD), "restore", may(http, Perms.BACKUP_RESTORE)));
