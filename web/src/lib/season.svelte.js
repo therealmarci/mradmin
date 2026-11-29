@@ -8,6 +8,28 @@
 export const festive = $state({ active: false, full: false });
 
 const DAY = 86_400_000;
+const TEST_KEY = 'mradmin.season-date';
+
+/**
+ * "Now" for the winter look. For trying the phases: ?season-date=2026-12-24 in the address sets the day for this tab
+ * (kept while browsing, ?season-date=off ends it). Only the look changes - the server keeps its real date.
+ */
+export function seasonNow() {
+  try {
+    const asked = new URLSearchParams(location.search).get('season-date');
+    if (asked === 'off') sessionStorage.removeItem(TEST_KEY);
+    else if (asked && /^\d{4}-\d{2}-\d{2}$/.test(asked)) sessionStorage.setItem(TEST_KEY, asked);
+    const test = sessionStorage.getItem(TEST_KEY);
+    if (test) {
+      const real = new Date();
+      const [y, m, d] = test.split('-').map(Number);
+      return new Date(y, m - 1, d, real.getHours(), real.getMinutes(), real.getSeconds());
+    }
+  } catch {
+    // no storage - real date
+  }
+  return new Date();
+}
 
 /** The four Sundays of Advent of a year (the 4th is the last Sunday on or before the 24th of December). */
 export function advents(year) {
@@ -22,7 +44,7 @@ export function advents(year) {
  * christmas (24th-26th), rutsch (27th-31st), newyear (1st-6th January); daysToEve: days until the 24th (only in
  * Advent); door: highest door of the Advent calendar that may be opened (0-24); fireworks: 31st December - 6th January.
  */
-export function seasonDay(now = new Date()) {
+export function seasonDay(now = seasonNow()) {
   const y = now.getFullYear();
   const m = now.getMonth();
   const d = now.getDate();

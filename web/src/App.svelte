@@ -647,8 +647,8 @@
 {/if}
 
 
-<!-- Festive look of the player area (Appearance -> Festive look); never in the administration or on the map -->
-<Season season={!admin && area !== 'map' ? brand.season : 'none'} mobile={device.mobile} />
+<!-- Winter look of the player area (Appearance -> Festive look); never in the administration, on the map only a light version -->
+<Season season={!admin ? brand.season : 'none'} map={area === 'map'} mobile={device.mobile} />
 <style>
   .center {
     min-height: 100vh;

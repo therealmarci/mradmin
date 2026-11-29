@@ -94,14 +94,14 @@ Under **Settings → Appearance → Festive look** (`branding.season`) there are
 - **Automatic** (`auto`) - only from the 1st Sunday of Advent to the 6th of January.
 - **Always** (`winter`) - all year.
 
-The winter look only applies to the player area (not the administration, not the map): gentle snow, a string of lights under the bar, an animated winter night as the background of the whole page (starry sky, a gentle aurora, snowy hills with firs and a lit little house, in light mode a bright winter day) - the tiles get a stronger shadow and stand clearly in front - and a hat on the logo. **From the 1st Sunday of Advent to the 6th of January** it adds (also with "Always" only in that time):
+The winter look only applies to the player area (not the administration, not the map): gentle snow, a string of lights under the bar, an animated winter night as the background of the whole page (starry sky with a moon, a gentle aurora, snowy hills with firs and a lit little house, now and then Santa flies by with sleigh and reindeer; in light mode a bright winter day) - the tiles get a stronger shadow and stand clearly in front - and a hat on the logo. **From the 1st Sunday of Advent to the 6th of January** it adds (also with "Always" only in that time):
 - an **Advent wreath** hanging from the bar on the left - each Sunday of Advent one more candle burns, from the 24th of December all four; hovering shows "n. Sunday of Advent – x days until Christmas" (only on wide screens),
 - a **countdown** in the banner of the start page: "n days until Christmas Eve", from the 24th to the 26th of December "Merry Christmas", then "Happy New Year",
 - a **festive greeting** instead of "Hello <name>",
 - the widget **Advent calendar** (see below) appears,
 - **from New Year's Eve** a short **firework** when the page opens (once per day and tab), then it stays calm - without snow.
 
-On **phones** there is only the snow. The days are counted by the player's browser in their local time. With "reduce motion" in the operating system snow and firework stay away, lights and candles stand still.
+On the **map** there is a light version: less snow, the lights close to the bar, the hat and now and then Santa over the map. On **phones** there is only the snow. **Trying it out:** `?season-date=2026-12-24` in the address sets the date of the winter look for this tab (e.g. `2026-12-13` Advent, `2026-12-24` Christmas, `2026-12-31` New Year's Eve, `2027-01-02` New Year, `2027-01-07` over), `?season-date=off` ends it; the doors of the Advent calendar keep following the server's real date. The days are counted by the player's browser in their local time. With "reduce motion" in the operating system snow and firework stay away, lights and candles stand still.
 
 **Advent calendar:** a widget with 24 doors in mixed order. Enter the texts (Markdown, up to 600 characters each) in the widget's settings ⚙ while editing the start page. A door can only be opened on its day (in January all of them); the server does not even send the text of a door that is still closed (counted in `general.timezone`). The browser remembers opened doors. Outside of Advent and without the winter look the widget is invisible.
 

@@ -450,6 +450,18 @@ public final class MRAdmin extends JavaPlugin implements Listener {
     }
 
     /** A plugin was disabled or removed: its module goes, its button disappears from the menus. */
+    /**
+     * Another plugin brings its permissions only when it is enabled (MRadmin is often first): forget the default
+     * permissions worked out so far - otherwise the player area missed e.g. MRchunks' and MRpvp's areas for a minute
+     * after every start.
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onPluginEnable(org.bukkit.event.server.PluginEnableEvent event) {
+        if (event.getPlugin() != this && web != null) {
+            web.permissions().clear();
+        }
+    }
+
     @EventHandler(priority = EventPriority.MONITOR)
     public void onPluginDisable(PluginDisableEvent event) {
         if (event.getPlugin() != this && modules.pluginDisabled(event.getPlugin())) {

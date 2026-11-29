@@ -10,7 +10,7 @@
   import SelfHero from '../self/SelfHero.svelte';
   import SelfTile from '../self/SelfTile.svelte';
   import Apply from '../pages/Apply.svelte';
-  import { festive, seasonDay } from '../lib/season.svelte.js';
+  import { festive, seasonDay, seasonNow } from '../lib/season.svelte.js';
 
   let { widget, ctx } = $props();
 
@@ -61,7 +61,7 @@
     }
   }
   function adventYear() {
-    const now = new Date();
+    const now = seasonNow();
     return now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
   }
   function openDoor(n) {
