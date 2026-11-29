@@ -1192,10 +1192,11 @@ sections:
       - key: branding.season
         type: choice
         name: {de: Festliches Design, en: Festive look}
-        help: {de: "Nur im Spielerbereich: Schnee, Lichterkette, warme Farben. Die Verwaltung bleibt wie sie ist.", en: "Only in the player area: snow, a string of lights, warm colours. The administration stays as it is."}
+        help: {de: "Nur im Spielerbereich: Schnee, Lichterkette, Mütze auf dem Logo; vom 1. Advent bis 6. Januar auch Adventskranz, Countdown, Gruß, Adventskalender und Feuerwerk. Am Handy nur Schnee.", en: "Only in the player area: snow, a string of lights, a hat on the logo; from the 1st Sunday of Advent to the 6th of January also an Advent wreath, countdown, greeting, Advent calendar and fireworks. On phones only the snow."}
         options:
           - {value: none, de: Aus, en: "Off"}
-          - {value: christmas, de: Weihnachten, en: Christmas}
+          - {value: auto, de: Automatisch, en: Automatic}
+          - {value: winter, de: Immer, en: Always}
       - key: branding.links
         type: table
         name: {de: Links in der Fußzeile, en: Footer links}

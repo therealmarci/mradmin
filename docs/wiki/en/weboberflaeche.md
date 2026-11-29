@@ -81,12 +81,29 @@ On phones and tablets held upright the web interface looks like an app (tablets 
 
 ## Appearance (Server, `mradmin.appearance`)
 The web interface carries the name and colours of your server - players never see "MRadmin".
-- **Name** and **tagline** (sign-in page), **accent colour** (buttons, highlights; the text colour on it is chosen by the page), **text and up to 4 links** in the footer (e.g. Discord, website, rules), **festive look** (`branding.season`: off or Christmas - only in the player area gentle snow, a string of lights under the bar and a warm glow at the top; the administration and the map stay as they are, with "reduce motion" the snow stands still).
+- **Name** and **tagline** (sign-in page), **accent colour** (buttons, highlights; the text colour on it is chosen by the page), **text and up to 4 links** in the footer (e.g. Discord, website, rules), **festive look** (see [Winter look](#winter-look)).
 - **Logo** (sign-in page, mails) and **browser icon** (tab, bar, "add to home screen"): PNG, WebP or SVG, at most 512 KB. Without an own icon the logo is used. SVGs with scripts or embedded content are refused.
 - One tile each for brand, logo and icon, accent colour (with suggested colours), footer and links, and the start page; on the right a **preview** of the sign-in and start page, light and dark, that stays in view while scrolling. Unsaved changes show a bar at the bottom with **Save** and **Discard**; after saving everything applies to everyone right away.
 - The name shows in the browser tab, on the sign-in page, in the bar, in mails, in the 2FA app and for passkeys.
 - Saved in `config.yml` (section `branding`, also editable in the file), the pictures under `plugins/MRadmin/branding/`.
 - **Mails** (confirmation, forgot password, unban, contact, test mail) come in the same look: header with logo and name in the accent colour, links as a button, footer with text, links, imprint and privacy - plus always a plain text version. For the logo in mails `web.public-url` is needed.
+
+### Winter look
+Under **Settings → Appearance → Festive look** (`branding.season`) there are three levels:
+- **Off** (`none`) - the normal look.
+- **Automatic** (`auto`) - only from the 1st Sunday of Advent to the 6th of January.
+- **Always** (`winter`) - all year.
+
+The winter look only applies to the player area (not the administration, not the map): gentle snow, a string of lights under the bar, a warm glow at the top, a layer of snow on the bar and the tiles and a hat on the logo. **From the 1st Sunday of Advent to the 6th of January** it adds (also with "Always" only in that time):
+- an **Advent wreath** hanging from the bar on the left - each Sunday of Advent one more candle burns, from the 24th of December all four; hovering shows "n. Sunday of Advent – x days until Christmas" (only on wide screens),
+- a **countdown** in the banner of the start page: "n days until Christmas Eve", from the 24th to the 26th of December "Merry Christmas", then "Happy New Year",
+- a **festive greeting** instead of "Hello <name>",
+- the widget **Advent calendar** (see below) appears,
+- **from New Year's Eve** a short **firework** when the page opens (once per day and tab), then it stays calm - without snow.
+
+On **phones** there is only the snow. The days are counted by the player's browser in their local time. With "reduce motion" in the operating system snow and firework stay away, lights and candles stand still.
+
+**Advent calendar:** a widget with 24 doors in mixed order. Enter the texts (Markdown, up to 600 characters each) in the widget's settings ⚙ while editing the start page. A door can only be opened on its day (in January all of them); the server does not even send the text of a door that is still closed (counted in `general.timezone`). The browser remembers opened doors. Outside of Advent and without the winter look the widget is invisible.
 
 ### Start page (widgets)
 There are **two start pages** (`/`): one for **visitors** (not signed in) and one for **signed-in players**. Both are made of **widgets** in a grid with 12 columns; each widget has a width (1-12 columns) and a height (1-8 rows). Personal widgets exist only on the signed-in page, the log-in call only on the visitors' page. On tablets small widgets get half the width and bigger ones the full width, on phones all are one below the other.
@@ -101,7 +118,7 @@ There are **two start pages** (`/`): one for **visitors** (not signed in) and on
 |---|---|
 | Server & status | **Banner** (logo, name, tagline, background picture, address, players online - signed in with "Hello <name>", for visitors with Log in), **Notices** (maintenance, restart, warnings, posts - personal when signed in), **Server address**, **Players online** |
 | Personal (signed-in only) | **Greeting**, **My areas** (one tile per area of the plugins), **My statistics** |
-| Content | **News**, **Text** (with formatting), **Picture** (PNG, WebP, SVG up to 512 KB), **Links**, **Discord** (invite), **Log-in call** |
+| Content | **News**, **Text** (with formatting), **Picture** (PNG, WebP, SVG up to 512 KB), **Links**, **Discord** (invite), **Log-in call**, **Advent calendar** (24 doors, only with the winter look) |
 
 Widgets without content (empty text, no picture, no links) stay hidden outside the edit mode. **Log in** is at the top right of the bar and opens a window over the page (directly: `/login`). The earlier start page is split onto both pages by itself on the update (everyone → both, visitors only → visitors, signed-in only → signed in). Saved in MRadmin's storage (`landing`), the pictures under `plugins/MRadmin/branding/landing/`. Name, logo, colour and footer are set under Settings → Appearance.
 

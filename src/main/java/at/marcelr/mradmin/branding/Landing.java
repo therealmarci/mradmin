@@ -28,7 +28,7 @@ public final class Landing {
             Map.entry("banner", false), Map.entry("hints", false), Map.entry("address", false), Map.entry("online", false),
             Map.entry("greeting", true), Map.entry("tiles", true), Map.entry("stats", true),
             Map.entry("news", false), Map.entry("text", false), Map.entry("image", false), Map.entry("links", false),
-            Map.entry("discord", false), Map.entry("login", false), Map.entry("apply", false));
+            Map.entry("discord", false), Map.entry("login", false), Map.entry("apply", false), Map.entry("advent", false));
     /** The two pages. */
     public static final Set<String> PAGES = Set.of("guests", "members");
     private static final int MAX_WIDGETS = 40;
@@ -328,6 +328,17 @@ public final class Landing {
                     d.addProperty("title", str(data, "title", 80));
                     d.addProperty("text", str(data, "text", 300));
                 }
+                case "advent" -> {
+                    d.addProperty("title", str(data, "title", 80));
+                    JsonArray doors = new JsonArray();
+                    JsonElement given = data.get("doors");
+                    for (int i = 0; i < DOORS; i++) {
+                        JsonElement door = given != null && given.isJsonArray() && i < given.getAsJsonArray().size()
+                                ? given.getAsJsonArray().get(i) : null;
+                        doors.add(door != null && door.isJsonPrimitive() ? cut(door.getAsString(), 600) : "");
+                    }
+                    d.add("doors", doors);
+                }
                 default -> throw new IllegalArgumentException("landing-invalid");
             }
             JsonObject o = new JsonObject();
@@ -339,6 +350,41 @@ public final class Landing {
             out.add(o);
         }
         return out;
+    }
+
+    /** Doors of the Advent calendar widget. */
+    private static final int DOORS = 24;
+
+    /**
+     * The highest door of the Advent calendar that may be seen on a day: in December up to the day (at most 24), in
+     * January all of them, otherwise none.
+     */
+    public static int openDoors(java.time.LocalDate day) {
+        return switch (day.getMonth()) {
+            case DECEMBER -> Math.min(day.getDayOfMonth(), DOORS);
+            case JANUARY -> DOORS;
+            default -> 0;
+        };
+    }
+
+    /** Blanks the texts of doors that are not open yet, so the open start page never gives them away. */
+    public static void hideClosedDoors(JsonArray widgets, java.time.LocalDate day) {
+        int open = openDoors(day);
+        for (JsonElement e : widgets) {
+            JsonObject w = e.getAsJsonObject();
+            if (!"advent".equals(w.get("type").getAsString())) {
+                continue;
+            }
+            JsonArray doors = w.getAsJsonObject("data").getAsJsonArray("doors");
+            for (int i = open; i < doors.size(); i++) {
+                doors.set(i, new com.google.gson.JsonPrimitive(""));
+            }
+        }
+    }
+
+    private static String cut(String s, int max) {
+        s = s.replace("\r\n", "\n").strip();
+        return s.length() <= max ? s : s.substring(0, max);
     }
 
     private static String str(JsonObject o, String key, int max) {

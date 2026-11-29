@@ -17,7 +17,7 @@
 # ==============================================================================
 
 # Do not change - used for automatic config updates.
-config-version: 72
+config-version: 73
 
 
 # ------------------------------------------------------------------------------
@@ -688,7 +688,9 @@ branding:
     link-2: {label: "", url: ""}
     link-3: {label: "", url: ""}
     link-4: {label: "", url: ""}
-  # Festive look of the player area: none, or christmas (snow, a string of lights, warm colours).
+  # Winter look of the player area: none, auto (from the 1st Sunday of Advent to the 6th of January) or winter (always).
+  # Snow, a string of lights, a hat on the logo; in the Christmas time also an Advent wreath, a countdown, a festive
+  # greeting and the Advent calendar widget, from New Year's Eve a short firework. On phones only the snow.
   # The administration keeps its normal look.
   season: none
 

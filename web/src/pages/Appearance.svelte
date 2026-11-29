@@ -184,13 +184,14 @@
             <p class="muted small">{t('appearance.seasonHint')}</p>
           </div>
           <div class="seasons" role="radiogroup" aria-label={t('appearance.season')}>
-            {#each ['none', 'christmas'] as s (s)}
+            {#each ['none', 'auto', 'winter'] as s (s)}
               <button class="season" role="radio" aria-checked={form.season === s} class:on={form.season === s} onclick={() => (form.season = s)}>
-                <span class="s-ico">{s === 'christmas' ? '🎄' : '○'}</span>
+                <span class="s-ico">{s === 'winter' ? '❄' : s === 'auto' ? '🎄' : '○'}</span>
                 <span class="s-text"><strong>{t('appearance.season.' + s)}</strong><small>{t('appearance.season.' + s + 'Hint')}</small></span>
               </button>
             {/each}
           </div>
+          <p class="muted small">{t('appearance.season.dates')}</p>
         </section>
 
         <!-- Footer and links -->

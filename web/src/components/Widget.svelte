@@ -10,6 +10,7 @@
   import SelfHero from '../self/SelfHero.svelte';
   import SelfTile from '../self/SelfTile.svelte';
   import Apply from '../pages/Apply.svelte';
+  import { festive, seasonDay } from '../lib/season.svelte.js';
 
   let { widget, ctx } = $props();
 
@@ -34,6 +35,43 @@
   const links = $derived(widget.type === 'links' ? (d.items?.length ? d.items : brand.links) : []);
   const date = (ms) => new Date(ms).toLocaleDateString([], { day: 'numeric', month: 'short' });
   const signIn = () => !ctx.editing && ctx.onsignin();
+
+  // Winter look (Season.svelte): festive greeting, countdown in the banner and the Advent calendar - only on big
+  // screens and only from the 1st Sunday of Advent to the 6th of January.
+  const day = seasonDay();
+  const festiveOn = $derived(festive.full && day.window);
+  const HELLO = { advent: 'season.helloAdvent', christmas: 'season.helloChristmas', rutsch: 'season.helloRutsch',
+    newyear: 'season.helloNewyear' };
+  const hello = (name) => (festiveOn ? t(HELLO[day.phase], { name, n: day.advent }) : t('self.hello', { name }));
+  const countdown = $derived(!festiveOn ? '' : day.phase === 'advent'
+    ? t(day.daysToEve === 1 ? 'season.countdownOne' : 'season.countdown', { n: day.daysToEve })
+    : t('season.' + day.phase));
+
+  // Advent calendar: the doors in a fixed, mixed order; opened doors are remembered in this browser
+  const ORDER = [7, 15, 2, 21, 11, 18, 4, 13, 24, 9, 1, 16, 20, 6, 12, 3, 23, 10, 17, 5, 14, 22, 8, 19];
+  const OPENED = 'mradmin.advent.opened';
+  let opened = $state(readOpened());
+  let door = $state(0);
+  function readOpened() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(OPENED) || '{}');
+      return saved.year === adventYear() ? saved.doors : [];
+    } catch {
+      return [];
+    }
+  }
+  function adventYear() {
+    const now = new Date();
+    return now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
+  }
+  function openDoor(n) {
+    if (n > day.door && !ctx.editing) return;
+    door = door === n ? 0 : n;
+    if (!opened.includes(n) && n <= day.door) {
+      opened = [...opened, n];
+      localStorage.setItem(OPENED, JSON.stringify({ year: adventYear(), doors: opened }));
+    }
+  }
 </script>
 
 {#snippet placeholder(text)}
@@ -45,7 +83,7 @@
     <img class="logo" src={picture('logo')} alt="" />
     <div class="who">
       {#if ctx.player}
-        <span class="hello"><img src={head(ctx.player.uuid, 32)} alt="" width="22" height="22" />{t('self.hello', { name: ctx.player.name })}</span>
+        <span class="hello"><img src={head(ctx.player.uuid, 32)} alt="" width="22" height="22" />{hello(ctx.player.name)}</span>
       {/if}
       <h1>{brand.name}</h1>
       {#if brand.tagline}<p class="tagline">{brand.tagline}</p>{/if}
@@ -57,6 +95,9 @@
         {/if}
         {#if d.online && ctx.online}
           <span class="pill"><span class="dot"></span>{t('landing.online', { n: ctx.online.count, max: ctx.online.max })}</span>
+        {/if}
+        {#if countdown}
+          <span class="pill festive"><span aria-hidden="true">{day.phase === 'rutsch' || day.phase === 'newyear' ? '✨' : '🎄'}</span>{countdown}</span>
         {/if}
         {#if !ctx.player}
           <button class="join" onclick={signIn}>{t('nav.login')}</button>
@@ -72,7 +113,7 @@
   </div>
   {#if ctx.editing}<span class="edit-note">{t('widget.hintsNote')}</span>{/if}
 {:else if widget.type === 'address'}
-  <div class="box center">
+  <div class="box mr-snowcap center">
     <span class="label">{d.title || t('widget.type.address')}</span>
     {#if d.address}
       <button class="big-copy" onclick={() => copy(d.address)}>
@@ -81,18 +122,18 @@
     {:else}{@render placeholder(t('widget.noAddress'))}{/if}
   </div>
 {:else if widget.type === 'online'}
-  <div class="box center">
+  <div class="box mr-snowcap center">
     <span class="label">{d.title || t('widget.type.online')}</span>
     {#if ctx.online}
       <span class="number"><span class="dot"></span>{ctx.online.count}<small>/ {ctx.online.max}</small></span>
     {/if}
   </div>
 {:else if widget.type === 'greeting'}
-  <div class="box greeting">
+  <div class="box mr-snowcap greeting">
     {#if ctx.player}
       <img src={head(ctx.player.uuid, 64)} alt="" width="56" height="56" />
       <div>
-        <h2>{d.title || t('self.hello', { name: ctx.player.name })}</h2>
+        <h2>{festiveOn ? hello(ctx.player.name) : d.title || hello(ctx.player.name)}</h2>
         <p class="muted">{t('self.helloSub')}</p>
       </div>
     {:else}{@render placeholder(t('widget.membersOnly'))}{/if}
@@ -104,13 +145,13 @@
         <SelfTile area={a} onclick={() => !ctx.editing && go(`/game/${a.module}/${a.id}`)} />
       {/each}
     </div>
-  {:else}<div class="box">{@render placeholder(t(ctx.player ? 'self.noAreas' : 'widget.membersOnly'))}</div>{/if}
+  {:else}<div class="box mr-snowcap">{@render placeholder(t(ctx.player ? 'self.noAreas' : 'widget.membersOnly'))}</div>{/if}
 {:else if widget.type === 'stats'}
   {#if personal}
     <SelfTile area={personal} onclick={ctx.player?.stats && !ctx.editing ? () => go('/stats') : null} />
-  {:else}<div class="box">{@render placeholder(t('widget.membersOnly'))}</div>{/if}
+  {:else}<div class="box mr-snowcap">{@render placeholder(t('widget.membersOnly'))}</div>{/if}
 {:else if widget.type === 'news'}
-  <div class="box">
+  <div class="box mr-snowcap">
     <h2>{d.title || t('landing.news')}</h2>
     {#if ctx.news?.length}
       <div class="feed">
@@ -124,16 +165,16 @@
     {:else}<p class="muted small">{t('landing.noNews')}</p>{/if}
   </div>
 {:else if widget.type === 'text'}
-  <div class="box">
+  <div class="box mr-snowcap">
     {#if d.title}<h2>{d.title}</h2>{/if}
     {#if d.text}<div class="md">{@html markdown(d.text)}</div>{:else}{@render placeholder(t('landing.emptyText'))}{/if}
   </div>
 {:else if widget.type === 'image'}
   {#if d.image}
     <img class="image" class:contain={d.fit === 'contain'} src={'/branding/landing/' + d.image} alt={d.alt} />
-  {:else}<div class="box">{@render placeholder(t('widget.noImage'))}</div>{/if}
+  {:else}<div class="box mr-snowcap">{@render placeholder(t('widget.noImage'))}</div>{/if}
 {:else if widget.type === 'links'}
-  <div class="box">
+  <div class="box mr-snowcap">
     <h2>{d.title || t('landing.links')}</h2>
     {#if links.length}
       <div class="links">
@@ -144,7 +185,7 @@
     {:else}{@render placeholder(t('widget.noLinks'))}{/if}
   </div>
 {:else if widget.type === 'discord'}
-  <div class="box discord">
+  <div class="box mr-snowcap discord">
     <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.2a18 18 0 0 0-5.6 0L8.6 3a19.6 19.6 0 0 0-4.9 1.5C.6 9 .1 13.4.3 17.8a19.8 19.8 0 0 0 6 3l1.3-2a12.7 12.7 0 0 1-2-1l.5-.4a14.1 14.1 0 0 0 12 0l.5.4c-.6.4-1.3.7-2 1l1.3 2a19.7 19.7 0 0 0 6-3c.5-5.1-.8-9.5-3.6-13.4ZM8.5 15.1c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4Zm7 0c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4Z"/></svg>
     <div>
       <h2>Discord</h2>
@@ -153,19 +194,42 @@
     {#if d.url}<a class="discord-btn" href={d.url} target="_blank" rel="noopener noreferrer">{t('widget.discordJoin')}</a>{/if}
   </div>
 {:else if widget.type === 'login'}
-  <div class="box login">
+  <div class="box mr-snowcap login">
     <h2>{d.title || t('landing.signinTitle')}</h2>
     <p class="muted">{d.text || t('landing.signinText')}</p>
     <button onclick={signIn}>{t('nav.login')}</button>
   </div>
 {:else if widget.type === 'apply'}
   <!-- Whitelist application: the form opens in a window (also at /bewerben) -->
-  <div class="box login">
+  <div class="box mr-snowcap login">
     <h2>{d.title || t('apply.widgetTitle')}</h2>
     <p class="muted">{d.text || t('apply.widgetText')}</p>
     <button disabled={!ctx.application} title={ctx.application ? '' : t('apply.closed')}
       onclick={() => !ctx.editing && ctx.application && (applying = true)}>{t('apply.widgetButton')}</button>
     {#if !ctx.application}<span class="muted small">{t('apply.closed')}</span>{/if}
+  </div>
+{:else if widget.type === 'advent'}
+  <!-- Advent calendar (winter look): one door per day of December up to the 24th -->
+  <div class="box mr-snowcap advent">
+    <h2>{d.title || t('widget.type.advent')}</h2>
+    {#if !festiveOn}{@render placeholder(t('widget.adventOff'))}{/if}
+    <div class="doors">
+      {#each ORDER as n (n)}
+        {@const open = opened.includes(n)}
+        <button class="door" class:open class:today={n === day.door && festiveOn} class:shown={door === n}
+          disabled={n > day.door && !ctx.editing} title={n > day.door ? t('widget.adventLocked', { n }) : t('widget.adventDoor', { n })}
+          onclick={() => openDoor(n)}><span>{n}</span></button>
+      {/each}
+    </div>
+    {#if door}
+      <div class="door-text">
+        <strong>{t('widget.adventDoor', { n: door })}</strong>
+        {#if d.doors?.[door - 1]}<div class="md">{@html markdown(d.doors[door - 1])}</div>
+        {:else}<p class="muted small">{t('widget.adventEmpty')}</p>{/if}
+      </div>
+    {:else if festiveOn && day.door === 0}
+      <p class="muted small">{t('widget.adventSoon')}</p>
+    {/if}
   </div>
 {/if}
 {#if applying}
@@ -178,6 +242,77 @@
 {/if}
 
 <style>
+  /* Advent calendar */
+  .pill.festive {
+    gap: 6px;
+  }
+  .advent {
+    align-content: start;
+  }
+  .doors {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .door {
+    aspect-ratio: 1;
+    min-height: 0;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    border: 1px solid color-mix(in srgb, #b3202a 55%, var(--border));
+    background: linear-gradient(145deg, #a51d27, #6e1219);
+    color: #ffe6b0;
+    font-weight: 800;
+    font-size: 0.95rem;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 15%);
+    transition: transform 0.15s, background 0.2s;
+  }
+  .door:nth-child(3n) {
+    background: linear-gradient(145deg, #23633a, #12391f);
+    border-color: color-mix(in srgb, #23633a 55%, var(--border));
+  }
+  .door:nth-child(4n + 1) {
+    background: linear-gradient(145deg, #b88a1e, #6d500f);
+    border-color: color-mix(in srgb, #b88a1e 55%, var(--border));
+  }
+  .door:not(:disabled):hover {
+    transform: translateY(-2px) rotate(-1deg);
+  }
+  .door:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+  .door.open {
+    background: var(--surface-2);
+    border: 1px dashed var(--border);
+    color: var(--muted);
+    box-shadow: none;
+  }
+  .door.shown {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  .door.today:not(.open) {
+    animation: door-glow 2.2s ease-in-out infinite;
+  }
+  @keyframes door-glow {
+    0%, 100% { box-shadow: 0 0 0 0 rgb(255 210 63 / 0%); }
+    50% { box-shadow: 0 0 12px 2px rgb(255 210 63 / 55%); }
+  }
+  .door-text {
+    display: grid;
+    gap: 4px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--surface-2);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .door.today:not(.open) {
+      animation: none;
+    }
+  }
   .box {
     display: grid;
     align-content: start;

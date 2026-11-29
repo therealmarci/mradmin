@@ -81,12 +81,29 @@ Auf Handys und hochkant gehaltenen Tablets sieht die Weboberfläche aus wie eine
 
 ## Aussehen (Einstellungen, `mradmin.appearance`)
 Die Weboberfläche trägt den Namen und die Farben deines Servers - für Spieler taucht „MRadmin“ nirgends auf.
-- **Name** und **Spruch** (Anmeldeseite), **Akzentfarbe** (Knöpfe, Hervorhebungen; die Schriftfarbe darauf wählt die Seite selbst), **Text und bis zu 4 Links** in der Fußzeile (z.B. Discord, Website, Regeln), **Festliches Design** (`branding.season`: Aus oder Weihnachten - nur im Spielerbereich leiser Schneefall, eine Lichterkette unter der Leiste und ein warmer Schimmer oben; die Verwaltung und die Karte bleiben wie sie sind, bei „Bewegung reduzieren“ steht der Schnee still).
+- **Name** und **Spruch** (Anmeldeseite), **Akzentfarbe** (Knöpfe, Hervorhebungen; die Schriftfarbe darauf wählt die Seite selbst), **Text und bis zu 4 Links** in der Fußzeile (z.B. Discord, Website, Regeln), **Festliches Design** (siehe [Winterlook](#winterlook)).
 - **Logo** (Anmeldeseite, Mails) und **Browser-Symbol** (Tab, Leiste, „Zum Startbildschirm hinzufügen“): PNG, WebP oder SVG, höchstens 512 KB. Ohne eigenes Symbol gilt das Logo. SVGs mit Skripten oder eingebetteten Inhalten werden abgelehnt.
 - Je eine Kachel für Marke, Logo und Symbol, Akzentfarbe (mit Farbvorschlägen), Fußzeile und Links sowie die Startseite; rechts eine **Vorschau** der Anmelde- und Startseite, hell und dunkel, die beim Scrollen stehen bleibt. Ungespeicherte Änderungen zeigen unten eine Leiste mit **Speichern** und **Verwerfen**; nach dem Speichern gilt alles sofort für alle.
 - Der Name erscheint im Browser-Tab, auf der Anmeldeseite, in der Leiste, in den Mails, in der 2FA-App und bei Passkeys.
 - Gespeichert wird in der `config.yml` (Abschnitt `branding`, auch per Datei änderbar), die Bilder unter `plugins/MRadmin/branding/`.
 - **Mails** (Bestätigung, Passwort vergessen, Entbannung, Kontakt, Testmail) kommen im selben Aussehen: Kopf mit Logo und Name in der Akzentfarbe, Links als Knopf, Fußzeile mit Text, Links, Impressum und Datenschutz - dazu immer eine reine Textfassung. Damit das Logo in Mails erscheint, braucht es `web.public-url`.
+
+### Winterlook
+Unter **Einstellungen → Aussehen → Festliches Design** (`branding.season`) gibt es drei Stufen:
+- **Aus** (`none`) - das normale Aussehen.
+- **Automatisch** (`auto`) - nur vom 1. Advent bis zum 6. Januar.
+- **Immer** (`winter`) - das ganze Jahr.
+
+Der Winterlook gilt nur im Spielerbereich (nicht in der Verwaltung, nicht auf der Karte): leiser Schneefall, eine Lichterkette unter der Leiste, ein warmer Schimmer oben, eine Schneedecke auf der Leiste und den Kacheln und eine Mütze auf dem Logo. **Vom 1. Advent bis zum 6. Januar** kommt dazu (auch bei „Immer“ nur in dieser Zeit):
+- ein **Adventskranz**, der links an der Leiste hängt - jeden Adventssonntag brennt eine Kerze mehr, ab dem 24. Dezember alle vier; beim Drüberfahren steht „n. Advent – noch x Tage bis Weihnachten“ (nur auf breiten Bildschirmen),
+- ein **Countdown** im Banner der Startseite: „Noch n Tage bis Heiligabend“, vom 24. bis 26. Dezember „Frohe Weihnachten“, danach „Guten Rutsch“, im Januar „Frohes neues Jahr“,
+- ein **festlicher Gruß** statt „Hallo <Name>“ („Schönen 2. Advent, <Name>!“, „Frohe Weihnachten, <Name>!“ …),
+- das Widget **Adventskalender** (siehe unten) erscheint,
+- **ab Silvester** beim Öffnen der Seite ein kurzes **Feuerwerk** (einmal pro Tag und Tab), danach bleibt es ruhig - ohne Schnee.
+
+Am **Handy** gibt es nur den Schnee. Die Tage rechnet der Browser des Spielers nach seiner Uhrzeit. Bei „Bewegung reduzieren“ im Betriebssystem fallen Schnee und Feuerwerk weg, Lichter und Kerzen stehen still.
+
+**Adventskalender:** ein Widget mit 24 Türchen in gemischter Reihenfolge. Die Texte (Markdown, je bis 600 Zeichen) trägst du beim Bearbeiten der Startseite in den Einstellungen ⚙ des Widgets ein. Ein Türchen lässt sich erst an seinem Tag öffnen (im Januar alle); den Text eines noch geschlossenen Türchens schickt der Server gar nicht erst mit (gerechnet nach `general.timezone`). Geöffnete Türchen merkt sich der Browser. Außerhalb der Adventszeit und ohne Winterlook ist das Widget unsichtbar.
 
 ### Startseite (Widgets)
 Es gibt **zwei Startseiten** (`/`): eine für **Gäste** (nicht angemeldet) und eine für **angemeldete Spieler**. Beide bestehen aus **Widgets** in einem Raster mit 12 Spalten; jedes Widget hat eine Breite (1-12 Spalten) und eine Höhe (1-8 Reihen). Persönliche Widgets gibt es nur auf der Seite der Angemeldeten, die Log-In-Aufforderung nur auf der Seite der Gäste. Auf dem Tablet werden kleine Widgets halb breit und größere voll breit, auf dem Handy liegen alle untereinander.
@@ -101,7 +118,7 @@ Es gibt **zwei Startseiten** (`/`): eine für **Gäste** (nicht angemeldet) und 
 |---|---|
 | Server & Status | **Banner** (Logo, Name, Spruch, Hintergrundbild, Adresse, Spieler online - angemeldet mit „Hallo <Name>“, für Gäste mit Log In), **Hinweise** (Wartung, Neustart, Warnungen, Beiträge - angemeldet persönlich), **Server-Adresse**, **Spieler online** |
 | Persönlich (nur angemeldet) | **Begrüßung**, **Meine Bereiche** (eine Kachel pro Bereich der Plugins), **Meine Statistik** |
-| Inhalte | **Neuigkeiten**, **Text** (mit Formatierung), **Bild** (PNG, WebP, SVG bis 512 KB), **Links**, **Discord** (Einladung), **Log-In-Aufforderung** |
+| Inhalte | **Neuigkeiten**, **Text** (mit Formatierung), **Bild** (PNG, WebP, SVG bis 512 KB), **Links**, **Discord** (Einladung), **Log-In-Aufforderung**, **Adventskalender** (24 Türchen, nur mit Winterlook) |
 
 Widgets ohne Inhalt (leerer Text, kein Bild, keine Links) sind außerhalb des Bearbeitens unsichtbar. **Log In** steht oben rechts in der Leiste und öffnet ein Fenster über der Seite (direkt: `/login`). Die bisherige Startseite wird beim Update automatisch auf beide Seiten aufgeteilt (für alle → beide, nur Gäste → Gäste, nur Angemeldete → Angemeldete). Gespeichert wird im Speicher von MRadmin (`landing`), die Bilder unter `plugins/MRadmin/branding/landing/`. Name, Logo, Farbe und Fußzeile stellst du unter Einstellungen → Aussehen ein.
 

@@ -96,7 +96,7 @@ public final class BrandingRoutes {
         changes.put("branding.accent", accent.toLowerCase(java.util.Locale.ROOT));
         changes.put("branding.footer-text", str(body, "footer", 300));
         if (body.has("season")) {
-            changes.put("branding.season", "christmas".equals(str(body, "season", 20)) ? "christmas" : "none");
+            changes.put("branding.season", at.marcelr.mradmin.Settings.season(str(body, "season", 20)));
         }
         Map<String, Object> rows = new LinkedHashMap<>();
         List<JsonObject> links = new ArrayList<>();
@@ -171,6 +171,9 @@ public final class BrandingRoutes {
         String lang = "en".equals(http.query().get("lang")) ? "en" : "de";
         com.google.gson.JsonArray guests = plugin.landing().widgets("guests");
         com.google.gson.JsonArray members = plugin.landing().widgets("members");
+        java.time.LocalDate today = java.time.LocalDate.now(plugin.settings().zone());
+        at.marcelr.mradmin.branding.Landing.hideClosedDoors(guests, today);
+        at.marcelr.mradmin.branding.Landing.hideClosedDoors(members, today);
         com.google.gson.JsonArray widgets = new com.google.gson.JsonArray();
         widgets.addAll(guests);
         widgets.addAll(members);

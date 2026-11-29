@@ -49,7 +49,7 @@ public record Settings(
      * @param footerText text in the footer of the page and the mails
      * @param links      up to 4 links in the footer (only with label and http(s) address)
      */
-    /** @param season festive look of the player area: "none" or "christmas" */
+    /** @param season winter look of the player area: "none", "auto" (1st Sunday of Advent - 6th January) or "winter" (always) */
     public record BrandingSettings(String name, String tagline, String accent, String footerText, List<Link> links,
                                    String season) {
 
@@ -394,7 +394,17 @@ public record Settings(
         return new BrandingSettings(cut(c.getString("branding.name", "").trim(), 40),
                 cut(c.getString("branding.tagline", "").trim(), 120), accent.toLowerCase(Locale.ROOT),
                 cut(c.getString("branding.footer-text", "").trim(), 300), List.copyOf(links),
-                "christmas".equals(c.getString("branding.season", "none")) ? "christmas" : "none");
+                season(c.getString("branding.season", "none")));
+    }
+
+    /** The winter look: none, auto or winter ("christmas" of config-version 72 means winter). */
+    public static String season(String value) {
+        String v = value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+        return switch (v) {
+            case "auto" -> "auto";
+            case "winter", "christmas" -> "winter";
+            default -> "none";
+        };
     }
 
     private static String cut(String text, int max) {

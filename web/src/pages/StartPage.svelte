@@ -9,6 +9,7 @@
   import Toast from '../components/Toast.svelte';
   import { brand } from '../lib/branding.svelte.js';
   import { ICONS } from '../lib/icons.js';
+  import { festive, seasonDay } from '../lib/season.svelte.js';
 
   // player: the signed-in player (null = visitor); canEdit: mradmin.appearance; onsignin: opens the sign-in window
   let { player = null, canEdit = false, onsignin = () => {} } = $props();
@@ -44,20 +45,20 @@
   const GROUPS = [
     ['status', ['banner', 'hints', 'address', 'online']],
     ['personal', ['greeting', 'tiles', 'stats']],
-    ['content', ['news', 'text', 'image', 'links', 'discord', 'login', 'apply']],
+    ['content', ['news', 'text', 'image', 'links', 'discord', 'login', 'apply', 'advent']],
   ];
   const SIZES = { banner: [12, 3], hints: [12, 2], address: [4, 2], online: [4, 2], greeting: [6, 2], tiles: [12, 3],
-    stats: [4, 3], news: [8, 4], text: [6, 3], image: [6, 3], links: [4, 2], discord: [6, 2], login: [4, 2], apply: [4, 2] };
+    stats: [4, 3], news: [8, 4], text: [6, 3], image: [6, 3], links: [4, 2], discord: [6, 2], login: [4, 2], apply: [4, 2], advent: [4, 5] };
   const PERSONAL = ['greeting', 'tiles', 'stats'];
   const TYPE_ICON = { banner: 'home', hints: 'pulse', address: 'server', online: 'users', greeting: 'heart', tiles: 'grid',
-    stats: 'chart', news: 'news', text: 'text', image: 'image', links: 'link', discord: 'chat', login: 'login', apply: 'userPlus' };
+    stats: 'chart', news: 'news', text: 'text', image: 'image', links: 'link', discord: 'chat', login: 'login', apply: 'userPlus', advent: 'gift' };
   const GROUP_HUE = { status: 210, personal: 265, content: 160 };
   const page = $derived(player ? 'members' : 'guests');
   const DATA = {
     banner: () => ({ image: '', address: '', online: true }), address: () => ({ title: '', address: '' }),
     news: () => ({ title: '', count: 4 }), text: () => ({ title: '', text: '' }), image: () => ({ image: '', alt: '', fit: 'cover' }),
     links: () => ({ title: '', items: [] }), discord: () => ({ url: '', text: '' }), login: () => ({ title: '', text: '' }),
-    apply: () => ({ title: '', text: '' }),
+    apply: () => ({ title: '', text: '' }), advent: () => ({ title: '', doors: Array(24).fill('') }),
   };
 
   const widgets = $derived(editing ? draft[editPage] : (data?.[page] ?? []));
@@ -73,6 +74,7 @@
     if (w.type === "links") return d.items.length > 0 || brand.links.length > 0;
     if (w.type === "tiles") return !!viewer?.areas?.length;
     if (w.type === "stats") return !!viewer?.personal?.length;
+    if (w.type === "advent") return festive.full && seasonDay().window;
     return true;
   }
   const shown = $derived(editing ? widgets : widgets.filter(filled));
@@ -342,6 +344,13 @@
     {/if}
     {#if current.type === 'login'}
       <label>{t('landingEdit.text')}<input bind:value={current.data.text} maxlength="300" placeholder={t('landing.signinText')} /></label>
+    {/if}
+    {#if current.type === 'advent'}
+      <strong class="small">{t('widget.adventDoors')}</strong>
+      <span class="muted small">{t('widget.adventDoorsHint')}</span>
+      {#each Array(24) as _, k (k)}
+        <label>{t('widget.adventDoor', { n: k + 1 })}<textarea rows="2" bind:value={current.data.doors[k]} maxlength="600"></textarea></label>
+      {/each}
     {/if}
     {#if current.type === 'apply'}
       <label>{t('landingEdit.text')}<input bind:value={current.data.text} maxlength="300" placeholder={t('apply.widgetText')} /></label>

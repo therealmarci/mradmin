@@ -63,7 +63,13 @@
     </button>
   {/if}
   <!-- The server: logo and name (Server -> Appearance) -->
-  <span class="brand"><img src={picture('icon')} alt="" width="24" height="24" /><span class="brand-name">{brand.name}</span></span>
+  <span class="brand"><span class="logo"><img src={picture('icon')} alt="" width="24" height="24" />
+    <!-- winter look (Season.svelte): a hat on the logo -->
+    <svg class="hat" viewBox="0 0 24 20" width="22" height="18" aria-hidden="true">
+      <path d="M3 15 C 6 5, 13 1, 19 4 C 21 6, 21 9, 20 11 L 18 15 Z" fill="#d42d38" />
+      <rect x="1.5" y="13.5" width="18" height="5" rx="2.5" fill="#fff" />
+      <circle cx="20" cy="11" r="2.6" fill="#fff" />
+    </svg></span><span class="brand-name">{brand.name}</span></span>
   <nav class="desktop">
     {#each items as item (item.path)}
       <button class="link" class:active={current === item.path} aria-current={current === item.path ? 'page' : undefined}
@@ -259,6 +265,22 @@
   .brand img {
     border-radius: 6px;
     object-fit: contain;
+  }
+  .logo {
+    position: relative;
+    display: flex;
+  }
+  .hat {
+    display: none;
+    position: absolute;
+    left: -6px;
+    top: -9px;
+    transform: rotate(-14deg);
+    pointer-events: none;
+    filter: drop-shadow(0 1px 1px rgb(0 0 0 / 30%));
+  }
+  :global(html.season-full) .hat {
+    display: block;
   }
 
   .brand-name {
