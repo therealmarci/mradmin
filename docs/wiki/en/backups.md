@@ -1,0 +1,129 @@
+# Backups
+
+MRadmin backs up your **worlds**, the **plugin folders** and the **server files** - at fixed times, before updates or at the push of a button. Each backup is **one complete ZIP file**, like with Backuper. Everything is set up in the browser under **Server → Backups**.
+
+> [!NOTE]
+> Planned backups are **off** at first. Switch them on: **Server → Configuration → Backups → Planned backups** (`backup.enabled: true`). Backing up by hand works without.
+
+## At a glance
+- **Jobs** decide *what* is backed up, *when* and *where to*. You can have several, e.g. "worlds hourly" and "everything daily".
+- **Targets** are the places backups go: a folder, an SFTP server (e.g. Hetzner Storage Box), S3 storage, Google Drive, OneDrive or Dropbox. A job can go to several targets at once.
+- **Retention:** MRadmin cleans up old backups itself - staggered by hours, days, weeks and months, plus a size limit per target. **Pinned** backups always stay.
+- **Restoring** works in the browser - everything or only single worlds, plugins or server files. The [starter](starter.md) puts the files back on the restart.
+
+## What is backed up?
+| Part | Content |
+|---|---|
+| **World data** | `level.dat`, player data (`players/`), `data/`, datapacks - belong to all worlds and come along as soon as a world is backed up |
+| **Worlds** | Each world on its own, default: all except MRpvp's arena world (MRpvp builds it again itself) |
+| **Plugins** | All folders in `plugins/` with configs and data. The plugin **JARs** only if you switch them on |
+| **Server files** | `server.properties`, `bukkit.yml`, `spigot.yml`, `config/` (Paper), whitelist, ops, bans, `mrserver.properties` |
+
+**Never backed up:** the starter's folder (`plugins/MRadmin/starter/`), `session.lock` and the backup folders themselves.
+
+**Exceptions** (per job, one pattern per line, relative to the server folder):
+
+| Pattern | Meaning |
+|---|---|
+| `logs/` | the folder and everything in it |
+| `*.lck` | wherever a file has this name |
+| `plugins/squaremap/web/` | the rendered map pictures (squaremap makes them again) |
+| `plugins/x/**/cache/` | `**` = any number of folders in between |
+
+New jobs come with sensible exceptions already (logs, map pictures, caches).
+
+> [!TIP]
+> So that no world ends up "half saved" in the backup, MRadmin saves all worlds before packing and switches automatic saving off until their files are packed - right after that it is on again. Packing runs beside the server thread. If the server still runs noticeably worse, slow down reading with **Read at most (MB/s)**.
+
+## When is a backup made?
+Per job:
+- **Fixed times** (e.g. 04:00 and 16:00, time zone `general.timezone`) **or every n hours** - or **only by hand**.
+- **Only if someone was online since the last backup** (default on): saves space on quiet nights.
+- **Before plugin and Paper updates** (default on): as soon as an update is downloaded that is installed on the next restart - at most once an hour.
+- **Before planned restarts** (default off): when the countdown starts.
+- **Back up now** in the browser or `/mradmin backup run <job>`.
+
+Only one backup runs at a time, more wait. If a restart countdown ends while a backup runs, the restart waits up to `backup.restart-wait-minutes` (default 10) for it - then the backup is stopped.
+
+## How long do backups stay?
+Per job: of each of the last **n hours, days, weeks and months** the newest backup stays (default 24 / 7 / 4 / 6). The very newest backup and **pinned** ones always stay.
+
+Per target there is also **At most (GB)**: above it, the oldest backups go until it fits.
+
+**Pin** (menu "⋯" at the backup) with a note like "before the update to 26.4": MRadmin never deletes this backup by itself.
+
+## Setting up targets
+
+### Folder
+A folder on this machine, relative to the server folder (default `backups`) or absolute - also a mounted NAS. It must not be the server folder itself and not lie inside a world or `plugins/`.
+
+### SFTP (e.g. Hetzner Storage Box)
+Server, port, user and password **or** private SSH key, plus the folder on the server. On the first **Test connection** MRadmin shows the **server's key** (`SHA256:…`). Compare it with the one of your provider and confirm it - from then on MRadmin only connects to exactly this server. If the key changes, every connection fails before the password is sent.
+
+> [!TIP]
+> Hetzner Storage Box: server `uXXXXX.your-storagebox.de`, user `uXXXXX`, port 23 (or 22). SFTP has to be switched on in the Storage Box's Robot interface.
+
+### S3
+Endpoint, region, bucket, optionally a folder, access key and secret key. Fits Amazon S3, Backblaze B2, Wasabi, Cloudflare R2, MinIO, Hetzner Object Storage and other S3-compatible storage. Some providers (e.g. MinIO) need **path-style addresses**.
+
+### Google Drive, OneDrive, Dropbox
+Each server uses **its own app** at the provider - MRtechnology has no access to your data. The guide is in the browser right in the target's window; in short:
+
+| Provider | Make the app | Enter |
+|---|---|---|
+| **Google Drive** | [Google Cloud Console](https://console.cloud.google.com/apis/credentials): project, enable the Google Drive API, consent screen "External" and **"In production"** (otherwise the sign-in expires after 7 days), OAuth client id of the type "TVs and Limited Input devices" | Client id and client secret |
+| **OneDrive** | [Microsoft Entra](https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade): app registration for all account types, "Allow public client flows" = Yes, permissions Files.ReadWrite.AppFolder, User.Read, offline_access | Application (client) ID, tenant `common` |
+| **Dropbox** | [App Console](https://www.dropbox.com/developers/apps): "Scoped access" + "App folder", permissions files.content.write, files.content.read, account_info.read | App key |
+
+Then click **Connect** at the target:
+- **Google Drive, OneDrive:** MRadmin shows a code - enter it on the provider's page and confirm, the window closes by itself.
+- **Dropbox:** open the link, allow the access, copy the code shown into the window.
+
+MRadmin only sees its own area: with Google Drive the files it makes itself (folder "MRadmin Backups"), with OneDrive and Dropbox the app folder (`Apps/<name of the app>`).
+
+## Restoring
+1. Click **Restore** at the backup.
+2. Choose the parts: everything or single worlds, plugins, world data, plugin JARs, server files.
+3. Choose when the server restarts for it (now or with a countdown) and confirm with a 2FA code, passkey or password.
+
+Then this happens:
+- MRadmin backs up **the state now** (pinned, "before restore of …"), so you can go back.
+- If the backup is not on this machine (SFTP, S3, cloud), MRadmin fetches it into the temporary folder (`backup.temp-folder`).
+- The server restarts. The **starter** replaces the chosen parts while Paper is down - the chosen folder is emptied first, so no newer files are left over.
+- The result shows afterwards in the console, the log and the Discord log. If it does not work (e.g. damaged file), the server starts with the state it had.
+
+A waiting restore can be **taken back** until the restart (notice at the top of the page).
+
+> [!WARNING]
+> Restoring needs the [starter](starter.md). Without it: **download** the backup, stop the server, unpack the ZIP in the server folder (the paths in the ZIP are the paths below the server folder) and start the server again.
+
+## Checking and downloading
+- **Check** (menu "⋯"): reads the whole backup, compares the checksum and every file in the ZIP. The result shows as "checked" or "damaged" at the backup.
+- **Download**: the ZIP right from the browser, also from SFTP, S3 or the cloud. Backups hold all plugin configs with their passwords and webhooks - so only those with `mradmin.backup.download` may.
+- "**n missing**" at a backup: these files were locked or unreadable while backing up (e.g. open in another program). Which ones, the console says.
+
+## Commands
+| Command | What | Permission |
+|---|---|---|
+| `/mradmin backup` | state: on/off, running backup, last and next backups per job | `mradmin.backup.view` |
+| `/mradmin backup list` | the newest 10 backups | `mradmin.backup.view` |
+| `/mradmin backup run <job>` | start a job now | `mradmin.backup.run` |
+| `/mradmin backup cancel` | stop the running backup | `mradmin.backup.run` |
+
+## Permissions
+| Permission | Group | May |
+|---|---|---|
+| `mradmin.backup.view` | support | see the page Backups and `/mradmin backup` |
+| `mradmin.backup.run` | staff | start jobs now, stop the running backup |
+| `mradmin.backup.manage` | admin | create and change jobs and targets, pin, check and delete backups |
+| `mradmin.backup.download` | admin | download backups |
+| `mradmin.backup.restore` | admin | restore backups |
+
+## Settings
+General values are in `config.yml` (section `backup`, in the browser under **Configuration → Backups**): `enabled`, `compression-level` (0-9, default 6), `max-mb-per-second`, `upload-mb-per-second`, `restart-wait-minutes`, `temp-folder`.
+
+Jobs and targets are in `plugins/MRadmin/backups.yml`. The page in the browser writes it; by hand works too (then `/mradmin reload`). The file holds passwords and access keys - keep it private.
+
+## Notices
+- **Discord log** (events `backup-done`, `backup-failed`, `backup-broken`, `backup-restore-planned`, `backup-restored`, `backup-restore-failed`) and the **log** in the browser.
+- **Team notice "Backup failed"** in the inbox (and as push/chat line, as chosen under Account → Notifications) - it is done as soon as the next backup of the job works.

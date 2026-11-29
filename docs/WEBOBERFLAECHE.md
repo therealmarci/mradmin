@@ -320,6 +320,7 @@ Unter **Server** stehen die Server selbst: der **Hauptserver** und - wenn einer 
 | **Leistung** | siehe [Health-Dashboard](#health-dashboard-mradminstatushealth) - beim Warteraum dieselbe Seite mit seinen Werten | `mradmin.status.health` |
 | **Wartung** | siehe [Wartung](#wartung) (nur beim Hauptserver - die Wartung gilt fürs ganze Netzwerk) | `mradmin.maintenance.view` |
 | **Plugins** | Versionen, Updates, Installieren - siehe [Plugins](#plugins-mradminversionsview); in derselben Tabelle auch alle anderen Plugins des Servers: mit hinterlegtem GitHub-Link prüft MRadmin alle 6 Stunden, ob es ein neueres Release gibt (nur Anzeige, keine Updates) | `mradmin.versions.view` |
+| **Backups** | (nur beim Hauptserver) laufendes Backup, Liste der Backups (wiederherstellen, herunterladen, anheften, prüfen, löschen), Aufträge und Ziele - siehe [Backups](wiki/backups.md) | `mradmin.backup.view` |
 | **Protokoll** | Ereignisse, Web-Aktionen und Konsolenausgabe dieses Servers (Web-Aktionen zum Warteraum - Neustart, Stopp, Befehle - stehen in seinem Protokoll) - siehe [Protokoll](#protokoll-mradminwebaudit) | `mradmin.web.audit` oder `mradmin.web.console.view` |
 | **Konsole** | Befehle ausführen - siehe [Konsole](#konsole-mradminwebconsoleexecute) | `mradmin.web.console.execute` |
 | **Konfiguration** | die `config.yml` der Plugins dieses Servers im Browser, ein Reiter pro Plugin (beim Hauptserver MRadmin und seine Plugins, beim Warteraum MRwaitroom) | `mradmin.config` |

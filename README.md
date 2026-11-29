@@ -36,7 +36,7 @@
 | Für Spieler | Für Admins |
 |---|---|
 | [Tickets & Reports](https://mrtechnology.marcelr.at/wiki/mradmin/report/) · [Spielerseite](https://mrtechnology.marcelr.at/wiki/mradmin/spielerseite/) | [Dashboard & Admin-Modus](https://mrtechnology.marcelr.at/wiki/mradmin/dashboard/) · [Tickets](https://mrtechnology.marcelr.at/wiki/mradmin/tickets/) · [Wartung](https://mrtechnology.marcelr.at/wiki/mradmin/wartung/) · [Ankündigungen](https://mrtechnology.marcelr.at/wiki/mradmin/ankuendigungen/) |
-| | [Weboberfläche](https://mrtechnology.marcelr.at/wiki/mradmin/web/) · [Plugins & Updates](https://mrtechnology.marcelr.at/wiki/mradmin/plugins/) · [Karte](https://mrtechnology.marcelr.at/wiki/mradmin/karte/) |
+| | [Weboberfläche](https://mrtechnology.marcelr.at/wiki/mradmin/web/) · [Plugins & Updates](https://mrtechnology.marcelr.at/wiki/mradmin/plugins/) · [Karte](https://mrtechnology.marcelr.at/wiki/mradmin/karte/) · [Backups](https://mrtechnology.marcelr.at/wiki/mradmin/backups/) |
 | | [Befehle](https://mrtechnology.marcelr.at/wiki/mradmin/befehle/) · [Permissions](https://mrtechnology.marcelr.at/wiki/mradmin/permissions/) · [Permissions aller Plugins](https://mrtechnology.marcelr.at/wiki/mradmin/alle-permissions/) · [Konfiguration](https://mrtechnology.marcelr.at/wiki/mradmin/konfiguration/) · [Häufige Fragen](https://mrtechnology.marcelr.at/wiki/mradmin/faq/) |
 
 Die Seiten liegen als Markdown in [`docs/wiki/`](docs/wiki/) (Seitenbaum: [`docs/wiki/index.yml`](docs/wiki/index.yml)), dazu [`docs/WEBOBERFLAECHE.md`](docs/WEBOBERFLAECHE.md) und [`docs/PERMISSIONS.md`](docs/PERMISSIONS.md).

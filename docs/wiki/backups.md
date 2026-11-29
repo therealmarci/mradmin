@@ -1,0 +1,129 @@
+# Backups
+
+MRadmin sichert deine **Welten**, die **Plugin-Ordner** und die **Server-Dateien** - zu festen Zeiten, vor Updates oder per Knopfdruck. Jedes Backup ist **eine vollständige ZIP-Datei**, wie bei Backuper. Eingestellt wird alles im Browser unter **Server → Backups**.
+
+> [!NOTE]
+> Geplante Backups sind anfangs **aus**. Einschalten: **Server → Konfiguration → Backups → Geplante Backups** (`backup.enabled: true`). Von Hand sichern geht auch ohne.
+
+## Auf einen Blick
+- **Aufträge** legen fest, *was* gesichert wird, *wann* und *wohin*. Du kannst mehrere haben, z.B. „Welten stündlich“ und „alles täglich“.
+- **Ziele** sind die Orte, an denen Backups landen: ein Ordner, ein SFTP-Server (z.B. Hetzner Storage Box), ein S3-Speicher, Google Drive, OneDrive oder Dropbox. Ein Auftrag kann an mehrere Ziele gleichzeitig gehen.
+- **Aufbewahrung:** Alte Backups räumt MRadmin selbst weg - gestaffelt nach Stunden, Tagen, Wochen und Monaten, dazu eine Größengrenze pro Ziel. **Angeheftete** Backups bleiben immer.
+- **Wiederherstellen** geht im Browser - ganz oder nur einzelne Welten, Plugins oder Server-Dateien. Der [Starter](starter.md) spielt die Dateien beim Neustart ein.
+
+## Was wird gesichert?
+| Teil | Inhalt |
+|---|---|
+| **Weltdaten** | `level.dat`, Spielerdaten (`players/`), `data/`, Datapacks - gehören zu allen Welten und kommen mit, sobald eine Welt gesichert wird |
+| **Welten** | Jede Welt einzeln wählbar, Standard: alle außer der Arena-Welt von MRpvp (die baut MRpvp selbst wieder auf) |
+| **Plugins** | Alle Ordner in `plugins/` mit Configs und Daten. Die Plugin-**JARs** nur, wenn du sie zuschaltest |
+| **Server-Dateien** | `server.properties`, `bukkit.yml`, `spigot.yml`, `config/` (Paper), Whitelist, Ops, Bans, `mrserver.properties` |
+
+**Nie gesichert:** der Ordner des Starters (`plugins/MRadmin/starter/`), `session.lock` und die Backup-Ordner selbst.
+
+**Ausnahmen** (pro Auftrag, ein Muster pro Zeile, relativ zum Serverordner):
+
+| Muster | Bedeutung |
+|---|---|
+| `logs/` | der Ordner und alles darin |
+| `*.lck` | überall, wo eine Datei so heißt |
+| `plugins/squaremap/web/` | die gerenderten Kartenbilder (macht squaremap neu) |
+| `plugins/x/**/cache/` | `**` = beliebig viele Ordner dazwischen |
+
+Neue Aufträge bringen sinnvolle Ausnahmen schon mit (Logs, Kartenbilder, Caches).
+
+> [!TIP]
+> Damit die Welt nicht „halb gespeichert“ im Backup landet, speichert MRadmin vor dem Packen alle Welten und schaltet das automatische Speichern aus, bis ihre Dateien gepackt sind - danach sofort wieder an. Das Packen läuft neben dem Server-Thread. Läuft der Server trotzdem spürbar schlechter, bremse das Lesen mit **Lesen höchstens (MB/s)**.
+
+## Wann wird gesichert?
+Pro Auftrag:
+- **Feste Uhrzeiten** (z.B. 04:00 und 16:00, Zeitzone `general.timezone`) **oder alle n Stunden** - oder **nur von Hand**.
+- **Nur wenn seit dem letzten Backup jemand online war** (Standard an): spart Platz in ruhigen Nächten.
+- **Vor Plugin- und Paper-Updates** (Standard an): sobald ein Update heruntergeladen ist, das beim nächsten Neustart eingespielt wird - höchstens einmal pro Stunde.
+- **Vor geplanten Neustarts** (Standard aus): beim Start des Countdowns.
+- **Jetzt sichern** im Browser oder `/mradmin backup run <auftrag>`.
+
+Es läuft immer nur ein Backup gleichzeitig, weitere warten. Endet ein Neustart-Countdown, während ein Backup läuft, wartet der Neustart bis zu `backup.restart-wait-minutes` (Standard 10) darauf - danach wird das Backup abgebrochen.
+
+## Wie lange bleiben Backups?
+Pro Auftrag gilt: Von jeder der letzten **n Stunden, Tage, Wochen und Monate** bleibt das jeweils neueste Backup (Standard 24 / 7 / 4 / 6). Das allerneueste Backup und **angeheftete** bleiben immer.
+
+Pro Ziel gibt es zusätzlich **Höchstens (GB)**: Wird es überschritten, gehen die ältesten Backups, bis es passt.
+
+**Anheften** (Menü „⋯“ am Backup) mit einer Notiz wie „vor dem Update auf 26.4“: Dieses Backup löscht MRadmin nie von selbst.
+
+## Ziele einrichten
+
+### Ordner
+Ein Ordner auf diesem Rechner, relativ zum Serverordner (Standard `backups`) oder absolut - auch ein eingehängtes NAS. Er darf nicht der Serverordner selbst sein und nicht in einer Welt oder in `plugins/` liegen.
+
+### SFTP (z.B. Hetzner Storage Box)
+Server, Port, Benutzer und Passwort **oder** privater SSH-Schlüssel, dazu der Ordner auf dem Server. Beim ersten **Verbindung testen** zeigt MRadmin den **Schlüssel des Servers** (`SHA256:…`). Vergleiche ihn mit dem deines Anbieters und bestätige ihn - danach verbindet sich MRadmin nur noch mit genau diesem Server. Ändert sich der Schlüssel, schlägt jede Verbindung fehl, bevor das Passwort gesendet wird.
+
+> [!TIP]
+> Hetzner Storage Box: Server `uXXXXX.your-storagebox.de`, Benutzer `uXXXXX`, Port 23 (oder 22). SFTP muss in der Robot-Oberfläche der Storage Box eingeschaltet sein.
+
+### S3
+Endpunkt, Region, Bucket, optional ein Unterordner, Access Key und Secret Key. Passt zu Amazon S3, Backblaze B2, Wasabi, Cloudflare R2, MinIO, Hetzner Object Storage und anderen S3-kompatiblen Speichern. **Pfad-Adressen** brauchen manche Anbieter (z.B. MinIO).
+
+### Google Drive, OneDrive, Dropbox
+Jeder Server nutzt **seine eigene App** beim Anbieter - MRtechnology hat keinen Zugriff auf deine Daten. Die Anleitung steht im Browser direkt im Fenster des Ziels; kurz:
+
+| Anbieter | App anlegen | Eintragen |
+|---|---|---|
+| **Google Drive** | [Google Cloud Console](https://console.cloud.google.com/apis/credentials): Projekt, Google Drive API aktivieren, Zustimmungsbildschirm „Extern“ und **„In Produktion“** (sonst läuft die Anmeldung nach 7 Tagen ab), OAuth-Client-ID vom Typ „Fernseher und Geräte mit begrenzter Eingabe“ | Client-ID und Client-Secret |
+| **OneDrive** | [Microsoft Entra](https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade): App-Registrierung für alle Kontotypen, „Öffentliche Clientflows zulassen“ = Ja, Berechtigungen Files.ReadWrite.AppFolder, User.Read, offline_access | Anwendungs-(Client)-ID, Tenant `common` |
+| **Dropbox** | [App Console](https://www.dropbox.com/developers/apps): „Scoped access“ + „App folder“, Berechtigungen files.content.write, files.content.read, account_info.read | App key |
+
+Danach am Ziel auf **Verbinden** klicken:
+- **Google Drive, OneDrive:** MRadmin zeigt einen Code - auf der Seite des Anbieters eingeben und bestätigen, das Fenster schließt sich von selbst.
+- **Dropbox:** Link öffnen, Zugriff erlauben, den angezeigten Code ins Fenster kopieren.
+
+MRadmin sieht nur seinen eigenen Bereich: bei Google Drive die Dateien, die es selbst anlegt (Ordner „MRadmin Backups“), bei OneDrive und Dropbox den App-Ordner (`Apps/<Name der App>`).
+
+## Wiederherstellen
+1. Am Backup auf **Wiederherstellen** klicken.
+2. Teile wählen: alles oder einzelne Welten, Plugins, Weltdaten, Plugin-JARs, Server-Dateien.
+3. Zeitpunkt für den Neustart wählen (sofort oder mit Countdown) und mit 2FA-Code, Passkey oder Passwort bestätigen.
+
+Dann passiert Folgendes:
+- MRadmin sichert **den jetzigen Stand** (angeheftet, „before restore of …“), damit du zurück kannst.
+- Liegt das Backup nicht auf diesem Rechner (SFTP, S3, Cloud), holt MRadmin es in den Zwischenordner (`backup.temp-folder`).
+- Der Server startet neu. Der **Starter** ersetzt die gewählten Teile, solange Paper aus ist - der gewählte Ordner wird dabei vorher geleert, damit keine neueren Dateien übrig bleiben.
+- Das Ergebnis steht danach in der Konsole, im Protokoll und im Discord-Log. Klappt es nicht (z.B. Datei beschädigt), startet der Server mit dem bisherigen Stand.
+
+Eine wartende Wiederherstellung lässt sich bis zum Neustart **zurücknehmen** (Hinweis oben auf der Seite).
+
+> [!WARNING]
+> Wiederherstellen braucht den [Starter](starter.md). Ohne ihn: Backup **herunterladen**, Server stoppen, die ZIP im Serverordner entpacken (die Pfade in der ZIP sind die Pfade unter dem Serverordner) und den Server wieder starten.
+
+## Prüfen und herunterladen
+- **Prüfen** (Menü „⋯“): liest das ganze Backup, vergleicht die Prüfsumme und jede Datei in der ZIP. Das Ergebnis steht als „geprüft“ oder „beschädigt“ am Backup.
+- **Herunterladen**: die ZIP direkt aus dem Browser, auch von SFTP, S3 oder der Cloud. Die Backups enthalten alle Plugin-Configs samt Passwörtern und Webhooks - deshalb darf das nur, wer `mradmin.backup.download` hat.
+- „**n fehlen**“ am Backup: Diese Dateien waren beim Sichern gesperrt oder nicht lesbar (z.B. von einem anderen Programm geöffnet). Welche, steht in der Konsole.
+
+## Befehle
+| Befehl | Was | Permission |
+|---|---|---|
+| `/mradmin backup` | Zustand: an/aus, laufendes Backup, letzte und nächste Backups pro Auftrag | `mradmin.backup.view` |
+| `/mradmin backup list` | die neuesten 10 Backups | `mradmin.backup.view` |
+| `/mradmin backup run <auftrag>` | Auftrag jetzt starten | `mradmin.backup.run` |
+| `/mradmin backup cancel` | laufendes Backup abbrechen | `mradmin.backup.run` |
+
+## Permissions
+| Permission | Gruppe | Darf |
+|---|---|---|
+| `mradmin.backup.view` | support | Seite Backups und `/mradmin backup` ansehen |
+| `mradmin.backup.run` | staff | Aufträge jetzt starten, laufendes Backup abbrechen |
+| `mradmin.backup.manage` | admin | Aufträge und Ziele anlegen und ändern, Backups anheften, prüfen und löschen |
+| `mradmin.backup.download` | admin | Backups herunterladen |
+| `mradmin.backup.restore` | admin | Backups wiederherstellen |
+
+## Einstellungen
+Allgemeine Werte stehen in der `config.yml` (Abschnitt `backup`, im Browser unter **Konfiguration → Backups**): `enabled`, `compression-level` (0-9, Standard 6), `max-mb-per-second`, `upload-mb-per-second`, `restart-wait-minutes`, `temp-folder`.
+
+Aufträge und Ziele stehen in `plugins/MRadmin/backups.yml`. Die Seite im Browser schreibt sie; von Hand geht es auch (danach `/mradmin reload`). Die Datei enthält Passwörter und Zugangsschlüssel - halte sie privat.
+
+## Meldungen
+- **Discord-Log** (Ereignisse `backup-done`, `backup-failed`, `backup-broken`, `backup-restore-planned`, `backup-restored`, `backup-restore-failed`) und **Protokoll** im Browser.
+- **Team-Meldung „Backup fehlgeschlagen“** im Posteingang (und als Push/Chatzeile, je nach Wahl unter Konto → Benachrichtigungen) - sie erledigt sich, sobald das nächste Backup des Auftrags klappt.

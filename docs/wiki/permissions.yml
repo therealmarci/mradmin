@@ -113,6 +113,16 @@ mradmin.map.admin:
   de: "`/mradmin map [setup]` - Zustand der Karte und von squaremap, squaremap neu einrichten; im Adminportal die Schalter Karte und Spieler auf der Karte"
 mradmin.server.setup:
   de: "`/mradmin starter setup` - Start-Dateien (`mrserver.sh`, `mrserver.cmd`) in den Server-Ordner schreiben"
+mradmin.backup.view:
+  de: "Backups: Seite Server → Backups und `/mradmin backup [list]` ansehen"
+mradmin.backup.run:
+  de: "Backups: Auftrag jetzt starten und laufendes Backup abbrechen (Browser, `/mradmin backup run|cancel`)"
+mradmin.backup.manage:
+  de: "Backups: Aufträge und Ziele anlegen und ändern, Backups anheften, prüfen und löschen"
+mradmin.backup.download:
+  de: "Backups herunterladen (enthalten alle Plugin-Configs samt Passwörtern)"
+mradmin.backup.restore:
+  de: "Backups wiederherstellen - beim nächsten Neustart über den Starter, mit erneuter Bestätigung"
 mradmin.appearance:
   de: "Weboberfläche: Aussehen ändern - Name, Logo, Browser-Symbol, Akzentfarbe und Fußzeile (Server → Aussehen)"
 mradmin.applications:

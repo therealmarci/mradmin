@@ -20,6 +20,7 @@
 | `/mradmin map [setup]` | Link to the map of the player page · for admins the state of squaremap, set up squaremap again | `mradmin.map` · `mradmin.map.admin` |
 | `/mradmin restart [time\|now\|cancel] [reason]` · `stop [time\|now\|cancel] [reason]` | Restart or stop the server with a countdown (optionally with a reason), cancel the countdown | `mradmin.server.restart` |
 | `/mradmin starter [setup [mode]]` | State of the [starter](starter.md), next planned restart, Paper update · set up the starter in the server folder | `mradmin.server.restart` · `mradmin.server.setup` |
+| `/mradmin backup [list\|run <job>\|cancel]` | [Backups](backups.md): state, the newest backups, start a job now, stop the running backup | `mradmin.backup.view` · `mradmin.backup.run` |
 | `/mradmin reload` · `version` | Reload config and language files · version | `mradmin.admin.reload` · `mradmin.version` |
 
 Details: [Maintenance](wartung.md), [Announcements](ankuendigungen.md), [Dashboard & admin mode](dashboard.md), web commands under [Web interface](/docs/WEBOBERFLAECHE.md#setup).

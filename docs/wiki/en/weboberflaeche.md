@@ -213,6 +213,7 @@ Under **Server** are the servers themselves: the **main server** and - if one is
 | **Performance** | see [Health dashboard](#health-dashboard-mradminstatushealth) - for the waiting room the same page with its values | `mradmin.status.health` |
 | **Maintenance** | see [Maintenance](#maintenance) (main server only - the maintenance is for the whole network) | `mradmin.maintenance.view` |
 | **Plugins** | versions, updates, installing - see [Plugins](#plugins-mradminversionsview); in the same table also all other plugins of the server: with a GitHub link stored, MRadmin checks every 6 hours whether there is a newer release (view only, no updates) | `mradmin.versions.view` |
+| **Backups** | (main server only) running backup, list of backups (restore, download, pin, check, delete), jobs and targets - see [Backups](backups.md) | `mradmin.backup.view` |
 | **Log** | events, web actions and console output of this server (web actions about the waiting room - restart, stop, commands - are in its log) - see [Log](#log-mradminwebaudit) | `mradmin.web.audit` or `mradmin.web.console.view` |
 | **Console** | run commands - see [Console](#console-mradminwebconsoleexecute) | `mradmin.web.console.execute` |
 | **Configuration** | the `config.yml` of the plugins of this server in the browser, one tab per plugin (main server: MRadmin and its plugins, waiting room: MRwaitroom) | `mradmin.config` |
