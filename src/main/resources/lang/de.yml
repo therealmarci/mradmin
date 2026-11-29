@@ -1140,4 +1140,5 @@ advent-closed: "<prefix><hover:show_text:'<gray>Vom 1. Dezember bis 6. Januar.'>
 events-status: "<prefix><gold>Festliche Events <gray>(<mode>) <hover:show_text:'<gray>Datum: <date> <test><newline>Schnee aktiv: <snow><newline>Offene Türchen: <advent><newline>Gruß heute: <greeting><newline>Feuerwerk heute: <fireworks>'><dark_gray>[Details]</dark_gray></hover>"
 events-testdate-set: "<prefix><hover:show_text:'<gray>Schnee folgt erst nach einem Neustart. Mit /mradmin events testdate off zurück zum echten Datum.'><yellow>Testdatum <white><date></white> gesetzt.</hover>"
 events-testdate-off: "<prefix><green>Testdatum entfernt - es gilt wieder das echte Datum."
-events-usage: "<prefix><red>/mradmin events [testdate <JJJJ-MM-TT|off>]"
+events-usage: "<prefix><red>/mradmin events [testdate <JJJJ-MM-TT|off> | fixgrass]"
+events-fixgrass: "<prefix><hover:show_text:'<gray>Gras, Myzel und Podsol, die noch verschneit aussahen, obwohl kein Schnee mehr darauf liegt (in allen geladenen Chunks).'><green><n> Blöcke repariert.</hover>"

@@ -43,4 +43,4 @@ What the winter look shows in the browser is described in the guide of the [web 
 
 ### Trying it out
 
-`/mradmin events` shows the state (date, snow active, open doors, greeting and fireworks today). `/mradmin events testdate 2026-12-24` sets the date of the events in game (kept across restarts, the snow needs a restart), `/mradmin events testdate off` ends it. In the browser `?season-date=2026-12-24` in the address does the same.
+`/mradmin events` shows the state (date, snow active, open doors, greeting and fireworks today). `/mradmin events testdate 2026-12-24` sets the date of the events in game (kept across restarts, the snow needs a restart), `/mradmin events testdate off` ends it. `/mradmin events fixgrass` repairs grass, mycelium and podzol in all loaded chunks that still look snowy although no snow lies on them. In the browser `?season-date=2026-12-24` in the address does the same.

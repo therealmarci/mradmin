@@ -410,10 +410,48 @@ public final class FestiveSnow implements Listener {
             Block b = world.getBlockAt((cx << 4) | (packed & 15), (packed >>> 8) - 2048, (cz << 4) | ((packed >> 4) & 15));
             if (b.getType() == Material.SNOW) {
                 b.setType(Material.AIR, false);
+                // without physics the block below (grass, mycelium, podzol) would keep its snowy look
+                unsnow(b.getRelative(org.bukkit.block.BlockFace.DOWN));
                 removed++;
             }
         }
         return removed;
+    }
+
+    /** A block that shows snow on top (grass, mycelium, podzol) without snow above gets its normal look back. */
+    private static boolean unsnow(Block block) {
+        if (block.getBlockData() instanceof org.bukkit.block.data.Snowable snowable && snowable.isSnowy()) {
+            Material above = block.getRelative(org.bukkit.block.BlockFace.UP).getType();
+            if (above != Material.SNOW && above != Material.SNOW_BLOCK && above != Material.POWDER_SNOW) {
+                snowable.setSnowy(false);
+                block.setBlockData(snowable, false);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Repairs grass, mycelium and podzol that still look snowy although no snow lies on them (left from removing the
+     * event snow before this was fixed) - in all loaded chunks of the overworlds. @return blocks repaired
+     */
+    public int repairGrass() {
+        int repaired = 0;
+        for (World world : overworlds()) {
+            for (Chunk chunk : world.getLoadedChunks()) {
+                int bx = chunk.getX() << 4;
+                int bz = chunk.getZ() << 4;
+                for (int x = 0; x < 16; x++) {
+                    for (int z = 0; z < 16; z++) {
+                        Block top = world.getHighestBlockAt(bx + x, bz + z);
+                        if (unsnow(top) || unsnow(top.getRelative(org.bukkit.block.BlockFace.DOWN))) {
+                            repaired++;
+                        }
+                    }
+                }
+            }
+        }
+        return repaired;
     }
 
     // ------------------------------------------------------------------ worlds

@@ -43,4 +43,4 @@ Was der Winterlook im Browser zeigt, steht in der Anleitung der [Weboberfläche]
 
 ### Ausprobieren
 
-`/mradmin events` zeigt den Stand (Datum, Schnee aktiv, offene Türchen, Gruß und Feuerwerk heute). Mit `/mradmin events testdate 2026-12-24` stellst du das Datum der Events im Spiel um (bleibt auch über Neustarts, für den Schnee braucht es einen Neustart), `/mradmin events testdate off` beendet es. Im Browser geht dasselbe mit `?season-date=2026-12-24` in der Adresse.
+`/mradmin events` zeigt den Stand (Datum, Schnee aktiv, offene Türchen, Gruß und Feuerwerk heute). Mit `/mradmin events testdate 2026-12-24` stellst du das Datum der Events im Spiel um (bleibt auch über Neustarts, für den Schnee braucht es einen Neustart), `/mradmin events testdate off` beendet es. `/mradmin events fixgrass` repariert in allen geladenen Chunks Gras, Myzel und Podsol, die noch verschneit aussehen, obwohl kein Schnee mehr darauf liegt. Im Browser geht dasselbe mit `?season-date=2026-12-24` in der Adresse.
