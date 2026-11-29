@@ -163,7 +163,15 @@ public final class TeamNotices implements Listener {
      * @param who  extra filter on the receivers (null = everyone allowed), e.g. only the one who claimed a ticket
      */
     public void send(String kind, String ref, String text, String url, Predicate<UUID> who, Object... placeholders) {
-        send(kind, ref, url, who, texts(text, placeholders), true);
+        send(kind, ref, url, who, texts(text, placeholders), true, 0);
+    }
+
+    /**
+     * A notice of a kind with levels ({@link PushService#LEVELED}): each member gets it on the channels whose chosen
+     * level reaches {@code level} (PushService.HIGH, MEDIUM, LOW).
+     */
+    public void sendLevel(String kind, int level, String ref, String text, String url, Object... placeholders) {
+        send(kind, ref, url, null, texts(text, placeholders), true, level);
     }
 
     /**
@@ -171,7 +179,7 @@ public final class TeamNotices implements Listener {
      * line in the game - the module tells the team there itself (e.g. MRchunks with its teleport button).
      */
     public void sendReport(String kind, String ref, String text, String url, Object... placeholders) {
-        send(kind, ref, url, null, texts(text, placeholders), false);
+        send(kind, ref, url, null, texts(text, placeholders), false, 0);
     }
 
     private Map<String, String[]> texts(String text, Object... placeholders) {
@@ -186,13 +194,18 @@ public final class TeamNotices implements Listener {
 
     /** A notice with its texts per language (language -> [title, body]), e.g. from a module. Server thread. */
     public void send(String kind, String ref, String url, Predicate<UUID> who, Map<String, String[]> texts) {
-        send(kind, ref, url, who, texts, true);
+        send(kind, ref, url, who, texts, true, 0);
     }
 
     /** Like {@link #send(String, String, String, Predicate, Map)}; {@code line} = false: no line in the game. */
     public void send(String kind, String ref, String url, Predicate<UUID> who, Map<String, String[]> texts, boolean line) {
+        send(kind, ref, url, who, texts, line, 0);
+    }
+
+    private void send(String kind, String ref, String url, Predicate<UUID> who, Map<String, String[]> texts, boolean line,
+                      int level) {
         if (!Bukkit.isPrimaryThread()) {
-            Bukkit.getScheduler().runTask(plugin, () -> send(kind, ref, url, who, texts, line));
+            Bukkit.getScheduler().runTask(plugin, () -> send(kind, ref, url, who, texts, line, level));
             return;
         }
         PushService push = push();
@@ -208,11 +221,11 @@ public final class TeamNotices implements Listener {
         }
         // Push in the server language, as before.
         String server = messages().serverLanguage();
-        push.notify(kind, notice.title(server), notice.body(server), url, who);
+        push.notify(kind, notice.title(server), notice.body(server), url, who, level);
         if (line && k.game() == Game.LINE) {
             for (Player player : Bukkit.getOnlinePlayers()) {
                 if (!Npcs.is(player) && (who == null || who.test(player.getUniqueId())) && push.allowed(player, k)
-                        && wantsGame(player.getUniqueId(), kind)) {
+                        && !muted(player.getUniqueId()) && push.wants(player.getUniqueId(), k, Channel.GAME, level)) {
                     pending.computeIfAbsent(player.getUniqueId(), x -> new ArrayList<>())
                             .add(new Pending(notice, System.currentTimeMillis()));
                 }
@@ -222,7 +235,7 @@ public final class TeamNotices implements Listener {
         List<UUID> accounts = plugin.web().auth().accounts().stream().map(a -> a.id()).toList();
         Thread.ofVirtual().name("MRadmin-TeamNotice").start(() -> {
             for (UUID account : accounts) {
-                if ((who == null || who.test(account)) && push.allowed(account, k) && push.wants(account, k, Channel.INBOX)) {
+                if ((who == null || who.test(account)) && push.allowed(account, k) && push.wants(account, k, Channel.INBOX, level)) {
                     notice.to.add(account);
                 }
             }

@@ -13,6 +13,7 @@
   let dialog = $state();
   let backup = $state(null);
   let chosen = $state([]);
+  let extra = $state([]);
   let delay = $state(0);
   let code = $state('');
   let password = $state('');
@@ -21,9 +22,11 @@
 
   const KINDS = ['world-data', 'world', 'plugin', 'plugin-files', 'server'];
 
-  export function open(b) {
+  /** ids: preselected part ids or "path:<folder/ or file>" (null = everything); labels: their names. */
+  export function open(b, ids = null, labels = null) {
     backup = b;
-    chosen = b.parts.map((p) => p.id);
+    extra = (ids ?? []).map((id, i) => ({ id, label: labels?.[i] ?? id })).filter((x) => x.id.startsWith('path:'));
+    chosen = ids ? [...ids] : b.parts.map((p) => p.id);
     delay = data.restartDelays?.[0] ?? 0;
     code = '';
     password = '';
@@ -34,7 +37,7 @@
   const close = () => dialog?.close();
   const label = (p) => p.kind === 'world-data' ? t('bk.part.world-data') : p.kind === 'plugin-files' ? t('bk.part.plugin-files')
     : p.kind === 'server' ? t('bk.part.server') : p.label;
-  const all = $derived(backup ? chosen.length === backup.parts.length : false);
+  const all = $derived(backup ? backup.parts.every((p) => chosen.includes(p.id)) : false);
 
   function toggle(id) {
     chosen = chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id];
@@ -69,8 +72,16 @@
       {#if error}<div class="error">{error}</div>{/if}
 
       <div class="parts">
+        {#if extra.length}
+          <div class="group">
+            <span class="group-title">{t('bk.restore.picked')}</span>
+            {#each extra as x (x.id)}
+              <label class="switch"><input type="checkbox" checked={chosen.includes(x.id)} onchange={() => toggle(x.id)} /> <span class="mono">{x.label}</span></label>
+            {/each}
+          </div>
+        {/if}
         <label class="switch all"><input type="checkbox" checked={all}
-          onchange={(e) => (chosen = e.currentTarget.checked ? backup.parts.map((p) => p.id) : [])} /> <strong>{t('bk.restore.all')}</strong></label>
+          onchange={(e) => (chosen = e.currentTarget.checked ? [...new Set([...chosen, ...backup.parts.map((p) => p.id)])] : chosen.filter((c) => c.startsWith('path:')))} /> <strong>{t('bk.restore.all')}</strong></label>
         {#each KINDS as kind (kind)}
           {@const parts = backup.parts.filter((p) => p.kind === kind)}
           {#if parts.length}
@@ -238,5 +249,10 @@
   }
   .small {
     font-size: 0.85rem;
+  }
+  .mono {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
   }
 </style>

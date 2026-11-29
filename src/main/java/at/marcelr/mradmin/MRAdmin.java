@@ -537,6 +537,13 @@ public final class MRAdmin extends JavaPlugin implements Listener {
         }
     }
 
+    /** A team notice of a kind with levels (backups): PushService.HIGH, MEDIUM or LOW. */
+    public void pushLevel(String kind, int level, String ref, String text, String url, Object... placeholders) {
+        if (notices != null) {
+            notices.sendLevel(kind, level, ref, text, url, placeholders);
+        }
+    }
+
     /** Team notices: inbox, push and short lines in the game. */
     public at.marcelr.mradmin.notify.TeamNotices notices() {
         return notices;

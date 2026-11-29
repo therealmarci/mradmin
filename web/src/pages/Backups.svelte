@@ -1,14 +1,16 @@
 <script>
-  // Server -> Backups: what runs now, the list of backups (pin, check, download, restore, delete), the jobs (what,
-  // when, where to) and the targets (folder, SFTP, S3, Google Drive, OneDrive, Dropbox). Everything checked again by
-  // the server (BackupRoutes.java); secrets of the targets never come to the page.
+  // Server -> Backups. On top the key figures (planned on/off, next and last backup, space) and what runs right now;
+  // in the middle the backup browser - a time line of all backups, the list by day and the chosen backup with its
+  // content tree; on the right the jobs and the targets. Everything is checked again by the server
+  // (BackupRoutes.java); secrets of the targets never come to the page.
   import { untrack } from 'svelte';
   import { api } from '../lib/api.js';
   import { t, errorText } from '../lib/i18n.js';
   import { dateTime, ago } from '../lib/format.js';
   import Toast from '../components/Toast.svelte';
-  import FilterChips from '../components/FilterChips.svelte';
-  import BackupJobDialog from '../components/BackupJobDialog.svelte';
+  import Timeline from '../components/backup/Timeline.svelte';
+  import BackupDetail from '../components/backup/BackupDetail.svelte';
+  import JobWizard from '../components/backup/JobWizard.svelte';
   import BackupTargetDialog from '../components/BackupTargetDialog.svelte';
   import BackupRestoreDialog from '../components/BackupRestoreDialog.svelte';
 
@@ -19,17 +21,22 @@
   let message = $state('');
   let tone = $state('good');
   let busy = $state(false);
-  let filter = $state('all');
+  let selected = $state(null);
+  let jobFilter = $state('all');
+  let range = $state(14);
   let tests = $state({});
 
-  let jobDialog = $state();
+  let wizard = $state();
   let targetDialog = $state();
   let restoreDialog = $state();
+
+  const PALETTE = ['var(--series-1)', 'var(--series-2)', 'var(--series-3)', '#9b6bd6', '#d9a520', '#2bb3b3'];
 
   async function load() {
     try {
       data = await api('GET', '/backups');
       error = '';
+      if (!selected || !data.backups.some((b) => b.id === selected)) selected = data.backups[0]?.id ?? null;
     } catch (e) {
       error = errorText(e);
     }
@@ -41,8 +48,8 @@
     let ticks = 0;
     const timer = setInterval(() => {
       ticks++;
-      const busyNow = untrack(() => !!(data?.progress || data?.queue?.length));
-      if (document.visibilityState === 'visible' && (busyNow || ticks % 5 === 0)) load();
+      const running = untrack(() => !!(data?.progress || data?.queue?.length));
+      if (document.visibilityState === 'visible' && (running || ticks % 5 === 0)) load();
     }, 2000);
     return () => clearInterval(timer);
   });
@@ -68,10 +75,6 @@
     }
   }
 
-  const may = $derived(data?.may ?? {});
-  const targetName = (id) => data?.targets.find((x) => x.id === id)?.name ?? id;
-  const jobName = (id) => data?.jobs.find((x) => x.id === id)?.name ?? id;
-
   function size(bytes) {
     if (bytes == null || bytes < 0) return '–';
     if (bytes < 1024) return bytes + ' B';
@@ -85,45 +88,43 @@
     return (v >= 100 ? v.toFixed(0) : v.toFixed(1)).replace('.', t('bk.decimal')) + ' ' + units[u];
   }
 
-  const shown = $derived(!data ? [] : data.backups.filter((b) => filter === 'all' || (filter === 'pinned' ? b.pinned : b.job === filter)));
-  const filters = $derived(!data ? [] : [
-    { id: 'all', label: t('bk.filter.all'), n: data.backups.length },
-    ...data.jobs.map((j) => ({ id: j.id, label: j.name, n: data.backups.filter((b) => b.job === j.id).length })),
-    ...(data.backups.some((b) => b.pinned) ? [{ id: 'pinned', label: t('bk.filter.pinned'), n: data.backups.filter((b) => b.pinned).length }] : []),
-  ]);
-
+  const may = $derived(data?.may ?? {});
+  const colors = $derived(Object.fromEntries((data?.jobs ?? []).map((j, i) => [j.id, PALETTE[i % PALETTE.length]])));
+  const colorOf = (job) => colors[job] ?? 'var(--muted)';
+  const backup = $derived(data?.backups.find((b) => b.id === selected) ?? null);
+  const list = $derived(!data ? [] : data.backups.filter((b) => jobFilter === 'all' || (jobFilter === 'pinned' ? b.pinned : b.job === jobFilter)));
+  const byDay = $derived.by(() => {
+    const groups = [];
+    for (const b of list) {
+      const day = new Date(b.time).toDateString();
+      if (!groups.length || groups.at(-1).day !== day) groups.push({ day, time: b.time, items: [] });
+      groups.at(-1).items.push(b);
+    }
+    return groups;
+  });
+  const dayLabel = (time) => {
+    const d = new Date(time).toDateString();
+    if (d === new Date().toDateString()) return t('bk.day.today');
+    if (d === new Date(Date.now() - 86_400_000).toDateString()) return t('bk.day.yesterday');
+    return new Date(time).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  };
+  const nextJob = $derived((data?.jobs ?? []).filter((j) => j.next > 0).sort((a, b) => a.next - b.next)[0] ?? null);
+  const lastBackup = $derived(data?.backups[0] ?? null);
+  const failedJobs = $derived((data?.jobs ?? []).filter((j) => j.last && !j.last.ok));
+  const totalUsed = $derived((data?.targets ?? []).reduce((s, x) => s + (x.used || 0), 0));
   const percent = (p) => (p.total > 0 ? Math.min(100, Math.round((p.done / p.total) * 100)) : null);
-
-  function schedule(j) {
-    const parts = [];
-    if (j.times.length) parts.push(t('bk.job.at', { times: j.times.join(', ') }));
-    if (j.intervalHours > 0) parts.push(t('bk.job.every', { n: j.intervalHours }));
-    if (!parts.length) parts.push(t('bk.job.manualOnly'));
-    if (j.beforeRestart) parts.push(t('bk.job.beforeRestart'));
-    if (j.beforeUpdates) parts.push(t('bk.job.beforeUpdates'));
-    return parts.join(' · ');
-  }
-
-  function contents(j) {
-    const parts = [];
-    if (j.worlds.includes('*')) parts.push(j.skipWorlds.length ? t('bk.job.allWorldsBut', { list: j.skipWorlds.join(', ') }) : t('bk.job.allWorlds'));
-    else if (j.worlds.length) parts.push(t('bk.job.worlds', { list: j.worlds.join(', ') }));
-    if (j.plugins) parts.push(j.pluginJars ? t('bk.job.pluginsJars') : t('bk.job.plugins'));
-    if (j.serverFiles) parts.push(t('bk.job.serverFiles'));
-    return parts.join(' · ') || t('bk.job.nothing');
-  }
+  const cloud = (type) => ['gdrive', 'onedrive', 'dropbox'].includes(type);
+  const time = (ms) => new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
 
   function targetInfo(x) {
     const o = x.options;
     switch (x.type) {
       case 'local': return o.path || 'backups';
-      case 'sftp': return (o.user ? o.user + '@' : '') + (o.host || '?') + (o.port && o.port !== '22' ? ':' + o.port : '') + (o.path ? ':' + o.path : '');
+      case 'sftp': return (o.user ? o.user + '@' : '') + (o.host || '?');
       case 's3': return (o.bucket || '?') + (o.prefix ? '/' + o.prefix : '');
       default: return o.account || (o['refresh-token'] ? t('bk.target.connected') : t('bk.target.notConnected'));
     }
   }
-
-  const cloud = (type) => ['gdrive', 'onedrive', 'dropbox'].includes(type);
 
   async function test(x) {
     tests = { ...tests, [x.id]: { busy: true } };
@@ -145,9 +146,21 @@
     }
   }
 
-  function lastLine(j) {
-    if (!j.last) return t('bk.job.never');
-    return (j.last.ok ? t('bk.job.lastOk') : t('bk.job.lastFailed')) + ' ' + ago(j.last.time);
+  function backupAction(kind) {
+    const b = backup;
+    const path = '/backups/item/' + encodeURIComponent(b.id);
+    if (kind === 'pin') {
+      if (b.pinned) act('POST', path + '/pin', { on: 'false' }, t('bk.list.unpinned'));
+      else {
+        const label = prompt(t('bk.list.pinPrompt'), b.label || '');
+        if (label !== null) act('POST', path + '/pin', { on: 'true', label }, t('bk.list.pinnedDone'));
+      }
+    } else if (kind === 'verify') {
+      act('POST', path + '/verify', {}, t('bk.list.verifyStarted'));
+    } else if (kind === 'delete') {
+      act('POST', path + '/delete', {}, t('bk.list.deleted'),
+        t('bk.list.deleteConfirm', { time: dateTime(b.time), targets: b.copies.map((c) => data.targets.find((x) => x.id === c)?.name ?? c).join(', ') }));
+    }
   }
 </script>
 
@@ -156,176 +169,167 @@
   <Toast text={message} {tone} />
 
   {#if data}
-    <!-- State: planned on/off, what runs right now, a waiting restore -->
-    <section class="card state-card">
-      <div class="state-row">
-        <span class="chip {data.configError ? 'bad' : data.enabled ? 'good' : 'off'}"><span class="dot"></span>
-          {data.configError ? t('bk.state.broken') : data.enabled ? t('bk.state.on') : t('bk.state.off')}</span>
-        {#if !data.enabled && !data.configError}<span class="muted small">{t('bk.state.offHint')}</span>{/if}
-        {#if data.configError}<span class="muted small">{data.configError}</span>{/if}
+    <!-- Key figures -->
+    <section class="kpis">
+      <div class="kpi">
+        <span class="k-label">{t('bk.kpi.state')}</span>
+        <span class="k-value"><span class="dot {data.configError ? 'bad' : data.enabled ? 'good' : 'off'}"></span>
+          {data.configError ? t('bk.state.brokenShort') : data.enabled ? t('bk.state.onShort') : t('bk.state.offShort')}</span>
+        <span class="k-sub" title={data.configError || ''}>{data.configError ? data.configError : data.enabled
+          ? t('bk.kpi.jobs', { n: data.jobs.filter((j) => j.enabled).length }) : t('bk.state.offHintShort')}</span>
       </div>
+      <div class="kpi">
+        <span class="k-label">{t('bk.kpi.next')}</span>
+        <span class="k-value">{nextJob ? dateTime(nextJob.next) : '–'}</span>
+        <span class="k-sub">{nextJob ? nextJob.name : data.enabled ? t('bk.kpi.noneNext') : t('bk.state.offShort')}</span>
+      </div>
+      <div class="kpi" class:warn={failedJobs.length}>
+        <span class="k-label">{t('bk.kpi.last')}</span>
+        <span class="k-value">{lastBackup ? ago(lastBackup.time) : '–'}</span>
+        <span class="k-sub">{failedJobs.length ? t('bk.kpi.failed', { list: failedJobs.map((j) => j.name).join(', ') })
+          : lastBackup ? lastBackup.jobName + ' · ' + size(lastBackup.size) : t('bk.list.emptyShort')}</span>
+      </div>
+      <div class="kpi">
+        <span class="k-label">{t('bk.kpi.space')}</span>
+        <span class="k-value">{size(totalUsed)}</span>
+        <span class="k-sub">{t('bk.kpi.backups', { n: data.backups.length })}</span>
+      </div>
+    </section>
 
-      {#if data.progress}
-        {@const p = data.progress}
-        {@const pc = percent(p)}
-        <div class="running">
-          <div class="running-head">
-            <strong>{p.jobName}</strong>
-            <span class="muted small">{t('bk.phase.' + p.phase, { target: p.target })} · {t('bk.trigger.' + p.trigger)}</span>
-            <span class="grow"></span>
-            <span class="mono small">{pc == null ? '' : pc + ' %'} {p.total > 0 ? '· ' + size(p.done) + ' / ' + size(p.total) : ''}</span>
-            {#if may.run}<button class="danger mini" disabled={busy} onclick={() => act('POST', '/backups/cancel', {}, t('bk.cancelled'), t('bk.cancelConfirm'))}>{t('bk.cancel')}</button>{/if}
-          </div>
+    {#if data.progress}
+      {@const p = data.progress}
+      {@const pc = percent(p)}
+      <section class="running">
+        <span class="spin" aria-hidden="true"></span>
+        <div class="run-text">
+          <div><strong>{p.jobName}</strong> <span class="muted small">{t('bk.phase.' + p.phase, { target: p.target })} · {t('bk.runningSince', { time: ago(p.started) })}{data.queue.length ? ' · ' + t('bk.queue') + ': ' + data.queue.map((q) => data.jobs.find((j) => j.id === q.job)?.name ?? q.job).join(', ') : ''}</span></div>
           <div class="bar" class:indeterminate={pc == null}><span style="width: {pc ?? 30}%"></span></div>
-          <span class="muted tiny">{t('bk.runningSince', { time: ago(p.started) })}</span>
         </div>
-      {/if}
-      {#if data.queue.length}
-        <p class="muted small">{t('bk.queue')}: {data.queue.map((q) => jobName(q.job)).join(', ')}</p>
-      {/if}
-      {#if data.pendingRestore}
-        <div class="pending">
-          <span>{t('bk.restore.pending', { id: data.pendingRestore })}</span>
-          {#if may.restore}<button class="secondary mini" disabled={busy}
-            onclick={() => act('POST', '/backups/restore/cancel', {}, t('bk.restore.cancelled'), t('bk.restore.cancelConfirm'))}>{t('bk.restore.cancel')}</button>{/if}
-        </div>
-      {/if}
-    </section>
+        <span class="mono small">{pc == null ? '' : pc + ' %'}</span>
+        {#if may.run}<button class="danger mini" disabled={busy} onclick={() => act('POST', '/backups/cancel', {}, t('bk.cancelled'), t('bk.cancelConfirm'))}>{t('bk.cancel')}</button>{/if}
+      </section>
+    {/if}
+    {#if data.pendingRestore}
+      <section class="pending">
+        <span>↺ {t('bk.restore.pending', { id: data.pendingRestore })}</span>
+        {#if may.restore}<button class="secondary mini" disabled={busy}
+          onclick={() => act('POST', '/backups/restore/cancel', {}, t('bk.restore.cancelled'), t('bk.restore.cancelConfirm'))}>{t('bk.restore.cancel')}</button>{/if}
+      </section>
+    {/if}
 
-    <!-- The backups -->
-    <section class="card">
-      <div class="section-head">
-        <h2>{t('bk.list.title')}</h2>
-      </div>
-      {#if data.backups.length}
-        <FilterChips options={filters} value={filter} onchange={(id) => (filter = id)} />
-        <div class="rows">
-          {#each shown as b (b.id)}
-            <div class="row">
-              <div class="row-main">
-                <div class="row-title">
-                  <strong>{dateTime(b.time)}</strong>
-                  <span class="muted small">{b.jobName}</span>
-                  {#if b.pinned}<span class="tag info" title={b.label}>📌 {b.label || t('bk.list.pinned')}</span>{/if}
-                  {#if b.verified}<span class="tag {b.verifiedOk ? 'good' : 'bad'}">{b.verifiedOk ? t('bk.list.checked') : t('bk.list.broken')}</span>{/if}
-                  {#if b.skipped}<span class="tag warn" title={t('bk.list.skippedHint')}>{t('bk.list.skipped', { n: b.skipped })}</span>{/if}
-                </div>
-                <div class="muted small">
-                  {size(b.size)} · {t('bk.list.files', { n: b.files })} · {t('bk.trigger.' + b.trigger)}{b.by && !['schedule', 'update', 'restart'].includes(b.by) ? ' (' + b.by + ')' : ''}
-                  · {b.copies.map(targetName).join(', ')}
-                </div>
+    <div class="layout">
+      <!-- The browser -->
+      <section class="card browser">
+        <Timeline backups={data.backups} jobs={data.jobs} {colors} {selected} bind:range onselect={(id) => (selected = id)} />
+        {#if data.backups.length}
+          <div class="split">
+            <div class="list">
+              <div class="filters">
+                <button type="button" class:on={jobFilter === 'all'} onclick={() => (jobFilter = 'all')}>{t('bk.filter.all')}</button>
+                {#each data.jobs as j (j.id)}
+                  <button type="button" class:on={jobFilter === j.id} onclick={() => (jobFilter = j.id)}><i style="background: {colorOf(j.id)}"></i>{j.name}</button>
+                {/each}
+                {#if data.backups.some((b) => b.pinned)}<button type="button" class:on={jobFilter === 'pinned'} onclick={() => (jobFilter = 'pinned')}>📌</button>{/if}
               </div>
-              <div class="row-actions">
-                {#if may.restore}
-                  <button class="secondary mini" disabled={busy || !data.canRestore} title={data.canRestore ? '' : t('bk.restore.noStarter')}
-                    onclick={() => restoreDialog.open(b)}>{t('bk.restore.button')}</button>
-                {/if}
-                {#if may.download}<a class="button secondary mini" href={'/api/backups/item/' + encodeURIComponent(b.id) + '/download'} download>{t('bk.list.download')}</a>{/if}
-                {#if may.manage}
-                  <details class="more">
-                    <summary class="button secondary mini" aria-label={t('bk.list.more')}>⋯</summary>
-                    <div class="menu">
-                      <button type="button" disabled={busy}
-                        onclick={(e) => {
-                          e.currentTarget.closest('details').open = false;
-                          if (b.pinned) act('POST', '/backups/item/' + encodeURIComponent(b.id) + '/pin', { on: 'false' }, t('bk.list.unpinned'));
-                          else {
-                            const label = prompt(t('bk.list.pinPrompt'), b.label || '');
-                            if (label !== null) act('POST', '/backups/item/' + encodeURIComponent(b.id) + '/pin', { on: 'true', label }, t('bk.list.pinnedDone'));
-                          }
-                        }}>{b.pinned ? t('bk.list.unpin') : t('bk.list.pin')}</button>
-                      <button type="button" disabled={busy || !!data.progress}
-                        onclick={(e) => { e.currentTarget.closest('details').open = false; act('POST', '/backups/item/' + encodeURIComponent(b.id) + '/verify', {}, t('bk.list.verifyStarted')); }}>{t('bk.list.verify')}</button>
-                      <button type="button" class="bad-text" disabled={busy}
-                        onclick={(e) => { e.currentTarget.closest('details').open = false; act('POST', '/backups/item/' + encodeURIComponent(b.id) + '/delete', {}, t('bk.list.deleted'),
-                          t('bk.list.deleteConfirm', { time: dateTime(b.time), targets: b.copies.map(targetName).join(', ') })); }}>{t('bk.list.delete')}</button>
-                    </div>
-                  </details>
-                {/if}
+              <div class="days">
+                {#each byDay as g (g.day)}
+                  <div class="day">{dayLabel(g.time)}</div>
+                  {#each g.items as b (b.id)}
+                    <button type="button" class="item" class:on={b.id === selected} onclick={() => (selected = b.id)}>
+                      <i style="background: {colorOf(b.job)}"></i>
+                      <span class="i-time">{time(b.time)}</span>
+                      <span class="i-job">{b.jobName}</span>
+                      <span class="i-flags">{b.pinned ? '📌' : ''}{b.verified && !b.verifiedOk ? '⚠' : ''}</span>
+                      <span class="i-size">{size(b.size)}</span>
+                    </button>
+                  {/each}
+                {/each}
+                {#if !list.length}<p class="muted small pad">{t('bk.list.noneFilter')}</p>{/if}
               </div>
             </div>
-          {/each}
-        </div>
-      {:else}
-        <p class="muted">{t('bk.list.empty')}</p>
-      {/if}
-      {#if !data.canRestore && may.restore}<p class="muted tiny">{t('bk.restore.noStarterHint')}</p>{/if}
-    </section>
-
-    <!-- Jobs -->
-    <section class="card">
-      <div class="section-head">
-        <h2>{t('bk.jobs.title')}</h2>
-        <span class="grow"></span>
-        {#if may.manage}<button class="secondary mini" disabled={!data.targets.length} onclick={() => jobDialog.open(null)}>+ {t('bk.jobs.add')}</button>{/if}
-      </div>
-      <div class="tiles">
-        {#each data.jobs as j (j.id)}
-          <div class="tile" class:off={!j.enabled}>
-            <div class="tile-head">
-              <span class="dot {!j.enabled ? 'off' : !j.last ? 'off' : j.last.ok ? 'good' : 'bad'}"></span>
-              <strong>{j.name}</strong>
-              {#if !j.enabled}<span class="tag">{t('bk.jobs.off')}</span>{/if}
-            </div>
-            <div class="small">{contents(j)}</div>
-            <div class="muted small">{schedule(j)}</div>
-            <div class="muted small">→ {j.targets.map(targetName).join(', ')}</div>
-            <div class="muted small" title={j.last?.error || ''}>
-              {lastLine(j)}{#if j.last && !j.last.ok}{' · '}<span class="bad-text">{j.last.error}</span>{/if}
-              {#if j.next && data.enabled} · {t('bk.job.next', { time: dateTime(j.next) })}{/if}
-            </div>
-            <div class="tile-actions">
-              {#if may.run}<button class="mini" disabled={busy || data.progress?.job === j.id || data.queue.some((q) => q.job === j.id)}
-                onclick={() => act('POST', '/backups/run', { job: j.id }, t('bk.jobs.started', { job: j.name }))}>{t('bk.jobs.run')}</button>{/if}
-              {#if may.manage}<button class="secondary mini" onclick={() => jobDialog.open(j)}>{t('bk.edit')}</button>{/if}
-            </div>
-          </div>
-        {/each}
-      </div>
-      {#if !data.jobs.length}<p class="muted">{t('bk.jobs.empty')}</p>{/if}
-    </section>
-
-    <!-- Targets -->
-    <section class="card">
-      <div class="section-head">
-        <h2>{t('bk.targets.title')}</h2>
-        <span class="grow"></span>
-        {#if may.manage}<button class="secondary mini" onclick={() => targetDialog.open(null)}>+ {t('bk.targets.add')}</button>{/if}
-      </div>
-      <div class="tiles">
-        {#each data.targets as x (x.id)}
-          {@const test = tests[x.id]}
-          <div class="tile">
-            <div class="tile-head">
-              <span class="type">{t('bk.type.' + x.type)}</span>
-              <strong>{x.name}</strong>
-            </div>
-            <div class="muted small mono-wrap">{targetInfo(x)}</div>
-            <div class="muted small">
-              {t('bk.targets.used', { size: size(x.used) + (x.maxGb > 0 ? ' / ' + size(x.maxGb * 1024 ** 3) : '') })}
-            </div>
-            {#if test?.text}<div class="small" class:good-text={test.ok} class:bad-text={!test.ok}>{test.text}</div>{/if}
-            <div class="tile-actions">
-              {#if may.manage}
-                {#if cloud(x.type) && !x.options['refresh-token']}
-                  <button class="mini" onclick={() => targetDialog.connect(x)}>{t('bk.targets.connect')}</button>
-                {:else}
-                  <button class="secondary mini" disabled={test?.busy} onclick={() => test(x)}>{test?.busy ? t('bk.test.running') : t('bk.targets.test')}</button>
-                {/if}
-                <button class="secondary mini" onclick={() => targetDialog.open(x)}>{t('bk.edit')}</button>
+            <div class="detail-wrap">
+              {#if backup}
+                <BackupDetail {backup} {data} {size} {busy} color={colorOf(backup.job)}
+                  onrestore={(ids, labels) => restoreDialog.open(backup, ids, labels)} onaction={backupAction} />
+              {:else}
+                <p class="muted">{t('bk.list.pick')}</p>
               {/if}
             </div>
           </div>
-        {/each}
-      </div>
-    </section>
+        {:else}
+          <div class="empty">
+            <span class="empty-ico" aria-hidden="true">🗄️</span>
+            <strong>{t('bk.list.emptyTitle')}</strong>
+            <span class="muted small">{t('bk.list.empty')}</span>
+          </div>
+        {/if}
+      </section>
+
+      <!-- Jobs and targets -->
+      <aside class="side">
+        <section class="card side-card">
+          <div class="side-head">
+            <h3>{t('bk.jobs.title')}</h3>
+            {#if may.manage}<button class="link" disabled={!data.targets.length} onclick={() => wizard.open(null)}>+ {t('bk.jobs.addShort')}</button>{/if}
+          </div>
+          {#each data.jobs as j (j.id)}
+            <div class="job" class:off={!j.enabled}>
+              <i style="background: {colorOf(j.id)}"></i>
+              <button type="button" class="job-main" disabled={!may.manage} onclick={() => wizard.open(j)}>
+                <span class="j-name">{j.name}{#if !j.enabled}<span class="muted small"> · {t('bk.jobs.off')}</span>{/if}</span>
+                <span class="j-sub" class:bad-text={j.last && !j.last.ok} title={j.last?.error || ''}>
+                  {j.last && !j.last.ok ? t('bk.job.lastFailed') : j.next && data.enabled ? t('bk.job.next', { time: dateTime(j.next) })
+                    : j.last ? t('bk.job.lastOk') + ' ' + ago(j.last.time) : t('bk.job.never')}
+                </span>
+              </button>
+              {#if may.run}<button class="run" title={t('bk.jobs.run')} aria-label={t('bk.jobs.run')}
+                disabled={busy || data.progress?.job === j.id || data.queue.some((q) => q.job === j.id)}
+                onclick={() => act('POST', '/backups/run', { job: j.id }, t('bk.jobs.started', { job: j.name }))}>▶</button>{/if}
+            </div>
+          {/each}
+          {#if !data.jobs.length}<p class="muted small">{t('bk.jobs.empty')}</p>{/if}
+        </section>
+
+        <section class="card side-card">
+          <div class="side-head">
+            <h3>{t('bk.targets.title')}</h3>
+            {#if may.manage}<button class="link" onclick={() => targetDialog.open(null)}>+ {t('bk.targets.addShort')}</button>{/if}
+          </div>
+          {#each data.targets as x (x.id)}
+            {@const tr = tests[x.id]}
+            {@const max = x.maxGb > 0 ? x.maxGb * 1024 ** 3 : 0}
+            <div class="target">
+              <div class="t-head">
+                <span class="type">{t('bk.type.' + x.type)}</span>
+                <button type="button" class="t-name" disabled={!may.manage} onclick={() => targetDialog.open(x)}>{x.name}</button>
+              </div>
+              <span class="t-info">{targetInfo(x)}</span>
+              {#if max}
+                <div class="meter" class:warn={x.used / max > 0.85}><span style="width: {Math.min(100, (x.used / max) * 100)}%"></span></div>
+              {/if}
+              <span class="t-sub">{size(x.used)}{max ? ' / ' + size(max) : ''}</span>
+              {#if tr?.text}<span class="small" class:good-text={tr.ok} class:bad-text={!tr.ok}>{tr.text}</span>{/if}
+              {#if may.manage}
+                <div class="t-actions">
+                  {#if cloud(x.type) && !x.options['refresh-token']}
+                    <button class="mini" onclick={() => targetDialog.connect(x)}>{t('bk.targets.connect')}</button>
+                  {:else}
+                    <button class="secondary mini" disabled={tr?.busy} onclick={() => test(x)}>{tr?.busy ? t('bk.test.running') : t('bk.targets.test')}</button>
+                  {/if}
+                </div>
+              {/if}
+            </div>
+          {/each}
+        </section>
+      </aside>
+    </div>
   {:else if !error}
     <p class="muted">{t('common.loading')}</p>
   {/if}
 </div>
 
 {#if data}
-  <BackupJobDialog bind:this={jobDialog} {data} ondone={async (text) => { done(text); await load(); }} />
+  <JobWizard bind:this={wizard} {data} ondone={async (text) => { done(text); await load(); }} />
   <BackupTargetDialog bind:this={targetDialog} {data} ondone={async (text) => { done(text); await load(); }} />
   <BackupRestoreDialog bind:this={restoreDialog} {me} {data} ondone={async (text, bad) => { done(text, bad); await load(); }} />
 {/if}
@@ -333,125 +337,122 @@
 <style>
   .page {
     display: grid;
-    gap: 16px;
+    gap: 14px;
     grid-template-columns: minmax(0, 1fr);
   }
-  h2 {
-    font-size: 1.05rem;
-    margin: 0;
-  }
-  .section-head {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 12px;
-  }
-  .grow {
-    flex: 1;
-  }
-  .tiny {
-    font-size: 0.78rem;
+  .small {
+    font-size: 0.84rem;
   }
   .mini {
-    padding: 6px 11px;
-    font-size: 0.85rem;
+    padding: 5px 10px;
+    font-size: 0.82rem;
     border-radius: 8px;
   }
-  a.mini, summary.mini {
-    text-decoration: none;
-  }
-  a.button.secondary, summary.button.secondary {
+  button.secondary.mini {
     background: var(--surface-2);
     color: var(--text);
-    border-color: var(--border);
-  }
-  .more {
-    position: relative;
-  }
-  .more summary {
-    list-style: none;
-    cursor: pointer;
-    min-width: 34px;
-  }
-  .more summary::-webkit-details-marker {
-    display: none;
-  }
-  .menu {
-    position: absolute;
-    right: 0;
-    top: calc(100% + 4px);
-    z-index: 5;
-    display: grid;
-    min-width: 150px;
-    padding: 4px;
     border: 1px solid var(--border);
-    border-radius: 10px;
-    background: var(--surface);
-    box-shadow: var(--shadow);
-  }
-  .menu button {
-    justify-content: flex-start;
-    background: transparent;
-    color: var(--text);
-    font-weight: 500;
-    padding: 8px 10px;
-    border-radius: 7px;
-  }
-  .menu button:hover {
-    background: var(--surface-2);
-    filter: none;
-  }
-  .menu button.bad-text {
-    color: var(--bad);
-  }
-  .state-card {
-    display: grid;
-    gap: 12px;
-  }
-  .state-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-  .chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    font-weight: 600;
-    font-size: 0.88rem;
-    padding: 4px 11px;
-    border-radius: 999px;
-    background: var(--surface-2);
   }
   .dot {
     width: 9px;
     height: 9px;
     border-radius: 50%;
-    background: var(--muted);
-    flex: none;
-  }
-  .good .dot, .dot.good {
-    background: var(--good);
-  }
-  .bad .dot, .dot.bad {
-    background: var(--bad);
-  }
-  .dot.off {
+    display: inline-block;
     background: var(--border);
   }
-  .running {
-    display: grid;
-    gap: 6px;
+  .dot.good {
+    background: var(--good);
   }
-  .running-head {
+  .dot.bad {
+    background: var(--bad);
+  }
+  .good-text {
+    color: var(--good);
+  }
+  .bad-text {
+    color: var(--bad);
+  }
+
+  /* key figures */
+  .kpis {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  }
+  .kpi {
+    display: grid;
+    gap: 2px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    min-width: 0;
+  }
+  .kpi.warn {
+    border-color: color-mix(in srgb, var(--bad) 45%, var(--border));
+  }
+  .k-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .k-value {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
+    font-size: 1.2rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .k-sub {
+    font-size: 0.8rem;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .kpi.warn .k-sub {
+    color: var(--bad);
+  }
+
+  /* running backup, waiting restore */
+  .running, .pending {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: var(--radius);
+    border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+    background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  }
+  .pending {
+    border-color: color-mix(in srgb, var(--warn) 45%, var(--border));
+    background: color-mix(in srgb, var(--warn) 10%, var(--surface));
+    font-size: 0.9rem;
     flex-wrap: wrap;
   }
+  .run-text {
+    display: grid;
+    gap: 6px;
+    flex: 1;
+    min-width: 0;
+  }
+  .spin {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid color-mix(in srgb, var(--accent) 30%, transparent);
+    border-top-color: var(--accent);
+    animation: spin 0.9s linear infinite;
+    flex: none;
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
   .bar {
-    height: 8px;
+    height: 6px;
     border-radius: 999px;
     background: var(--surface-2);
     overflow: hidden;
@@ -470,114 +471,273 @@
     from { margin-left: -30%; }
     to { margin-left: 100%; }
   }
-  .pending {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    padding: 10px 12px;
-    border-radius: 10px;
-    background: color-mix(in srgb, var(--warn) 14%, transparent);
-    font-size: 0.9rem;
-  }
-  .rows {
+
+  /* layout */
+  .layout {
     display: grid;
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr) 290px;
+    align-items: start;
   }
-  .row {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-    justify-content: space-between;
-    padding: 10px 0;
-    border-top: 1px solid var(--border);
-    flex-wrap: wrap;
+  @media (max-width: 1000px) {
+    .layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
-  .row:first-child {
-    border-top: 0;
-  }
-  .row-main {
+  .browser {
+    display: grid;
+    gap: 16px;
     min-width: 0;
-    flex: 1 1 320px;
   }
-  .row-title {
-    display: flex;
-    align-items: center;
+  .split {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 18px;
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+  }
+  @media (max-width: 760px) {
+    .split {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .list {
+    display: grid;
     gap: 8px;
-    flex-wrap: wrap;
-  }
-  .row-actions, .tile-actions {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-    justify-content: flex-start;
-  }
-  .tag {
-    font-size: 0.74rem;
-    font-weight: 700;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: var(--surface-2);
-    color: var(--muted);
-  }
-  .tag.good {
-    color: var(--good);
-    background: color-mix(in srgb, var(--good) 14%, transparent);
-  }
-  .tag.bad {
-    color: var(--bad);
-    background: color-mix(in srgb, var(--bad) 14%, transparent);
-  }
-  .tag.warn {
-    color: var(--warn);
-    background: color-mix(in srgb, var(--warn) 14%, transparent);
-  }
-  .tag.info {
-    color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 12%, transparent);
-  }
-  .tiles {
-    display: grid;
-    gap: 12px;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  }
-  .tile {
-    display: grid;
-    gap: 5px;
     align-content: start;
-    padding: 14px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    background: var(--surface);
+    min-width: 0;
   }
-  .tile.off {
-    opacity: 0.7;
-  }
-  .tile-head {
+  .filters {
     display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .filters button {
+    display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 5px;
+    padding: 3px 9px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
   }
-  .tile-actions {
-    margin-top: 6px;
+  .filters button.on {
+    color: var(--accent);
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
   }
-  .type {
+  .filters i, .item i, .job > i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    flex: none;
+  }
+  .days {
+    max-height: 560px;
+    overflow: auto;
+    display: grid;
+    align-content: start;
+  }
+  .day {
     font-size: 0.72rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--muted);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 1px 6px;
+    padding: 10px 6px 4px;
+    position: sticky;
+    top: 0;
+    background: var(--surface);
   }
-  .mono-wrap {
-    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  .item {
+    display: grid;
+    grid-template-columns: 8px 44px minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 8px;
+    justify-content: stretch;
+    text-align: left;
+    padding: 7px 8px;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text);
+    border: 1px solid transparent;
+    font-weight: 400;
+    font-size: 0.86rem;
+  }
+  .item:hover {
+    background: var(--surface-2);
+    filter: none;
+  }
+  .item.on {
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  .i-time {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .i-job {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--muted);
+  }
+  .i-size {
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .detail-wrap {
+    min-width: 0;
+  }
+  .pad {
+    padding: 8px;
+  }
+  .empty {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 30px 10px;
+    text-align: center;
+  }
+  .empty-ico {
+    font-size: 2rem;
+  }
+
+  /* side */
+  .side {
+    display: grid;
+    gap: 14px;
+  }
+  .side-card {
+    display: grid;
+    gap: 6px;
+    padding: 14px 14px 10px;
+  }
+  .side-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .side-head h3 {
+    margin: 0;
+    font-size: 0.95rem;
+  }
+  .link {
+    background: transparent;
+    color: var(--accent);
+    border: 0;
+    padding: 2px 4px;
+    font-size: 0.84rem;
+  }
+  .job {
+    display: grid;
+    grid-template-columns: 8px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 2px;
+    border-top: 1px solid var(--border);
+  }
+  .job.off {
+    opacity: 0.65;
+  }
+  .job-main {
+    display: grid;
+    gap: 1px;
+    justify-items: start;
+    justify-content: stretch;
+    text-align: left;
+    background: transparent;
+    color: var(--text);
+    border: 0;
+    padding: 2px 0;
+    font-weight: 400;
+    min-width: 0;
+  }
+  .job-main:disabled, .t-name:disabled {
+    opacity: 1;
+    cursor: default;
+  }
+  .j-name {
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+  .j-sub {
+    font-size: 0.76rem;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+  }
+  .j-sub.bad-text {
+    color: var(--bad);
+  }
+  .run {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 0.72rem;
+  }
+  .target {
+    display: grid;
+    gap: 3px;
+    padding: 8px 2px;
+    border-top: 1px solid var(--border);
+  }
+  .t-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .type {
+    font-size: 0.66rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 1px 5px;
+  }
+  .t-name {
+    background: transparent;
+    color: var(--text);
+    border: 0;
+    padding: 0;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+  .t-info {
+    font: 0.76rem ui-monospace, SFMono-Regular, Consolas, monospace;
+    color: var(--muted);
     overflow-wrap: anywhere;
   }
-  .good-text {
-    color: var(--good);
+  .t-sub {
+    font-size: 0.76rem;
+    color: var(--muted);
   }
-  .bad-text {
-    color: var(--bad);
+  .meter {
+    height: 5px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    overflow: hidden;
+  }
+  .meter span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+  }
+  .meter.warn span {
+    background: var(--warn);
+  }
+  .t-actions {
+    margin-top: 3px;
   }
 </style>

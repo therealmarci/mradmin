@@ -5,8 +5,13 @@ MRadmin sichert deine **Welten**, die **Plugin-Ordner** und die **Server-Dateien
 > [!NOTE]
 > Geplante Backups sind anfangs **aus**. Einschalten: **Server → Konfiguration → Backups → Geplante Backups** (`backup.enabled: true`). Von Hand sichern geht auch ohne.
 
+## Die Seite
+- **Oben** die Kennzahlen: geplante Backups an/aus, nächstes und letztes Backup, belegter Platz. Läuft gerade ein Backup, steht darunter der Fortschritt (mit **Abbrechen**).
+- **Backup-Browser:** eine **Zeitleiste** mit allen Backups (eine Spur pro Auftrag, jeder Auftrag in seiner Farbe, angeheftete mit Ring, beschädigte rot; Zeitraum 7, 14, 30 oder 90 Tage). Darunter links die Backups nach Tagen, rechts das gewählte Backup: wann, welcher Auftrag, wo es liegt, und sein **Inhalt** - Weltdaten, Welten, Plugins, Server-Dateien mit ihrer Größe. Liegt das Backup auf diesem Rechner, lässt sich der Inhalt bis zu einzelnen Ordnern und Dateien aufklappen.
+- **Rechts** die Aufträge (▶ = jetzt sichern, Klick = bearbeiten) und die Ziele (Füllstand, Verbindung testen).
+
 ## Auf einen Blick
-- **Aufträge** legen fest, *was* gesichert wird, *wann* und *wohin*. Du kannst mehrere haben, z.B. „Welten stündlich“ und „alles täglich“.
+- **Aufträge** legen fest, *was* gesichert wird, *wann* und *wohin*. Du kannst mehrere haben, z.B. „Welten stündlich“ und „alles täglich“. Angelegt werden sie mit einem **Assistenten in vier Schritten** (Was → Wann → Wohin → Aufbewahrung); oben steht immer ein Satz, der den Auftrag zusammenfasst.
 - **Ziele** sind die Orte, an denen Backups landen: ein Ordner, ein SFTP-Server (z.B. Hetzner Storage Box), ein S3-Speicher, Google Drive, OneDrive oder Dropbox. Ein Auftrag kann an mehrere Ziele gleichzeitig gehen.
 - **Aufbewahrung:** Alte Backups räumt MRadmin selbst weg - gestaffelt nach Stunden, Tagen, Wochen und Monaten, dazu eine Größengrenze pro Ziel. **Angeheftete** Backups bleiben immer.
 - **Wiederherstellen** geht im Browser - ganz oder nur einzelne Welten, Plugins oder Server-Dateien. Der [Starter](starter.md) spielt die Dateien beim Neustart ein.
@@ -82,8 +87,8 @@ Danach am Ziel auf **Verbinden** klicken:
 MRadmin sieht nur seinen eigenen Bereich: bei Google Drive die Dateien, die es selbst anlegt (Ordner „MRadmin Backups“), bei OneDrive und Dropbox den App-Ordner (`Apps/<Name der App>`).
 
 ## Wiederherstellen
-1. Am Backup auf **Wiederherstellen** klicken.
-2. Teile wählen: alles oder einzelne Welten, Plugins, Weltdaten, Plugin-JARs, Server-Dateien.
+1. Am Backup auf **Wiederherstellen** klicken - oder im Inhalt beim Drüberfahren auf **↺** neben einem Teil, Ordner oder einer Datei (dann ist genau das vorgewählt).
+2. Teile wählen: alles oder einzelne Welten, Plugins, Weltdaten, Plugin-JARs, Server-Dateien (bzw. den gewählten Ordner oder die Datei).
 3. Zeitpunkt für den Neustart wählen (sofort oder mit Countdown) und mit 2FA-Code, Passkey oder Passwort bestätigen.
 
 Dann passiert Folgendes:
@@ -126,4 +131,13 @@ Aufträge und Ziele stehen in `plugins/MRadmin/backups.yml`. Die Seite im Browse
 
 ## Meldungen
 - **Discord-Log** (Ereignisse `backup-done`, `backup-failed`, `backup-broken`, `backup-restore-planned`, `backup-restored`, `backup-restore-failed`) und **Protokoll** im Browser.
-- **Team-Meldung „Backup fehlgeschlagen“** im Posteingang (und als Push/Chatzeile, je nach Wahl unter Konto → Benachrichtigungen) - sie erledigt sich, sobald das nächste Backup des Auftrags klappt.
+- **Team-Meldungen** im Posteingang, als Push und als Chatzeile. Unter **Konto → Benachrichtigungen** wählst du für „Backups“ pro Spalte eine **Stufe**:
+
+| Stufe | Du bekommst |
+|---|---|
+| **Hoch** | nur Fehler: Backup fehlgeschlagen oder nur teilweise geklappt, Prüfung „beschädigt“, Wiederherstellung fehlgeschlagen |
+| **Mittel** | dazu: Backup fertig, Wiederherstellung geplant und fertig |
+| **Niedrig** | alles: dazu Backup gestartet, übersprungen (niemand online), Prüfung in Ordnung, alte Backups aufgeräumt |
+| **Aus** | nichts |
+
+Standard: Posteingang **Mittel**, Push und Spiel **Hoch**. Eine Fehlermeldung zu einem Auftrag erledigt sich, sobald sein nächstes Backup klappt.

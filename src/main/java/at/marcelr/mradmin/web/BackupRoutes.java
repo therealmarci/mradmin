@@ -78,6 +78,7 @@ public final class BackupRoutes {
         server.route("POST", "/api/backups/item/{id}/verify", r::verify);
         server.route("POST", "/api/backups/item/{id}/delete", r::delete);
         server.route("GET", "/api/backups/item/{id}/download", r::download);
+        server.route("GET", "/api/backups/item/{id}/tree", r::tree);
         server.route("POST", "/api/backups/item/{id}/restore", r::restore);
         server.route("POST", "/api/backups/restore/cancel", r::cancelRestore);
     }
@@ -173,8 +174,8 @@ public final class BackupRoutes {
             m.put("verified", x.verified());
             m.put("verifiedOk", x.verifiedOk());
             m.put("skipped", x.skipped());
-            m.put("parts", x.parts().stream().map(part -> Map.of("id", part.id(), "kind", part.kind(), "label", part.label()))
-                    .toList());
+            m.put("parts", x.parts().stream().map(part -> Map.of("id", part.id(), "kind", part.kind(), "label", part.label(),
+                    "paths", part.paths(), "bytes", part.bytes(), "files", part.files())).toList());
             list.add(m);
         }
         out.put("backups", list);
@@ -587,6 +588,53 @@ public final class BackupRoutes {
         try (OutputStream out = http.stream("application/zip")) {
             backups().download(b.id(), http.param("target"), out);
         }
+    }
+
+    /**
+     * GET /api/backups/item/{id}/tree?path=world/ - the folders and files directly below a path of the ZIP (folders
+     * with the size and number of files in them). {available: false} if the backup only lies at remote targets.
+     */
+    private void tree(Http http) throws Exception {
+        require(http, Perms.BACKUP_VIEW);
+        BackupIndex.Backup b = backup(http);
+        List<BackupManager.FileEntry> entries;
+        try {
+            entries = backups().entries(b.id());
+        } catch (java.io.IOException e) {
+            throw new Http.WebException(502, "backup-unreadable");
+        }
+        if (entries == null) {
+            http.json(200, Map.of("available", false));
+            return;
+        }
+        String path = http.param("path") == null ? "" : http.param("path");
+        if (!path.isEmpty() && !path.endsWith("/")) {
+            path += "/";
+        }
+        Map<String, long[]> dirs = new java.util.TreeMap<>();
+        List<Map<String, Object>> files = new ArrayList<>();
+        for (BackupManager.FileEntry e : entries) {
+            if (!e.name().startsWith(path)) {
+                continue;
+            }
+            String rest = e.name().substring(path.length());
+            int slash = rest.indexOf('/');
+            if (slash >= 0) {
+                long[] d = dirs.computeIfAbsent(rest.substring(0, slash), k -> new long[3]);
+                d[0] += Math.max(0, e.size());
+                d[1]++;
+                d[2] = Math.max(d[2], e.time());
+            } else {
+                files.add(Map.of("name", rest, "size", e.size(), "time", e.time()));
+            }
+        }
+        files.sort(java.util.Comparator.comparing(m -> String.valueOf(m.get("name"))));
+        List<Map<String, Object>> folders = new ArrayList<>();
+        dirs.forEach((name, d) -> folders.add(Map.of("name", name, "size", d[0], "files", d[1], "time", d[2])));
+        // at most 2000 files per folder (region folders of big worlds)
+        boolean cut = files.size() > 2000;
+        http.json(200, Map.of("available", true, "path", path, "dirs", folders,
+                "files", cut ? files.subList(0, 2000) : files, "more", cut ? files.size() - 2000 : 0));
     }
 
     private void restore(Http http) throws Exception {

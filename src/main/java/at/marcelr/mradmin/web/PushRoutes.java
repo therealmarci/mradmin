@@ -89,6 +89,18 @@ public final class PushRoutes {
     }
 
     private void choose(Http http) throws Exception {
+        String level = http.string("level");
+        if (level != null) {
+            // kinds with levels: 0 = off, 1 = high, 2 = medium, 3 = low
+            try {
+                server.push().chooseLevel(http.account().id(), String.valueOf(http.string("kind")),
+                        PushService.Channel.of(String.valueOf(http.string("channel"))), Integer.parseInt(level.strip()));
+            } catch (NumberFormatException e) {
+                throw new Http.WebException(400, "bad-request");
+            }
+            http.json(200, Map.of());
+            return;
+        }
         server.push().choose(http.account().id(), String.valueOf(http.string("kind")),
                 PushService.Channel.of(String.valueOf(http.string("channel"))), "true".equals(http.string("on")));
         http.json(200, Map.of());

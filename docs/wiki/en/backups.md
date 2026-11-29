@@ -5,8 +5,13 @@ MRadmin backs up your **worlds**, the **plugin folders** and the **server files*
 > [!NOTE]
 > Planned backups are **off** at first. Switch them on: **Server → Configuration → Backups → Planned backups** (`backup.enabled: true`). Backing up by hand works without.
 
+## The page
+- **On top** the key figures: planned backups on/off, next and last backup, space used. While a backup runs, its progress shows below (with **Cancel**).
+- **Backup browser:** a **time line** with all backups (one lane per job, each job in its colour, pinned ones with a ring, damaged ones red; range 7, 14, 30 or 90 days). Below on the left the backups by day, on the right the chosen backup: when, which job, where it lies, and its **content** - world data, worlds, plugins, server files with their size. If the backup lies on this machine, the content opens down to single folders and files.
+- **On the right** the jobs (▶ = back up now, click = edit) and the targets (fill level, test connection).
+
 ## At a glance
-- **Jobs** decide *what* is backed up, *when* and *where to*. You can have several, e.g. "worlds hourly" and "everything daily".
+- **Jobs** decide *what* is backed up, *when* and *where to*. You can have several, e.g. "worlds hourly" and "everything daily". They are made with a **four-step assistant** (What → When → Where to → Retention); a sentence on top always sums up the job.
 - **Targets** are the places backups go: a folder, an SFTP server (e.g. Hetzner Storage Box), S3 storage, Google Drive, OneDrive or Dropbox. A job can go to several targets at once.
 - **Retention:** MRadmin cleans up old backups itself - staggered by hours, days, weeks and months, plus a size limit per target. **Pinned** backups always stay.
 - **Restoring** works in the browser - everything or only single worlds, plugins or server files. The [starter](starter.md) puts the files back on the restart.
@@ -82,8 +87,8 @@ Then click **Connect** at the target:
 MRadmin only sees its own area: with Google Drive the files it makes itself (folder "MRadmin Backups"), with OneDrive and Dropbox the app folder (`Apps/<name of the app>`).
 
 ## Restoring
-1. Click **Restore** at the backup.
-2. Choose the parts: everything or single worlds, plugins, world data, plugin JARs, server files.
+1. Click **Restore** at the backup - or, in the content, **↺** next to a part, folder or file when hovering (then exactly that is chosen).
+2. Choose the parts: everything or single worlds, plugins, world data, plugin JARs, server files (or the chosen folder or file).
 3. Choose when the server restarts for it (now or with a countdown) and confirm with a 2FA code, passkey or password.
 
 Then this happens:
@@ -126,4 +131,13 @@ Jobs and targets are in `plugins/MRadmin/backups.yml`. The page in the browser w
 
 ## Notices
 - **Discord log** (events `backup-done`, `backup-failed`, `backup-broken`, `backup-restore-planned`, `backup-restored`, `backup-restore-failed`) and the **log** in the browser.
-- **Team notice "Backup failed"** in the inbox (and as push/chat line, as chosen under Account → Notifications) - it is done as soon as the next backup of the job works.
+- **Team notices** in the inbox, as push and as chat line. Under **Account → Notifications** you choose a **level** per column for "Backups":
+
+| Level | You get |
+|---|---|
+| **High** | only failures: backup failed or only partly worked, check "damaged", restore failed |
+| **Medium** | also: backup done, restore planned and done |
+| **Low** | everything: also backup started, skipped (nobody online), check fine, old backups cleaned up |
+| **Off** | nothing |
+
+Default: inbox **Medium**, push and game **High**. A failure notice about a job is done as soon as its next backup works.

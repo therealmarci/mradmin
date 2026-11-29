@@ -16,7 +16,7 @@ import java.util.Map;
 public final class BackupIndex {
 
     /** A part of a backup that can be restored on its own (see {@link Collector.Part}). */
-    public record Part(String id, String kind, String label, List<String> paths) {
+    public record Part(String id, String kind, String label, List<String> paths, long bytes, long files) {
     }
 
     public record Backup(String id, String job, String jobName, long time, long size, long files, String sha256,
@@ -57,7 +57,9 @@ public final class BackupIndex {
                 Object paths = m.get("paths");
                 parts.add(new Part(String.valueOf(m.get("id")), String.valueOf(m.get("kind")),
                         m.get("label") == null ? "" : String.valueOf(m.get("label")),
-                        paths instanceof List<?> l ? l.stream().map(String::valueOf).toList() : List.of()));
+                        paths instanceof List<?> l ? l.stream().map(String::valueOf).toList() : List.of(),
+                        m.get("bytes") instanceof Number n ? n.longValue() : 0,
+                        m.get("files") instanceof Number n2 ? n2.longValue() : 0));
             }
             Map<String, String> copies = new LinkedHashMap<>();
             ConfigurationSection c = s.getConfigurationSection("copies");
@@ -94,6 +96,8 @@ public final class BackupIndex {
                 m.put("kind", part.kind());
                 m.put("label", part.label());
                 m.put("paths", part.paths());
+                m.put("bytes", part.bytes());
+                m.put("files", part.files());
                 parts.add(m);
             }
             y.set(p + "parts", parts);

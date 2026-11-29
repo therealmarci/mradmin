@@ -576,7 +576,7 @@ sections:
           - {value: update-ready, de: Updates bereit, en: Updates ready}
           - {value: lag, de: Lag-Alarm, en: Lag alarm}
           - {value: maintenance, de: Wartungen, en: Maintenance}
-          - {value: backup-failed, de: Backup fehlgeschlagen, en: Backup failed}
+          - {value: backup, de: Backups, en: Backups}
           - {value: chunks-locked, de: Chunkloader gesperrt, en: Chunk loader locked, plugin: MRchunks}
           - {value: chunks-shed, de: Lag-Schutz der Chunkloader, en: Lag protection of the chunk loaders, plugin: MRchunks}
           - {value: pvp-review, de: Duell-Runde wartet auf Prüfung, en: Duel round waits for review, plugin: MRpvp}

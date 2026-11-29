@@ -869,7 +869,7 @@ logging:
 notifications:
   # Kinds switched off for everyone (no inbox, push or game line), e.g. [update-ready, lag].
   # MRadmin: ticket-new, ticket-mine, ticket-message, application, server-crash, update-available, update-ready, lag,
-  # maintenance, backup-failed. Other plugins: chunks-locked, chunks-shed (MRchunks), pvp-review (MRpvp).
+  # maintenance, backup. Other plugins: chunks-locked, chunks-shed (MRchunks), pvp-review (MRpvp).
   disabled: []
 
 

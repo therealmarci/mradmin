@@ -81,8 +81,8 @@ public final class PushService {
             new Kind("update-ready", Perms.VERSIONS_VIEW, null, false, Game.LINE),
             new Kind("lag", Perms.STATUS_HEALTH, Feature.SERVER_STATUS, true, Game.OWN),
             new Kind("maintenance", Perms.MAINTENANCE_VIEW, Feature.MAINTENANCE, true, Game.NONE),
-            // a backup or a restore failed - done once the next backup of the job works
-            new Kind("backup-failed", Perms.BACKUP_VIEW, null, true, Game.LINE),
+            // backups: one kind with levels (see LEVELED) - failures are done once the next backup of the job works
+            new Kind("backup", Perms.BACKUP_VIEW, null, true, Game.LINE),
             // restart, admin mode, announcement started from a Stream Deck - for those who see the log
             new Kind("deck-action", Perms.WEB_AUDIT, null, false, Game.NONE));
 
@@ -99,6 +99,13 @@ public final class PushService {
     private final WebPermissions permissions;
     private final Map<UUID, List<Subscription>> subscriptions = new HashMap<>();
     private final Map<UUID, Map<String, Boolean>> prefs = new HashMap<>();
+    /** Kinds chosen by level instead of on/off: per channel 0 = off, 1 = high only, 2 = + medium, 3 = everything. */
+    public static final java.util.Set<String> LEVELED = java.util.Set.of("backup");
+    public static final int HIGH = 1;
+    public static final int MEDIUM = 2;
+    public static final int LOW = 3;
+    /** account -> "channel:kind" -> level (only leveled kinds) */
+    private final Map<UUID, Map<String, Integer>> levels = new HashMap<>();
     private WebPush push;
     private final Map<String, Long> lastFailureLog = new HashMap<>();
     private volatile String warnedContact;
@@ -133,6 +140,7 @@ public final class PushService {
         }
         subscriptions.clear();
         prefs.clear();
+        levels.clear();
         ConfigurationSection accounts = y.getConfigurationSection("accounts");
         if (accounts != null) {
             for (String key : accounts.getKeys(false)) {
@@ -161,6 +169,14 @@ public final class PushService {
                     }
                     if (!map.isEmpty()) {
                         prefs.put(id, map);
+                    }
+                    ConfigurationSection lv = a.getConfigurationSection("levels");
+                    if (lv != null) {
+                        Map<String, Integer> chosen = new HashMap<>();
+                        for (String k : lv.getKeys(false)) {
+                            chosen.put(k.replace('|', ':'), Math.max(0, Math.min(LOW, lv.getInt(k))));
+                        }
+                        levels.put(id, chosen);
                     }
                 } catch (RuntimeException ignored) {
                     // a broken entry - that device subscribes again
@@ -223,6 +239,9 @@ public final class PushService {
                 Channel c = colon < 0 ? Channel.PUSH : Channel.of(k.substring(0, colon));
                 y.set("accounts." + e.getKey() + "." + section(c) + "." + k.substring(colon + 1), v);
             });
+        }
+        for (Map.Entry<UUID, Map<String, Integer>> e : levels.entrySet()) {
+            e.getValue().forEach((k, v) -> y.set("accounts." + e.getKey() + ".levels." + k.replace(':', '|'), v));
         }
         y.options().setHeader(List.of("MRadmin - push notifications (managed by the plugin, do not edit)."));
         plugin.storage().saveYaml(STATE, y);
@@ -311,7 +330,15 @@ public final class PushService {
         }
         Map<String, Map<String, Object>> result = new LinkedHashMap<>();
         for (Kind kind : kinds()) {
-            if (!off(kind.key()) && allowed(account, kind)) {
+            if (!off(kind.key()) && allowed(account, kind) && LEVELED.contains(kind.key())) {
+                Map<String, Object> c = new LinkedHashMap<>();
+                c.put("levels", true);
+                for (Channel ch : Channel.values()) {
+                    c.put(ch.name().toLowerCase(java.util.Locale.ROOT), level(account, kind.key(), ch));
+                }
+                c.put("plugin", plugin.getName());
+                result.put(kind.key(), c);
+            } else if (!off(kind.key()) && allowed(account, kind)) {
                 Map<String, Object> c = new LinkedHashMap<>();
                 c.put("inbox", kind.alarm() || own.getOrDefault(prefKey(Channel.INBOX, kind.key()), true));
                 c.put("push", own.getOrDefault(kind.key(), kind.byDefault()));
@@ -330,8 +357,42 @@ public final class PushService {
         return result;
     }
 
+    /** The level a member chose for a leveled kind on a channel (default: inbox medium, push and game high). */
+    public int level(UUID account, String kind, Channel channel) {
+        Integer own;
+        synchronized (this) {
+            own = levels.getOrDefault(account, Map.of()).get(channel.name().toLowerCase(java.util.Locale.ROOT) + ":" + kind);
+        }
+        return own != null ? own : channel == Channel.INBOX ? MEDIUM : HIGH;
+    }
+
+    public synchronized void chooseLevel(UUID account, String kind, Channel channel, int level) {
+        if (LEVELED.contains(kind)) {
+            levels.computeIfAbsent(account, x -> new HashMap<>())
+                    .put(channel.name().toLowerCase(java.util.Locale.ROOT) + ":" + kind, Math.max(0, Math.min(LOW, level)));
+            save();
+        }
+    }
+
+    /**
+     * Like {@link #wants(UUID, Kind, Channel)} for a notice of a level (HIGH, MEDIUM, LOW); kinds without levels
+     * ignore it, a level of 0 counts as high.
+     */
+    public boolean wants(UUID account, Kind kind, Channel channel, int level) {
+        if (!LEVELED.contains(kind.key())) {
+            return wants(account, kind, channel);
+        }
+        if (off(kind.key()) || (channel == Channel.GAME && kind.game() == Game.NONE)) {
+            return false;
+        }
+        return level(account, kind.key(), channel) >= Math.max(HIGH, level);
+    }
+
     /** Whether the member wants this kind on this channel (permission not checked here). */
     public boolean wants(UUID account, Kind kind, Channel channel) {
+        if (LEVELED.contains(kind.key())) {
+            return wants(account, kind, channel, HIGH);
+        }
         if (off(kind.key())) {
             return false;
         }
@@ -406,6 +467,11 @@ public final class PushService {
      * @param url      page to open on a click, e.g. "/admin/community/tickets/12"
      */
     public void notify(String kind, String title, String body, String url, Predicate<UUID> who) {
+        notify(kind, title, body, url, who, 0);
+    }
+
+    /** Like {@link #notify(String, String, String, String, Predicate)} for a notice of a level (leveled kinds). */
+    public void notify(String kind, String title, String body, String url, Predicate<UUID> who, int level) {
         if (push == null || !plugin.settings().web().enabled()) {
             return;
         }
@@ -423,7 +489,7 @@ public final class PushService {
                 if (who != null && !who.test(account)) {
                     continue;
                 }
-                if (!allowed(account, k) || !wants(account, k, Channel.PUSH)) {
+                if (!allowed(account, k) || !wants(account, k, Channel.PUSH, level)) {
                     continue;
                 }
                 for (Subscription s : devices(account)) {

@@ -8,6 +8,7 @@ import at.marcelr.mradmin.backup.target.Target;
 import at.marcelr.mradmin.player.Npcs;
 import at.marcelr.mradmin.starter.Restore;
 import at.marcelr.mradmin.starter.StarterFiles;
+import at.marcelr.mradmin.web.push.PushService;
 import com.google.gson.Gson;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
@@ -301,6 +302,7 @@ public final class BackupManager {
             if (job.onlyIfPlayed() && last != null && last.ok() && played < last.time()) {
                 started.put(job.id(), nowMs);
                 plugin.getLogger().info("Backup '" + job.id() + "' skipped - nobody was online since the last one.");
+                notice(PushService.LOW, null, "backup-skipped", "job", job.name());
                 saveIndex();
                 continue;
             }
@@ -402,6 +404,8 @@ public final class BackupManager {
         }
         started.put(job.id(), System.currentTimeMillis());
         cancel = false;
+        notice(PushService.LOW, null, "backup-started", "job", job.name(),
+                "trigger", plugin.messages().server(() -> plugin.messages().plain("backup-trigger-" + r.trigger())));
         try {
             BackupIndex.Backup b = make(job, r.trigger(), r.by(), false, "");
             lastRuns.put(job.id(), new LastRun(System.currentTimeMillis(), true, ""));
@@ -410,6 +414,7 @@ public final class BackupManager {
             plugin.getLogger().info("Backup '" + job.id() + "' done: " + size(b.size()) + " to " + where + ".");
             plugin.discord().log("backup-done", "job", job.name(), "size", size(b.size()), "targets", where,
                     "time", Texts.duration(System.currentTimeMillis() - b.time()));
+            notice(PushService.MEDIUM, null, "backup-done", "job", job.name(), "size", size(b.size()), "targets", where);
         } catch (PartlyFailed e) {
             lastRuns.put(job.id(), new LastRun(System.currentTimeMillis(), false, e.getMessage()));
             fail(job, e.getMessage());
@@ -428,8 +433,12 @@ public final class BackupManager {
     private void fail(BackupConfig.Job job, String reason) {
         plugin.getLogger().warning("Backup '" + job.id() + "' failed: " + reason);
         plugin.discord().log("backup-failed", "job", job.name(), "reason", reason);
-        plugin.push("backup-failed", "backup:" + job.id(), "backup-failed", "/admin/server/backups", null,
-                "job", job.name(), "reason", reason);
+        notice(PushService.HIGH, "backup:" + job.id(), "backup-failed", "job", job.name(), "reason", reason);
+    }
+
+    /** A team notice of the kind "backup" (inbox, push, game line - as far as each member's level reaches). */
+    private void notice(int level, String ref, String text, Object... placeholders) {
+        plugin.pushLevel("backup", level, ref, text, "/admin/server/backups", placeholders);
     }
 
     /** Some targets failed - the backup exists, but not everywhere. */
@@ -622,8 +631,18 @@ public final class BackupManager {
         if (copies.isEmpty()) {
             throw new IOException(String.join("; ", errors));
         }
-        List<BackupIndex.Part> parts = content.parts().stream()
-                .map(p -> new BackupIndex.Part(p.id(), p.kind(), p.label(), p.paths())).toList();
+        List<BackupIndex.Part> parts = new ArrayList<>();
+        for (Collector.Part p : content.parts()) {
+            long bytes = 0;
+            long files = 0;
+            for (Collector.Entry e : content.entries()) {
+                if (p.paths().stream().anyMatch(x -> x.endsWith("/") ? e.name().startsWith(x) : e.name().equals(x))) {
+                    bytes += e.size();
+                    files++;
+                }
+            }
+            parts.add(new BackupIndex.Part(p.id(), p.kind(), p.label(), p.paths(), bytes, files));
+        }
         BackupIndex.Backup b = new BackupIndex.Backup(id, job.id(), job.name(), begin, size, content.entries().size() - skipped,
                 sha, trigger, by, pinned, label, parts, copies, 0, false, skipped);
         index.put(b);
@@ -700,6 +719,7 @@ public final class BackupManager {
 
     /** Old backups of the job go at every target (see {@link Retention}). */
     private void cleanup(BackupConfig.Job job) {
+        int removed = 0;
         for (String targetId : job.targets()) {
             BackupConfig.Target t = config.targets().get(targetId);
             if (t == null) {
@@ -716,12 +736,16 @@ public final class BackupManager {
                 try {
                     target(t).delete(b.copies().get(targetId));
                     index.removeCopy(id, targetId);
+                    removed++;
                 } catch (IOException | RuntimeException e) {
                     plugin.getLogger().warning("Could not delete old backup " + id + " at " + t.name() + ": " + e.getMessage());
                 }
             }
         }
         saveIndex();
+        if (removed > 0) {
+            notice(PushService.LOW, null, "backup-cleaned", "job", job.name(), "count", removed);
+        }
     }
 
     private Target target(BackupConfig.Target t) {
@@ -833,8 +857,61 @@ public final class BackupManager {
             plugin.getLogger().info("Backup " + id + " checked: " + (ok ? "ok" : "BROKEN (" + reason + ")"));
             if (!ok) {
                 plugin.discord().log("backup-broken", "backup", id, "reason", reason);
+                notice(PushService.HIGH, null, "backup-broken", "backup", id, "reason", reason);
+            } else {
+                notice(PushService.LOW, null, "backup-checked", "backup", id);
             }
         });
+    }
+
+    // ------------------------------------------------------------------ content
+
+    /** A file in a backup: its path in the ZIP, size and time of change. */
+    public record FileEntry(String name, long size, long time) {
+    }
+
+    /** The file lists of the last few backups looked at (reading a ZIP's directory is quick, but not free). */
+    private final Map<String, List<FileEntry>> entryCache = java.util.Collections.synchronizedMap(
+            new LinkedHashMap<>(4, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, List<FileEntry>> eldest) {
+                    return size() > 3;
+                }
+            });
+
+    /** The files of a backup that lies on this machine; null if it only lies at remote targets. */
+    public List<FileEntry> entries(String id) throws IOException {
+        List<FileEntry> cached = entryCache.get(id);
+        if (cached != null) {
+            return cached;
+        }
+        BackupIndex.Backup b = index.get(id);
+        if (b == null) {
+            throw new IOException("no such backup");
+        }
+        Path local = null;
+        for (Map.Entry<String, String> c : b.copies().entrySet()) {
+            BackupConfig.Target t = config.targets().get(c.getKey());
+            if (t != null && (local = target(t).localFile(c.getValue())) != null) {
+                break;
+            }
+        }
+        if (local == null) {
+            return null;
+        }
+        List<FileEntry> list = new ArrayList<>();
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(local.toFile())) {
+            var all = zip.entries();
+            while (all.hasMoreElements()) {
+                ZipEntry e = all.nextElement();
+                if (!e.isDirectory() && !e.getName().equals("mradmin-backup.json")) {
+                    list.add(new FileEntry(e.getName(), e.getSize(), e.getTime()));
+                }
+            }
+        }
+        list = List.copyOf(list);
+        entryCache.put(id, list);
+        return list;
     }
 
     // ------------------------------------------------------------------ restore
@@ -879,6 +956,27 @@ public final class BackupManager {
                 boolean plugins = false;
                 boolean jars = false;
                 boolean serverFiles = false;
+                for (String chosen : partIds) {
+                    if (!chosen.startsWith("path:")) {
+                        continue;
+                    }
+                    String path = chosen.substring(5);
+                    BackupIndex.Part in = b.parts().stream().filter(p -> p.paths().stream().anyMatch(x ->
+                            x.endsWith("/") ? path.startsWith(x) : path.equals(x))).findFirst().orElse(null);
+                    if (in == null || path.contains("..")) {
+                        throw new IOException("not in this backup: " + path);
+                    }
+                    paths.add(path);
+                    switch (in.kind()) {
+                        case "world", "world-data" -> worlds = List.of("*");
+                        case "plugin" -> plugins = true;
+                        case "plugin-files" -> jars = true;
+                        case "server" -> serverFiles = true;
+                        default -> {
+                            // nothing more to know
+                        }
+                    }
+                }
                 for (BackupIndex.Part p : b.parts()) {
                     if (partIds.contains(p.id())) {
                         paths.addAll(p.paths());
@@ -924,6 +1022,7 @@ public final class BackupManager {
                 StarterFiles.write(new StarterFiles(server).restore(), order, "Restore ordered in MRadmin - carried out by the starter");
                 plugin.getLogger().info(by + " restores backup " + id + " (" + partIds.size() + " parts) on the next restart.");
                 plugin.discord().log("backup-restore-planned", "backup", id, "admin", by);
+                notice(PushService.MEDIUM, null, "backup-restore-planned", "backup", id, "admin", by);
                 Bukkit.getScheduler().runTask(plugin, () -> {
                     if (!plugin.restarts().running()) {
                         plugin.restarts().start(delayMillis, by, true,
@@ -960,11 +1059,11 @@ public final class BackupManager {
         if (ok) {
             plugin.getLogger().info("Backup " + id + " was restored (" + more + " files).");
             plugin.discord().log("backup-restored", "backup", id, "files", more);
+            notice(PushService.MEDIUM, null, "backup-restored", "backup", id, "files", more);
         } else {
             plugin.getLogger().warning("Restoring backup " + id + " failed: " + more);
             plugin.discord().log("backup-restore-failed", "backup", id, "reason", more);
-            plugin.push("backup-failed", "restore:" + id, "backup-restore-failed", "/admin/server/backups", null,
-                    "backup", id, "reason", more);
+            notice(PushService.HIGH, null, "backup-restore-failed", "backup", id, "reason", more);
         }
     }
 

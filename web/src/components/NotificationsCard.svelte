@@ -94,6 +94,18 @@
     }
   }
 
+  // kinds with levels (backups): 0 = off, 1 = high only, 2 = + medium, 3 = everything
+  async function chooseLevel(kind, channel, level) {
+    const before = data.kinds[kind][channel];
+    data.kinds[kind][channel] = level;
+    try {
+      await api('POST', '/push/choose', { kind, channel, level: String(level) });
+    } catch (e) {
+      error = errorText(e);
+      data.kinds[kind][channel] = before;
+    }
+  }
+
   async function test() {
     error = '';
     try {
@@ -177,7 +189,12 @@
               </span>
               {#each CHANNELS as ch}
                 <span class="col" role="cell">
-                  {#if c[ch] === undefined}
+                  {#if c.levels}
+                    <select class="level" value={c[ch]} aria-label={`${label}: ${t('push.col.' + ch)}`}
+                      onchange={(e) => chooseLevel(kind, ch, Number(e.currentTarget.value))}>
+                      {#each [0, 1, 2, 3] as l (l)}<option value={l}>{t('push.level.' + l)}</option>{/each}
+                    </select>
+                  {:else if c[ch] === undefined}
                     <span class="none" title={t('push.noGame')}>–</span>
                   {:else if ch === 'inbox' && c.alarm}
                     <input type="checkbox" class="switch" checked disabled title={t('push.alwaysInbox')}
@@ -346,6 +363,18 @@
   }
 
   /* A small switch instead of a plain checkbox. */
+  .level {
+    font: inherit;
+    font-size: 0.78rem;
+    width: 100%;
+    max-width: 4.4rem;
+    padding: 4px 2px;
+    color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+  }
+
   .switch {
     appearance: none;
     width: 32px;
