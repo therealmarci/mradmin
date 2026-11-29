@@ -17,12 +17,25 @@
   let remote = $state(false);
   let error = $state('');
 
+  // the page reloads its data every few seconds: start over only when another backup is chosen
+  let shown = null;
   $effect(() => {
-    backup.id;
+    if (backup.id === shown) return;
+    shown = backup.id;
     open = {};
     nodes = {};
     remote = false;
     error = '';
+  });
+
+  // opened folders close by themselves after a minute without a click in the tree
+  const IDLE_MS = 60_000;
+  let touched = Date.now();
+  $effect(() => {
+    const timer = setInterval(() => {
+      if (Object.values(open).some(Boolean) && Date.now() - touched > IDLE_MS) open = {};
+    }, 5_000);
+    return () => clearInterval(timer);
   });
 
   const targetName = (id) => data.targets.find((x) => x.id === id)?.name ?? id;
@@ -47,6 +60,7 @@
   }
 
   async function toggle(path) {
+    touched = Date.now();
     open = { ...open, [path]: !open[path] };
     if (open[path]) await load(path);
   }
@@ -172,7 +186,7 @@
             <div class="node part" style="--depth: 0">
               {#if dir || p.paths.length > 1}
                 <button type="button" class="twist" aria-expanded={!!open[p.id]}
-                  onclick={() => { open = { ...open, [p.id]: !open[p.id] }; if (dir && open[p.id]) load(dir); }}>{open[p.id] ? '▾' : '▸'}</button>
+                  onclick={() => { touched = Date.now(); open = { ...open, [p.id]: !open[p.id] }; if (dir && open[p.id]) load(dir); }}>{open[p.id] ? '▾' : '▸'}</button>
               {:else}<span class="twist"></span>{/if}
               {@render icon(true)}
               <span class="name strong">{partLabel(p)}</span>
