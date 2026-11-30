@@ -10,7 +10,7 @@
 # ==============================================================================
 
 # Do not change - lets the plugin know which texts must be renewed on updates.
-lang-version: 26
+lang-version: 27
 
 prefix: "<dark_gray>[<gold>MRadmin</gold>]</dark_gray> "
 
@@ -1114,10 +1114,18 @@ backup-restart-waiting: "<yellow>A backup is still running - the restart follows
 backup-restore-reason: "Restoring a backup"
 
 # Festive events (greeting on join on special days)
-event-greet-advent: "<hover:show_text:'<gray><days> days until Christmas'><gold>🕯 Happy Advent Sunday, <white><player></white>!</hover>"
+event-greet-advent: "<hover:show_text:'<gray><days> days until Christmas'><gold>🕯 Happy <nth> Sunday of Advent, <white><player></white>!</hover>"
 event-greet-christmas: "<hover:show_text:'<gray>Happy holidays from the whole team'><red>🎄 Merry Christmas, <white><player></white>!</hover>"
 event-greet-rutsch: "<hover:show_text:'<gray><year> starts tonight at midnight'><gold>✨ Happy New Year, <white><player></white>!</hover>"
 event-greet-newyear: "<hover:show_text:'<gray>All the best for <year>'><gold>🎆 Happy New Year, <white><player></white>!</hover>"
+event-ordinal-1: "1st"
+event-ordinal-2: "2nd"
+event-ordinal-3: "3rd"
+event-ordinal-4: "4th"
+event-bar-advent: "<gold>🕯 <nth> Sunday of Advent</gold> <gray>·</gray> <white><days> days until Christmas"
+event-bar-christmas: "<red>🎄 Merry Christmas!</red>"
+event-bar-rutsch: "<gold>✨ Happy New Year <year>!</gold>"
+event-bar-newyear: "<gold>🎆 Happy New Year <year>!</gold>"
 
 # Advent calendar (/adventkalender)
 gui-title-advent: "<dark_red>🎄 Advent calendar"
@@ -1138,9 +1146,7 @@ advent-closed: "<prefix><hover:show_text:'<gray>From the 1st of December to the 
 
 # /mradmin events
 events-status: "<prefix><gold>Festive events <gray>(<mode>) <hover:show_text:'<gray>Date: <date> <test><newline>Snow active: <snow><newline>Open doors: <advent><newline>Greeting today: <greeting><newline>Fireworks today: <fireworks>'><dark_gray>[Details]</dark_gray></hover>"
-events-testdate-set: "<prefix><hover:show_text:'<gray>Snow only follows after a restart. Back to the real date with /mradmin events testdate off.'><yellow>Test date <white><date></white> set.</hover>"
-events-testdate-off: "<prefix><green>Test date removed - the real date applies again."
-events-usage: "<prefix><red>/mradmin events [testdate <YYYY-MM-DD|off> | fixgrass]"
+events-usage: "<prefix><hover:show_text:'<gray>Test date under Content → Festive events in the browser'><red>/mradmin events [fixgrass | give <player> <item> [amount]]</hover>"
 events-fixgrass: "<prefix><hover:show_text:'<gray>Grass, mycelium and podzol that still looked snowy although no snow lies on them (in all loaded chunks).'><green><n> blocks repaired.</hover>"
 
 # Christmas items (names and lines in the server language)

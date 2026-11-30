@@ -71,6 +71,9 @@ public final class BrandingRoutes {
         result.put("footer", b.footerText());
         result.put("links", links);
         result.put("season", plugin.settings().events().winterMode());
+        // test date of the festive events (Content -> Festive events): the browser look follows it too
+        var test = plugin.festiveDate().test();
+        result.put("seasonDate", test == null ? "" : test.toString());
         result.put("logo", branding().stamp("logo"));
         result.put("icon", branding().stamp("icon"));
         http.json(200, result);

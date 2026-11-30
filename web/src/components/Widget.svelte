@@ -40,7 +40,7 @@
 
   // Winter look (Season.svelte): festive greeting, countdown in the banner and the Advent calendar - only on big
   // screens and only from the 1st Sunday of Advent to the 6th of January.
-  const day = seasonDay();
+  const day = $derived(seasonDay());
   const festiveOn = $derived(festive.full && day.window);
   const HELLO = { advent: 'season.helloAdvent', christmas: 'season.helloChristmas', rutsch: 'season.helloRutsch',
     newyear: 'season.helloNewyear' };

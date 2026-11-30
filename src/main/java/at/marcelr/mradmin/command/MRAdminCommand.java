@@ -224,27 +224,14 @@ public final class MRAdminCommand implements TabExecutor {
      * /mradmin map - link to the map of the player page (players); with mradmin.map.admin also the state of squaremap
      * (version, waiting update, installation problem). /mradmin map setup - apply the recommended squaremap settings again.
      */
-    /** /mradmin events [testdate <yyyy-mm-dd|off> | fixgrass]: state of the festive events in game, test date, repair snowy-looking grass. */
+    /** /mradmin events [fixgrass]: state of the festive events in game, repair snowy-looking grass (the test date is set in the browser). */
     private void events(CommandSender sender, String[] args) {
         var date = plugin.festiveDate();
         if (args.length >= 2 && args[1].equalsIgnoreCase("fixgrass")) {
             messages().send(sender, "events-fixgrass", tag("n", plugin.festiveSnow().repairGrass()));
             return;
         }
-        if (args.length >= 3 && args[1].equalsIgnoreCase("testdate")) {
-            if (args[2].equalsIgnoreCase("off")) {
-                date.set(null);
-                messages().send(sender, "events-testdate-off");
-            } else {
-                try {
-                    date.set(java.time.LocalDate.parse(args[2]));
-                    messages().send(sender, "events-testdate-set", tag("date", args[2]));
-                } catch (java.time.format.DateTimeParseException e) {
-                    messages().send(sender, "events-usage");
-                    return;
-                }
-            }
-        } else if (args.length >= 2) {
+        if (args.length >= 2) {
             messages().send(sender, "events-usage");
             return;
         }
@@ -835,15 +822,13 @@ public final class MRAdminCommand implements TabExecutor {
                 case "backup", "backups", "sicherung" -> options.addAll(BackupCommand.complete(plugin, sender, args));
                 case "events", "event" -> {
                     if (args.length == 2) {
-                        options.addAll(List.of("testdate", "fixgrass", "give"));
+                        options.addAll(List.of("fixgrass", "give"));
                     } else if (args.length == 3 && args[1].equalsIgnoreCase("give")) {
                         org.bukkit.Bukkit.getOnlinePlayers().forEach(p -> options.add(p.getName()));
                     } else if (args.length == 4 && args[1].equalsIgnoreCase("give")) {
                         at.marcelr.mradmin.events.FestiveItems.KINDS.forEach(k -> options.add(k.id()));
                     } else if (args.length == 5 && args[1].equalsIgnoreCase("give")) {
                         options.addAll(List.of("1", "16", "64"));
-                    } else if (args.length == 3 && args[1].equalsIgnoreCase("testdate")) {
-                        options.addAll(List.of("2026-12-13", "2026-12-23", "2026-12-24", "2026-12-31", "2027-01-01", "2027-01-03", "off"));
                     }
                 }
                 case "mail" -> {

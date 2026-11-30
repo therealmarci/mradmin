@@ -32,7 +32,7 @@
 
   const changed = $derived(!!form && !!data && JSON.stringify(form) !== JSON.stringify({ winter: data.winter, greeting: data.greeting,
     snow: data.snow, fireworks: data.fireworks }));
-  const day = seasonDay();
+  const day = $derived(seasonDay());
 
   async function save() {
     busy = true;
@@ -41,6 +41,25 @@
       await api('POST', '/festive', form);
       await Promise.all([load(), loadBrand()]);
       message = t('events.saved');
+    } catch (e) {
+      error = errorText(e);
+    } finally {
+      busy = false;
+    }
+  }
+
+  // test date: everything of the events (in game and in the browser) acts as if it were this day
+  let testInput = $state('');
+  $effect(() => {
+    if (data) testInput = data.testDate || '';
+  });
+  async function setTest(date) {
+    busy = true;
+    error = '';
+    try {
+      await api('POST', '/festive/testdate', { date });
+      await Promise.all([load(), loadBrand()]);
+      message = t(date ? 'events.test.saved' : 'events.test.removed');
     } catch (e) {
       error = errorText(e);
     } finally {
@@ -104,6 +123,23 @@
       </div>
     </section>
 
+    <section class="card part">
+      <div class="p-head">
+        <h2>{t('events.test.title')}</h2>
+        <p class="muted small">{t('events.test.hint')}</p>
+      </div>
+      <div class="test">
+        <input type="date" bind:value={testInput} aria-label={t('events.test.title')} />
+        <button disabled={busy || !testInput || testInput === data.testDate} onclick={() => setTest(testInput)}>{t('events.test.set')}</button>
+        {#if data.testDate}
+          <button class="ghost" disabled={busy} onclick={() => setTest('')}>{t('events.test.off')}</button>
+        {/if}
+      </div>
+      <p class="state" class:warn={!!data.testDate}><span class="dot"></span>{data.testDate
+        ? t('events.test.active', { date: new Date(data.testDate + 'T12:00').toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' }) })
+        : t('events.test.real')}</p>
+    </section>
+
     {#if changed}
       <div class="savebar" role="region" aria-label={t('appearance.unsaved')}>
         <span>{t('appearance.unsaved')}</span>
@@ -120,6 +156,16 @@
 <Toast text={message} />
 
 <style>
+  .test {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .test input {
+    width: auto;
+    min-width: 170px;
+  }
   .page {
     display: grid;
     gap: 14px;
@@ -190,6 +236,12 @@
   }
   .state.on .dot {
     background: var(--good, #2fb26b);
+  }
+  .state.warn {
+    color: var(--text);
+  }
+  .state.warn .dot {
+    background: var(--warn, #e0a030);
   }
   .rows {
     display: grid;

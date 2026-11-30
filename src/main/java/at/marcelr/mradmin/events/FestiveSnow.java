@@ -52,9 +52,11 @@ import java.util.zip.GZIPOutputStream;
  * players' games. MRadmin writes a data pack "mradmin-winter" into the main world (all warm overworld biomes cold, with
  * precipitation, without the freezing of the world generation) when the snow time has begun, and removes it after;
  * data packs are only read when the server starts, so it works from the next restart on.</li>
- * <li><b>While it is active:</b> snowfall in phases like normal weather, so building stays possible (MRadmin runs the
- * weather itself: about events.winter.snowing-minutes of snow, then about clear-minutes without, no thunder), at most
- * one layer, water never freezes where it would not freeze without the event. The snow on the ground stays.</li>
+ * <li><b>While it is active:</b> every chunk gets its layer of snow right away the first time it loads (a few chunks
+ * per tick, each chunk once per event - removed snow does not come back), so nobody waits for snowfall. Snowfall in
+ * phases, so building stays possible (MRadmin runs the weather itself: events.winter.snowing-minutes of snow, then
+ * clear-minutes without, no thunder), at most one layer, water never freezes where it would not freeze without the
+ * event. The snow on the ground stays.</li>
  * <li><b>Only event snow is ever removed:</b> every layer that forms where the original biome is too warm for snow is
  * written down (per world in plugins/MRadmin/festive-snow/). Only these positions are cleared - in areas kept free
  * (e.g. chunk loaders, {@link #free}) right away, everywhere after the event when the chunks load. A layer a player
@@ -67,6 +69,8 @@ public final class FestiveSnow implements Listener {
     public static final String PACK = "mradmin-winter";
     private static final String STATE = "festive-snow";
     private static final double SNOW_BELOW = 0.15;
+    /** chunks that get their snow per tick */
+    private static final int LAY_PER_TICK = 4;
 
     private final MRAdmin plugin;
     private final File folder;
@@ -74,6 +78,12 @@ public final class FestiveSnow implements Listener {
     private final Map<String, Double> temperatures = new HashMap<>();
     /** world -> chunk key -> packed block positions of event snow */
     private final Map<UUID, Map<Long, Set<Integer>>> snow = new HashMap<>();
+    /** world -> chunks that already got their snow in this event */
+    private final Map<UUID, Set<Long>> covered = new HashMap<>();
+    /** chunks waiting for their snow */
+    private final java.util.ArrayDeque<Pending> queue = new java.util.ArrayDeque<>();
+    private final Set<Pending> queued = new HashSet<>();
+    private BukkitTask layer;
     /** module:area -> area kept free */
     private final Map<String, Area> free = new LinkedHashMap<>();
     private boolean active;
@@ -85,6 +95,9 @@ public final class FestiveSnow implements Listener {
     /** whether it is snowing in the current phase, and when the phase ends */
     private boolean snowing;
     private long phaseEnd;
+
+    private record Pending(UUID world, int x, int z) {
+    }
 
     /** An area kept free of event snow (chunk coordinates, inclusive). */
     public record Area(UUID world, int minX, int minZ, int maxX, int maxZ) {
@@ -126,6 +139,12 @@ public final class FestiveSnow implements Listener {
             saveState(state);
             phase(true);
             weather = Bukkit.getScheduler().runTaskTimer(plugin, this::weatherTick, 200L, 200L);
+            for (World world : overworlds()) {
+                for (Chunk chunk : world.getLoadedChunks()) {
+                    queue(chunk);
+                }
+            }
+            layer = Bukkit.getScheduler().runTaskTimer(plugin, this::layTick, 1L, 1L);
             plugin.getLogger().info("Festive snow is falling (data pack " + PACK + " loaded).");
         } else if (state.isConfigurationSection("weather")) {
             // the event is over: the weather goes back to how it was
@@ -155,6 +174,10 @@ public final class FestiveSnow implements Listener {
                 free.clear();
                 dirty = true;
             }
+            if (!covered.isEmpty()) {
+                covered.clear();
+                dirty = true;
+            }
         }
         preparePack();
         saver = Bukkit.getScheduler().runTaskTimer(plugin, this::save, 6000L, 6000L);
@@ -168,22 +191,24 @@ public final class FestiveSnow implements Listener {
         if (weather != null) {
             weather.cancel();
         }
+        if (layer != null) {
+            layer.cancel();
+        }
         save();
         preparePack();
     }
 
     // ------------------------------------------------------------------ snowfall in phases
 
-    /** Starts a phase with or without snowfall; its length varies by up to a third of the setting. */
+    /** Starts a phase with or without snowfall. */
     private void phase(boolean snow) {
         var e = plugin.settings().events();
         if (e.clearMinutes() <= 0) {
             snow = true;
         }
         int minutes = snow ? e.snowingMinutes() : e.clearMinutes();
-        double factor = 1 + (java.util.concurrent.ThreadLocalRandom.current().nextDouble() * 2 - 1) / 3;
         snowing = snow;
-        phaseEnd = System.currentTimeMillis() + Math.round(minutes * factor * 60_000);
+        phaseEnd = System.currentTimeMillis() + minutes * 60_000L;
         for (World world : overworlds()) {
             world.setThundering(false);
             world.setStorm(snow);
@@ -377,11 +402,82 @@ public final class FestiveSnow implements Listener {
         UUID world = chunk.getWorld().getUID();
         if (!active || inFreeArea(world, chunk.getX(), chunk.getZ())) {
             clear(chunk.getWorld(), chunk.getX(), chunk.getZ());
+        } else {
+            queue(chunk);
         }
         if (!active && repairUntil != null && !event.isNewChunk() && overworld(chunk.getWorld())
                 && !plugin.festiveDate().today().isAfter(repairUntil)) {
             repairChunk(chunk);
         }
+    }
+
+    // ------------------------------------------------------------------ snow at once
+
+    /** A chunk of an overworld that has not got its snow in this event waits for it. */
+    private void queue(Chunk chunk) {
+        World world = chunk.getWorld();
+        if (!overworld(world)) {
+            return;
+        }
+        Set<Long> done = covered.get(world.getUID());
+        if (done != null && done.contains(chunkKey(chunk.getX(), chunk.getZ()))) {
+            return;
+        }
+        Pending p = new Pending(world.getUID(), chunk.getX(), chunk.getZ());
+        if (queued.add(p)) {
+            queue.add(p);
+        }
+    }
+
+    private void layTick() {
+        for (int i = 0; i < LAY_PER_TICK && !queue.isEmpty(); i++) {
+            Pending p = queue.poll();
+            queued.remove(p);
+            World world = Bukkit.getWorld(p.world());
+            // an unloaded chunk waits for its next load
+            if (world != null && world.isChunkLoaded(p.x(), p.z()) && !inFreeArea(p.world(), p.x(), p.z())) {
+                lay(world, p.x(), p.z());
+            }
+        }
+    }
+
+    /**
+     * Puts one layer of snow on every open spot of a chunk where vanilla would not have snow (the spots the snowfall
+     * of the event would cover) and writes them down as event snow. @return layers put down
+     */
+    private int lay(World world, int cx, int cz) {
+        if (!covered.computeIfAbsent(world.getUID(), k -> new HashSet<>()).add(chunkKey(cx, cz))) {
+            return 0;
+        }
+        dirty = true;
+        org.bukkit.block.data.BlockData snowLayer = Material.SNOW.createBlockData();
+        int bx = cx << 4;
+        int bz = cz << 4;
+        int laid = 0;
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                Block top = world.getHighestBlockAt(bx + x, bz + z, org.bukkit.HeightMap.MOTION_BLOCKING);
+                Block spot = top.getRelative(org.bukkit.block.BlockFace.UP);
+                if (spot.getY() >= world.getMaxHeight() || !spot.getType().isAir() || spot.getLightFromBlocks() >= 10
+                        || naturallyCold(spot) || !snowLayer.isSupported(spot)) {
+                    continue;
+                }
+                spot.setBlockData(snowLayer, false);
+                add(spot);
+                laid++;
+                // without physics grass, mycelium and podzol below would not get their snowy look
+                if (top.getBlockData() instanceof org.bukkit.block.data.Snowable snowable && !snowable.isSnowy()) {
+                    snowable.setSnowy(true);
+                    top.setBlockData(snowable, false);
+                }
+            }
+        }
+        return laid;
+    }
+
+    /** How many chunks still wait for their snow (for /mradmin events). */
+    public int waiting() {
+        return queue.size();
     }
 
     // ------------------------------------------------------------------ areas kept free
@@ -577,6 +673,22 @@ public final class FestiveSnow implements Listener {
                 }
             }
         }
+        File[] chunkFiles = folder.listFiles((dir, name) -> name.endsWith(".chunks"));
+        if (chunkFiles != null) {
+            for (File file : chunkFiles) {
+                try (DataInputStream in = new DataInputStream(new GZIPInputStream(Files.newInputStream(file.toPath())))) {
+                    UUID world = UUID.fromString(file.getName().substring(0, file.getName().length() - 7));
+                    int count = in.readInt();
+                    Set<Long> set = new HashSet<>(count);
+                    for (int i = 0; i < count; i++) {
+                        set.add(in.readLong());
+                    }
+                    covered.put(world, set);
+                } catch (IOException | RuntimeException e) {
+                    plugin.getLogger().warning("Festive snow: could not read " + file + ": " + e.getMessage());
+                }
+            }
+        }
         File[] files = folder.listFiles((dir, name) -> name.endsWith(".dat"));
         if (files == null) {
             return;
@@ -627,6 +739,27 @@ public final class FestiveSnow implements Listener {
                         for (int p : chunk.getValue()) {
                             out.writeInt(p);
                         }
+                    }
+                }
+                Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            }
+            // the chunks that already got their snow (gone when the event is over)
+            File[] old = folder.listFiles((dir, name) -> name.endsWith(".chunks"));
+            if (old != null) {
+                for (File file : old) {
+                    String id = file.getName().substring(0, file.getName().length() - 7);
+                    if (covered.keySet().stream().noneMatch(w -> w.toString().equals(id))) {
+                        Files.deleteIfExists(file.toPath());
+                    }
+                }
+            }
+            for (var entry : covered.entrySet()) {
+                File file = new File(folder, entry.getKey() + ".chunks");
+                File tmp = new File(folder, entry.getKey() + ".chunks.tmp");
+                try (DataOutputStream out = new DataOutputStream(new GZIPOutputStream(Files.newOutputStream(tmp.toPath())))) {
+                    out.writeInt(entry.getValue().size());
+                    for (long key : entry.getValue()) {
+                        out.writeLong(key);
                     }
                 }
                 Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);

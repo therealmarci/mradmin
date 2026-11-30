@@ -20,7 +20,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Fireworks in game on the 31st of December and the 1st of January (events.winter.fireworks): in the overworlds, only
- * at night in Minecraft, now and then a firework in the sky 40-80 blocks away from a player. Made of particles only -
+ * at night in Minecraft, fireworks in the sky 40-80 blocks away from the players (about one a second). Made of particles only -
  * seen from far (long-distance particles), but silent (real rockets are only shown within about 64 blocks, while their
  * bang is heard much further), no entities, no damage. Never in worlds of other plugins (e.g. MRpvp's arena world).
  */
@@ -39,10 +39,10 @@ public final class GameFireworks implements Listener {
         this.plugin = plugin;
     }
 
-    /** Every 2 seconds: maybe a firework. */
+    /** Every second: most of the time a firework. */
     public void start() {
         stop();
-        task = plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, 200L, 40L);
+        task = plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, 200L, 20L);
     }
 
     public void stop() {
@@ -71,11 +71,11 @@ public final class GameFireworks implements Listener {
                     players.add(p);
                 }
             }
-            // about one firework every 4 seconds per world, one more with many players
-            if (players.isEmpty() || random.nextDouble() >= 0.5) {
+            // about four fireworks every five seconds per world, more with many players
+            if (players.isEmpty() || random.nextDouble() >= 0.8) {
                 continue;
             }
-            int shows = Math.min(2, 1 + players.size() / 15);
+            int shows = Math.min(3, 1 + players.size() / 8);
             for (int i = 0; i < shows; i++) {
                 launch(players.get(random.nextInt(players.size())), random);
             }

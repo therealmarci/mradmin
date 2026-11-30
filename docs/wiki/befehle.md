@@ -23,7 +23,7 @@
 | `/mradmin starter [setup [modus]]` | Zustand des [Starters](starter.md), nächster geplanter Neustart, Paper-Update · Starter im Serverordner einrichten | `mradmin.server.restart` · `mradmin.server.setup` |
 | `/mradmin backup [list\|run <auftrag>\|cancel]` | [Backups](backups.md): Zustand, die neuesten Backups, Auftrag jetzt starten, laufendes Backup abbrechen | `mradmin.backup.view` · `mradmin.backup.run` |
 | `/mradmin events give <spieler> <item> [anzahl]` | Weihnachts-Item an einen Spieler geben (`lebkuchen`, `zuckerstange`, `weihnachtskeks`, `schokonikolaus`, `deko`) | `mradmin.events.give` |
-| `/mradmin events [testdate <JJJJ-MM-TT\|off> \| fixgrass]` | [Festliche Events](events.md): Stand anzeigen, Testdatum für die Events im Spiel setzen bzw. entfernen, verschneit aussehendes Gras ohne Schnee reparieren | `mradmin.events` |
+| `/mradmin events [fixgrass]` | [Festliche Events](events.md): Stand anzeigen, verschneit aussehendes Gras ohne Schnee reparieren (Testdatum im Browser unter Inhalte → Festliche Events) | `mradmin.events` |
 | `/mradmin reload` · `version` | Config und Sprachdateien neu laden · Version | `mradmin.admin.reload` · `mradmin.version` |
 
 Einzelheiten: [Wartungsarbeiten](wartung.md), [Ankündigungen](ankuendigungen.md), [Dashboard & Admin-Modus](dashboard.md), Web-Befehle unter [Weboberfläche](/docs/WEBOBERFLAECHE.md#einrichten).

@@ -6,9 +6,9 @@ import org.jspecify.annotations.Nullable;
 import java.time.LocalDate;
 
 /**
- * "Today" for the festive events in game. Normally the real date (general.timezone); for trying the events out a test
- * date can be set with /mradmin events testdate (kept in the storage "festive-test" until it is switched off, also
- * across restarts - the snow needs one).
+ * "Today" for the festive events (in game and the look in the browser). Normally the real date (general.timezone); for
+ * trying the events out a test date can be set under Content -> Festive events (kept in the storage "festive-test"
+ * until it is switched off, also across restarts - the snow needs one).
  */
 public final class FestiveDate {
 

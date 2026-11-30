@@ -5,11 +5,11 @@ At Christmas time your server gets a winter look – in the browser and in game.
 ## For players
 
 - **Advent calendar:** `/adventkalender` (also `/advent`) opens the calendar with 24 doors. From the 1st of December one door opens every day; a click puts the gifts into your inventory. Missed doors can be **collected until the 6th of January**, each door once. If your inventory is too full, the door stays open – nothing is dropped. On the start page in the browser you see the doors too, but collecting only works in game.
-- **Greeting:** On Sundays of Advent, from the 24th to the 27th of December, on New Year's Eve and New Year the server greets you with a short chat line when you join.
-- **Snow:** From the 23rd of December to the 2nd of January it snows in the whole overworld. Water does not freeze, and at most a thin layer stays. Afterwards the server removes this snow again.
+- **Greeting:** On Sundays of Advent, from the 24th to the 27th of December, on New Year's Eve and New Year the server greets you with a short chat line when you join (e.g. "Happy 2nd Sunday of Advent") and for half a minute with a small boss bar – in Advent with the days until Christmas.
+- **Snow:** From the 23rd of December to the 2nd of January snow lies in the whole overworld, and it snows about 20 minutes an hour. Water does not freeze, and at most a thin layer stays. Afterwards the server removes this snow again.
 - **Snow at a chunk loader:** During that time the settings of your chunk loader (MRchunks) have the button **❄ Remove snow** – it removes the event snow in the loader's area and keeps it free until January. Normal snow (snowy biomes, placed by players) is never touched.
 - **Christmas items:** gingerbread, candy cane, Christmas cookie and chocolate Santa can be eaten (they fill you up like a golden carrot); the Christmas decoration with server name and year can be placed and is a collectible. You get them from the Advent calendar or from the team.
-- **Fireworks:** On the 31st of December and the 1st of January now and then a firework lights up the sky at night in game - to be seen, but without a bang.
+- **Fireworks:** On the 31st of December and the 1st of January fireworks light up the sky again and again at night in game - to be seen, but without a bang.
 
 ## For admins
 
@@ -18,7 +18,7 @@ At Christmas time your server gets a winter look – in the browser and in game.
 | Setting | Key | Meaning |
 |---|---|---|
 | Winter look | `events.winter.mode` | **Off** (`none`) · **Automatic** (`auto`, from the 1st Sunday of Advent to the 6th of January) · **Always** (`winter`). "Off" also switches off everything in game. |
-| Greeting on join | `events.winter.greeting` | Chat line on special days, only for the player, once a day |
+| Greeting on join | `events.winter.greeting` | Chat line and briefly a boss bar on special days, only for the player, once a day |
 | Snow | `events.winter.snow` | Real snow from the 23rd of December to the 2nd of January (see below) |
 | Fireworks | `events.winter.fireworks` | Particle fireworks on the 31st of December and the 1st of January, only at Minecraft night, silent |
 
@@ -54,14 +54,15 @@ The Christmas items have **their own pictures** (16×16 pixel art by MRadmin) fr
 > The snow starts and ends with a **restart**. Minecraft only lets it snow in cold biomes – a data pack sets that, and the server only reads data packs when it starts.
 
 - **From the 23rd of December** MRadmin puts the data pack `mradmin-winter` into the `datapacks` folder of the main world while shutting down. It makes all warm overworld biomes cold (the server's original data, only temperature, precipitation and the freezing of the world generation changed). From the next start on it snows.
-- **While it is active:** it snows **in phases** like normal weather so building stays possible – about `events.winter.snowing-minutes` (20) minutes of snowfall, then about `events.winter.clear-minutes` (30) minutes clear, both vary by up to a third (`clear-minutes: 0` = without a break). Snow on the ground stays the whole time. No thunder, at most one layer, water does not freeze. Where it would snow without the event too (snowy biomes, high mountains), everything stays as in vanilla.
+- **Snow lies at once:** every chunk gets its layer of snow the first time it loads in the snow time – nobody waits for snowfall. This happens once per chunk, so snow that was cleared does not come back.
+- **While it is active:** it snows **in phases** so building stays possible – `events.winter.snowing-minutes` (20) minutes of snowfall, then `events.winter.clear-minutes` (40) minutes clear, so 20 minutes of snow an hour (`clear-minutes: 0` = without a break). Snow on the ground stays the whole time. No thunder, at most one layer, water does not freeze. Where it would snow without the event too (snowy biomes, high mountains), everything stays as in vanilla.
 - **Only event snow is ever removed:** MRadmin writes down every layer that only forms because of the event (`plugins/MRadmin/festive-snow/`). If a player places snow on such a position, it is theirs.
 - **From the 3rd of January** the data pack is removed while shutting down; after the next start the weather is as before and the event snow disappears bit by bit when the chunks load.
 - Only in the overworld, not in worlds of other plugins (e.g. MRpvp's arena world).
 
 > [!NOTE]
-> During the snow time grass and leaves are a little bluer – Minecraft colours them by the temperature of the biome. Fields only watered by rain get no rain during that time.
+> **What else the snow changes:** water never freezes, not even in farms. Because the data pack makes the biomes cold, during the snow time grass and leaves are a little bluer (Minecraft colours them by temperature), fields only watered by rain get no rain, cauldrons fill with powder snow instead of water when it snows, and snow golems do not melt in warm biomes. From the 3rd of January everything is as before.
 
 ### Trying it out
 
-`/mradmin events` shows the state (date, snow active, open doors, greeting and fireworks today). `/mradmin events testdate 2026-12-24` sets the date of the events in game (kept across restarts, the snow needs a restart), `/mradmin events testdate off` ends it. `/mradmin events fixgrass` repairs grass, mycelium and podzol in all loaded chunks that still look snowy although no snow lies on them. In the browser `?season-date=2026-12-24` in the address does the same.
+In the tab **Winter** you set a day under **Test date**: all festive events – in game and in the browser, for every player – then act as if it were this day (kept across restarts; the snow follows with the next restart). **Real date** ends it. `/mradmin events` shows the state (date, snow active, open doors, greeting and fireworks today), `/mradmin events fixgrass` repairs grass, mycelium and podzol in all loaded chunks that still look snowy although no snow lies on them.

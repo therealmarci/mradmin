@@ -5,51 +5,24 @@
 // Season.svelte fills `festive`: active = the look is on here (player area, not the map), full = also the parts for a
 // big screen (on phones only the snow).
 
+import { brand } from './branding.svelte.js';
+
 export const festive = $state({ active: false, full: false });
 
 const DAY = 86_400_000;
-const TEST_KEY = 'mradmin.season-date';
 
 /**
- * A test date as YYYY-MM-DD, or null. Takes 2026-12-31, 2026-31-12 (day before month), 31.12.2026 and 31-12-2026;
- * days that do not exist (2026-02-30) count as nothing.
- */
-export function testDate(text) {
-  const t = String(text).trim();
-  let y, m, d;
-  let match;
-  if ((match = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(t))) {
-    [y, m, d] = [Number(match[1]), Number(match[2]), Number(match[3])];
-    if (m > 12 && d <= 12) [m, d] = [d, m];
-  } else if ((match = /^(\d{1,2})[.-](\d{1,2})[.-](\d{4})$/.exec(t))) {
-    [d, m, y] = [Number(match[1]), Number(match[2]), Number(match[3])];
-  } else {
-    return null;
-  }
-  const date = new Date(y, m - 1, d);
-  if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) return null;
-  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-}
-
-/**
- * "Now" for the winter look. For trying the phases: ?season-date=2026-12-24 in the address sets the day for this tab
- * (kept while browsing, ?season-date=off ends it). Only the look changes - the server keeps its real date.
+ * "Now" for the winter look: the visitor's clock, or - while the team tries the events out - the test date of the
+ * server (Content -> Festive events, GET /api/branding seasonDate) with the visitor's time of day.
  */
 export function seasonNow() {
-  try {
-    const asked = new URLSearchParams(location.search).get('season-date');
-    if (asked === 'off') sessionStorage.removeItem(TEST_KEY);
-    else if (asked && testDate(asked)) sessionStorage.setItem(TEST_KEY, testDate(asked));
-    const test = sessionStorage.getItem(TEST_KEY);
-    if (test) {
-      const real = new Date();
-      const [y, m, d] = test.split('-').map(Number);
-      return new Date(y, m - 1, d, real.getHours(), real.getMinutes(), real.getSeconds());
-    }
-  } catch {
-    // no storage - real date
+  const real = new Date();
+  const test = brand.seasonDate;
+  if (test && /^\d{4}-\d{2}-\d{2}$/.test(test)) {
+    const [y, m, d] = test.split('-').map(Number);
+    return new Date(y, m - 1, d, real.getHours(), real.getMinutes(), real.getSeconds());
   }
-  return new Date();
+  return real;
 }
 
 /** The four Sundays of Advent of a year (the 4th is the last Sunday on or before the 24th of December). */

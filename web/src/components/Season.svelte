@@ -8,12 +8,14 @@
   import { t } from '../lib/i18n.js';
   import { festive, seasonDay, seasonNow, seasonOn } from '../lib/season.svelte.js';
 
-  // map: on the map only sparse snow, the lights close to the bar, the hat and now and then Santa over the map
+  // map: on the map only the string of lights, sparse snow and the hat - no scene, no wreath, no Santa
   let { season = 'none', mobile = false, map = false } = $props();
 
-  let day = $state(seasonDay());
+  // worked out again every 10 minutes and when the test date of the server changes
+  let tick = $state(0);
+  const day = $derived((tick, seasonDay()));
   $effect(() => {
-    const timer = setInterval(() => (day = seasonDay()), 10 * 60_000);
+    const timer = setInterval(() => tick++, 10 * 60_000);
     return () => clearInterval(timer);
   });
 
@@ -22,7 +24,7 @@
   const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   // from New Year's Eve on: a firework once per day and browser tab, then it stays calm (no snow on big screens)
   const fireworkKey = 'mradmin.fireworks';
-  const today = seasonNow().toDateString();
+  const today = $derived(seasonNow().toDateString());
   let firework = $state(false);
   $effect(() => {
     if (full && day.fireworks && !reduced && sessionStorage.getItem(fireworkKey) !== today) {
@@ -276,15 +278,13 @@
   </div>
   {/if}
   {#if full}
-  <div class="lights" class:tight={map} aria-hidden="true">
+  <div class="lights" aria-hidden="true">
     <svg class="wire" viewBox="0 0 1000 24" preserveAspectRatio="none"><path d="M0 4 Q 12.5 18 25 4 T 50 4 T 75 4 T 100 4 T 125 4 T 150 4 T 175 4 T 200 4 T 225 4 T 250 4 T 275 4 T 300 4 T 325 4 T 350 4 T 375 4 T 400 4 T 425 4 T 450 4 T 475 4 T 500 4 T 525 4 T 550 4 T 575 4 T 600 4 T 625 4 T 650 4 T 675 4 T 700 4 T 725 4 T 750 4 T 775 4 T 800 4 T 825 4 T 850 4 T 875 4 T 900 4 T 925 4 T 950 4 T 975 4 T 1000 4" /></svg>
     {#each bulbs as b, i (i)}
       <span class="bulb" style="left: {(i + 0.5) * 2.5}%; --c: {b.color}; animation-delay: {b.delay}s"></span>
     {/each}
   </div>
-  {#if map}
-    <div class="santa-map" aria-hidden="true">{@render sleigh()}</div>
-  {:else if day.window}
+  {#if !map && day.window}
     <div class="wreath" title={wreathText} role="img" aria-label={wreathText}>
       <svg viewBox="0 0 90 130" width="146" height="211" aria-hidden="true">
         <!-- four ribbons up to the bar with a bow -->
@@ -507,17 +507,7 @@
     animation: star 1.2s ease-in-out infinite;
   }
 
-  /* on the map: lights close to the bar (the panels start right below it), now and then Santa, less snow */
-  .lights.tight {
-    top: calc(var(--topbar-h, 56px) - 10px);
-  }
-  .santa-map {
-    position: fixed;
-    inset: var(--topbar-h, 56px) 0 0 0;
-    overflow: hidden;
-    pointer-events: none;
-    z-index: 24;
-  }
+  /* on the map: less snow */
   .snow.sparse span:nth-child(2n) {
     display: none;
   }

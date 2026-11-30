@@ -4,7 +4,7 @@
 import { api } from './api.js';
 
 export const brand = $state({ name: document.title, ownName: '', tagline: '', accent: '', accentText: '#ffffff', footer: '',
-  links: [], logo: 0, icon: 0, season: 'none' });
+  links: [], logo: 0, icon: 0, season: 'none', seasonDate: '' });
 
 /** Address of a picture (logo / icon) with its save time, so a new upload is fetched at once. */
 export function picture(kind) {

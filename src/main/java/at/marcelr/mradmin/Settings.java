@@ -386,7 +386,7 @@ public record Settings(
                 new EventSettings(season(c.getString("events.winter.mode", "none")), c.getBoolean("events.winter.greeting", true),
                         c.getBoolean("events.winter.snow", true),
                         Math.clamp(c.getInt("events.winter.snowing-minutes", 20), 1, 600),
-                        Math.clamp(c.getInt("events.winter.clear-minutes", 30), 0, 600),
+                        Math.clamp(c.getInt("events.winter.clear-minutes", 40), 0, 600),
                         c.getBoolean("events.winter.fireworks", true),
                         c.getBoolean("events.resource-pack", true)));
     }

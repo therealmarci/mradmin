@@ -20,6 +20,7 @@ import java.util.Map;
  * <pre>
  *  GET  /api/festive                                  the settings                       mradmin.events
  *  POST /api/festive {winter, greeting, snow, fireworks}  save                            mradmin.events
+ *  POST /api/festive/testdate {date}                  test date (yyyy-mm-dd, empty = real)  mradmin.events
  *  GET  /api/festive/advent                           the 24 doors (text, items)          mradmin.events
  *  POST /api/festive/advent {doors}                   save the doors                     mradmin.events
  *  GET  /api/festive/items                            the Christmas items + pack state    mradmin.events
@@ -45,6 +46,7 @@ public final class EventRoutes {
         EventRoutes r = new EventRoutes(server);
         server.route("GET", "/api/festive", r::state);
         server.route("POST", "/api/festive", r::save);
+        server.route("POST", "/api/festive/testdate", r::testDate);
         server.route("GET", "/api/festive/advent", r::advent);
         server.route("POST", "/api/festive/advent", r::adventSave);
         server.route("GET", "/api/festive/items", r::items);
@@ -211,7 +213,31 @@ public final class EventRoutes {
         result.put("greeting", e.greeting());
         result.put("snow", e.snow());
         result.put("fireworks", e.fireworks());
+        var test = plugin.festiveDate().test();
+        result.put("testDate", test == null ? "" : test.toString());
         http.json(200, result);
+    }
+
+    /** Sets or removes the test date: all festive events act as if it were this day (in game and in the browser). */
+    private void testDate(Http http) throws Exception {
+        require(http);
+        JsonObject body = http.body();
+        String raw = body.has("date") && body.get("date").isJsonPrimitive() ? body.get("date").getAsString().trim() : "";
+        java.time.LocalDate date = null;
+        if (!raw.isEmpty()) {
+            try {
+                date = java.time.LocalDate.parse(raw);
+            } catch (java.time.format.DateTimeParseException e) {
+                throw new Http.WebException(400, "config-invalid");
+            }
+        }
+        java.time.LocalDate chosen = date;
+        server.sync(() -> {
+            plugin.festiveDate().set(chosen);
+            return null;
+        });
+        audit(http, "festive-testdate", chosen == null ? "off" : chosen.toString());
+        http.json(200, Map.of("testDate", chosen == null ? "" : chosen.toString()));
     }
 
     private void save(Http http) throws Exception {

@@ -17,7 +17,7 @@
 # ==============================================================================
 
 # Do not change - used for automatic config updates.
-config-version: 76
+config-version: 77
 
 
 # ------------------------------------------------------------------------------
@@ -697,18 +697,19 @@ events:
     # Christmas time also an Advent wreath, a countdown, a festive greeting and the Advent calendar widget, from New
     # Year's Eve a short firework. On phones only the snow. The administration keeps its normal look.
     mode: none
-    # In game: players get a short greeting in the chat when they join on special days (Sundays of Advent,
-    # 24th-27th December, New Year's Eve, New Year) - only visible to them, once a day.
+    # In game: players get a short greeting in the chat and for half a minute a boss bar when they join on special
+    # days (Sundays of Advent, 24th-27th December, New Year's Eve, New Year) - only visible to them, once a day.
     greeting: true
     # In game: real snow in the overworld from the 23rd of December to the 2nd of January (switched on and off with the
-    # first restart in that time; water does not freeze, at most one layer, removed again afterwards).
+    # first restart in that time; water does not freeze, at most one layer, removed again afterwards). Every chunk gets
+    # its layer of snow right away the first time it loads in that time - nobody has to wait for snowfall.
     snow: true
-    # It snows in phases like normal weather, so building stays possible: about snowing-minutes of snowfall, then
-    # about clear-minutes without (each varies by up to a third). The snow on the ground stays the whole time.
+    # It snows in phases, so building stays possible: snowing-minutes of snowfall, then clear-minutes without
+    # (20 + 40 = 20 minutes of snow an hour). The snow on the ground stays the whole time.
     # clear-minutes: 0 = it snows without a break.
     snowing-minutes: 20
-    clear-minutes: 30
-    # In game: now and then a firework in the sky on the 31st of December and the 1st of January, only at night in
+    clear-minutes: 40
+    # In game: fireworks in the sky on the 31st of December and the 1st of January, only at night in
     # Minecraft - made of particles: seen from far, but silent.
     fireworks: true
   # The Christmas items (gingerbread, candy cane, cookie, chocolate Santa, decoration) get their own pictures through a
