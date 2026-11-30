@@ -49,7 +49,8 @@ public record Settings(
      * @param snow       real snow in game from the 23rd of December to the 2nd of January
      * @param fireworks  fireworks in the sky on the 31st of December and the 1st of January (Minecraft nights)
      */
-    public record EventSettings(String winterMode, boolean greeting, boolean snow, boolean fireworks) {
+    public record EventSettings(String winterMode, boolean greeting, boolean snow, int snowingMinutes, int clearMinutes,
+            boolean fireworks) {
     }
 
     /**
@@ -383,7 +384,10 @@ public record Settings(
                         c.getBoolean("stream-deck.team", true), c.getBoolean("stream-deck.allow-control", false)),
                 branding(c, log),
                 new EventSettings(season(c.getString("events.winter.mode", "none")), c.getBoolean("events.winter.greeting", true),
-                        c.getBoolean("events.winter.snow", true), c.getBoolean("events.winter.fireworks", true)));
+                        c.getBoolean("events.winter.snow", true),
+                        Math.clamp(c.getInt("events.winter.snowing-minutes", 20), 1, 600),
+                        Math.clamp(c.getInt("events.winter.clear-minutes", 30), 0, 600),
+                        c.getBoolean("events.winter.fireworks", true)));
     }
 
     private static BrandingSettings branding(FileConfiguration c, Logger log) {

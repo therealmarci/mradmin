@@ -17,7 +17,7 @@
 # ==============================================================================
 
 # Do not change - used for automatic config updates.
-config-version: 74
+config-version: 75
 
 
 # ------------------------------------------------------------------------------
@@ -703,6 +703,11 @@ events:
     # In game: real snow in the overworld from the 23rd of December to the 2nd of January (switched on and off with the
     # first restart in that time; water does not freeze, at most one layer, removed again afterwards).
     snow: true
+    # It snows in phases like normal weather, so building stays possible: about snowing-minutes of snowfall, then
+    # about clear-minutes without (each varies by up to a third). The snow on the ground stays the whole time.
+    # clear-minutes: 0 = it snows without a break.
+    snowing-minutes: 20
+    clear-minutes: 30
     # In game: now and then a firework in the sky on the 31st of December and the 1st of January, only at night in
     # Minecraft - made of particles: seen from far, but silent.
     fireworks: true

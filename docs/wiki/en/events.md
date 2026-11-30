@@ -51,7 +51,7 @@ The Christmas items are **player heads with a picture** – no resource pack nee
 > The snow starts and ends with a **restart**. Minecraft only lets it snow in cold biomes – a data pack sets that, and the server only reads data packs when it starts.
 
 - **From the 23rd of December** MRadmin puts the data pack `mradmin-winter` into the `datapacks` folder of the main world while shutting down. It makes all warm overworld biomes cold (the server's original data, only temperature, precipitation and the freezing of the world generation changed). From the next start on it snows.
-- **While it is active:** permanent snow (weather cycle off, no thunder), at most one layer, water does not freeze. Where it would snow without the event too (snowy biomes, high mountains), everything stays as in vanilla.
+- **While it is active:** it snows **in phases** like normal weather so building stays possible – about `events.winter.snowing-minutes` (20) minutes of snowfall, then about `events.winter.clear-minutes` (30) minutes clear, both vary by up to a third (`clear-minutes: 0` = without a break). Snow on the ground stays the whole time. No thunder, at most one layer, water does not freeze. Where it would snow without the event too (snowy biomes, high mountains), everything stays as in vanilla.
 - **Only event snow is ever removed:** MRadmin writes down every layer that only forms because of the event (`plugins/MRadmin/festive-snow/`). If a player places snow on such a position, it is theirs.
 - **From the 3rd of January** the data pack is removed while shutting down; after the next start the weather is as before and the event snow disappears bit by bit when the chunks load.
 - Only in the overworld, not in worlds of other plugins (e.g. MRpvp's arena world).

@@ -52,8 +52,9 @@ import java.util.zip.GZIPOutputStream;
  * players' games. MRadmin writes a data pack "mradmin-winter" into the main world (all warm overworld biomes cold, with
  * precipitation, without the freezing of the world generation) when the snow time has begun, and removes it after;
  * data packs are only read when the server starts, so it works from the next restart on.</li>
- * <li><b>While it is active:</b> permanent snowfall (weather cycle off, no thunder), at most one layer, water never
- * freezes where it would not freeze without the event.</li>
+ * <li><b>While it is active:</b> snowfall in phases like normal weather, so building stays possible (MRadmin runs the
+ * weather itself: about events.winter.snowing-minutes of snow, then about clear-minutes without, no thunder), at most
+ * one layer, water never freezes where it would not freeze without the event. The snow on the ground stays.</li>
  * <li><b>Only event snow is ever removed:</b> every layer that forms where the original biome is too warm for snow is
  * written down (per world in plugins/MRadmin/festive-snow/). Only these positions are cleared - in areas kept free
  * (e.g. chunk loaders, {@link #free}) right away, everywhere after the event when the chunks load. A layer a player
@@ -80,6 +81,10 @@ public final class FestiveSnow implements Listener {
     private LocalDate repairUntil;
     private boolean dirty;
     private BukkitTask saver;
+    private BukkitTask weather;
+    /** whether it is snowing in the current phase, and when the phase ends */
+    private boolean snowing;
+    private long phaseEnd;
 
     /** An area kept free of event snow (chunk coordinates, inclusive). */
     public record Area(UUID world, int minX, int minZ, int maxX, int maxZ) {
@@ -117,11 +122,10 @@ public final class FestiveSnow implements Listener {
                 }
                 world.setGameRule(GameRules.ADVANCE_WEATHER, false);
                 world.setGameRule(GameRules.MAX_SNOW_ACCUMULATION_HEIGHT, 1);
-                world.setThundering(false);
-                world.setStorm(true);
-                world.setWeatherDuration(Integer.MAX_VALUE / 2);
             }
             saveState(state);
+            phase(true);
+            weather = Bukkit.getScheduler().runTaskTimer(plugin, this::weatherTick, 200L, 200L);
             plugin.getLogger().info("Festive snow is falling (data pack " + PACK + " loaded).");
         } else if (state.isConfigurationSection("weather")) {
             // the event is over: the weather goes back to how it was
@@ -161,8 +165,47 @@ public final class FestiveSnow implements Listener {
         if (saver != null) {
             saver.cancel();
         }
+        if (weather != null) {
+            weather.cancel();
+        }
         save();
         preparePack();
+    }
+
+    // ------------------------------------------------------------------ snowfall in phases
+
+    /** Starts a phase with or without snowfall; its length varies by up to a third of the setting. */
+    private void phase(boolean snow) {
+        var e = plugin.settings().events();
+        if (e.clearMinutes() <= 0) {
+            snow = true;
+        }
+        int minutes = snow ? e.snowingMinutes() : e.clearMinutes();
+        double factor = 1 + (java.util.concurrent.ThreadLocalRandom.current().nextDouble() * 2 - 1) / 3;
+        snowing = snow;
+        phaseEnd = System.currentTimeMillis() + Math.round(minutes * factor * 60_000);
+        for (World world : overworlds()) {
+            world.setThundering(false);
+            world.setStorm(snow);
+            world.setWeatherDuration(Integer.MAX_VALUE / 2);
+        }
+    }
+
+    private void weatherTick() {
+        if (plugin.settings().events().clearMinutes() <= 0) {
+            if (!snowing) {
+                phase(true);
+            }
+            return;
+        }
+        if (System.currentTimeMillis() >= phaseEnd) {
+            phase(!snowing);
+        }
+    }
+
+    /** Whether it is snowing right now (false between the phases). */
+    public boolean snowing() {
+        return active && snowing;
     }
 
     private boolean wanted() {

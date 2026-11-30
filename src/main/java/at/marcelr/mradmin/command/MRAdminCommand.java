@@ -250,7 +250,7 @@ public final class MRAdminCommand implements TabExecutor {
         }
         var e = plugin.settings().events();
         java.time.LocalDate today = date.today();
-        String pack = plugin.festiveSnow().active() ? "on" : "off";
+        String pack = !plugin.festiveSnow().active() ? "off" : plugin.festiveSnow().snowing() ? "on, snowing" : "on, break";
         messages().send(sender, "events-status", tag("mode", e.winterMode()), tag("date", today.toString()),
                 tag("test", date.test() != null ? "(test)" : ""), tag("snow", pack),
                 tag("advent", at.marcelr.mradmin.events.WinterCalendar.openDoors(today)),

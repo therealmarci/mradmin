@@ -58,8 +58,9 @@ public final class ConfigUpdater {
  * 72: branding.season (festive look of the player area).
  * 73: branding.season is none / auto / winter ("christmas" becomes winter).
  * 74: events.winter (mode from branding.season, greeting, snow, fireworks) - festive events in game.
+ * 75: events.winter.snowing-minutes, clear-minutes - snowfall in phases so building stays possible.
      */
-    public static final int CURRENT_VERSION = 74;
+    public static final int CURRENT_VERSION = 75;
 
     /** Aikar's flags (default of server.java-flags since config-version 58). */
     static final String AIKAR_FLAGS = "-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:+AlwaysPreTouch -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 -XX:G1HeapWastePercent=5 -XX:G1MixedGCCountTarget=4 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1MixedGCLiveThresholdPercent=90 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:SurvivorRatio=32 -XX:+PerfDisableSharedMem -XX:MaxTenuringThreshold=1 -Dusing.aikars.flags=https://mcflags.emc.gs -Daikars.new.flags=true";

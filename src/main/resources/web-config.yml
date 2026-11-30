@@ -1223,6 +1223,22 @@ sections:
         type: bool
         name: {de: Schnee im Spiel, en: Snow in game}
         help: {de: "Vom 23. Dezember bis 2. Januar echter Schnee in der Oberwelt (an und aus mit dem ersten Neustart in der Zeit). Wasser gefriert nicht, höchstens eine Schicht, danach wird nur dieser Schnee wieder entfernt.", en: "From the 23rd of December to the 2nd of January real snow in the overworld (on and off with the first restart in that time). Water does not freeze, at most one layer, afterwards only this snow is removed again."}
+      - key: events.winter.snowing-minutes
+        type: int
+        when: events.winter.snow
+        min: 1
+        max: 600
+        unit: {de: Minuten, en: minutes}
+        name: {de: Schneefall pro Phase, en: Snowfall per phase}
+        help: {de: "Es schneit in Phasen wie normales Wetter, damit man bauen kann: so lange schneit es ungefähr (schwankt um bis zu ein Drittel). Liegender Schnee bleibt.", en: "It snows in phases like normal weather so building stays possible: it snows about this long (varies by up to a third). Snow on the ground stays."}
+      - key: events.winter.clear-minutes
+        type: int
+        when: events.winter.snow
+        min: 0
+        max: 600
+        unit: {de: Minuten, en: minutes}
+        name: {de: Pause zwischen den Phasen, en: Break between phases}
+        help: {de: "So lange bleibt es danach ungefähr klar. 0 = es schneit ohne Pause.", en: "About this long it stays clear afterwards. 0 = it snows without a break."}
       - key: events.winter.fireworks
         type: bool
         name: {de: Feuerwerk im Spiel, en: Fireworks in game}
