@@ -1161,5 +1161,8 @@ festive-item-deko-lore:
   - "<gray>Ein Andenken an Weihnachten <year>."
   - "<dark_gray>Zum Aufstellen"
 festive-item-no-place: "<prefix><hover:show_text:'<gray>Lebensmittel lassen sich nicht aufstellen - nur die Weihnachtsdeko.'><yellow>Das kannst du nur essen.</hover>"
+festive-pack-prompt: "<gold>Weihnachts-Items</gold><gray>: Der Server braucht ein kleines Resource Pack mit ihren Bildern. Deine eigenen Packs bleiben aktiv."
+festive-pack-declined: "<red>Ohne das Resource Pack der Weihnachts-Items kannst du hier nicht spielen.</red>
+<gray>Es ist nur ein paar KB groß und ändert nichts an deinen eigenen Packs. Verbinde dich neu und nimm es an (oder stelle in der Serverliste Server-Ressourcenpakete auf Aktiviert).</gray>"
 festive-give-done: "<prefix><green><n>× <white><item></white> an <white><player></white> gegeben."
 festive-give-usage: "<prefix><hover:show_text:'<gray>Items: <items>'><red>/mradmin events give <spieler> <item> [anzahl]</hover>"

@@ -22,6 +22,13 @@ import java.util.Map;
  *  POST /api/festive {winter, greeting, snow, fireworks}  save                            mradmin.events
  *  GET  /api/festive/advent                           the 24 doors (text, items)          mradmin.events
  *  POST /api/festive/advent {doors}                   save the doors                     mradmin.events
+ *  GET  /api/festive/items                            the Christmas items + pack state    mradmin.events
+ *  POST /api/festive/items {id, texture}              head picture of an item             mradmin.events
+ *  GET  /api/festive/items/{id}/face.png              face of the head picture            mradmin.events
+ *  GET  /api/festive/items/{id}/sprite.png            picture in the resource pack        mradmin.events
+ *  POST /api/festive/items/{id}/sprite (raw PNG)      own picture (square, 16-256 px)     mradmin.events
+ *  DELETE /api/festive/items/{id}/sprite              back to the pixel art of MRadmin    mradmin.events
+ *  GET  /api/festive/pack/{hash}                      the resource pack (for the game)    open
  * </pre>
  */
 public final class EventRoutes {
@@ -43,6 +50,10 @@ public final class EventRoutes {
         server.route("GET", "/api/festive/items", r::items);
         server.route("POST", "/api/festive/items", r::itemSave);
         server.route("GET", "/api/festive/items/{id}/face.png", r::itemFace);
+        server.route("GET", "/api/festive/items/{id}/sprite.png", r::sprite);
+        server.route("POST", "/api/festive/items/{id}/sprite", r::spriteSave);
+        server.route("DELETE", "/api/festive/items/{id}/sprite", r::spriteRemove);
+        server.open("GET", "/api/festive/pack/{hash}", r::pack);
     }
 
     private final Heads heads = new Heads();
@@ -59,12 +70,19 @@ public final class EventRoutes {
                 o.put("food", kind.food());
                 o.put("texture", festive.texture(kind));
                 o.put("custom", !festive.texture(kind).equals(kind.texture()));
+                o.put("customSprite", plugin.festivePack().customSprite(kind));
+                o.put("sprite", Integer.toHexString(java.util.Arrays.hashCode(plugin.festivePack().sprite(kind))));
                 o.put("item", plugin.modules().items().describe(festive.create(kind, 1)));
                 list.add(o);
             }
             return list;
         });
-        http.json(200, Map.of("items", out));
+        var pack = plugin.festivePack();
+        Map<String, Object> state = new LinkedHashMap<>();
+        String problem = pack.problem();
+        state.put("problem", problem == null ? "" : problem);
+        state.put("url", problem == null ? pack.url() : "");
+        http.json(200, Map.of("items", out, "pack", state));
     }
 
     /** Changes the picture of an item {id, texture} (texture URL, hash or base64 value; empty = default). */
@@ -90,6 +108,48 @@ public final class EventRoutes {
     }
 
     /** The face of an item's picture as PNG (made by MRadmin from Mojang's texture server). */
+    private at.marcelr.mradmin.events.FestiveItems.Kind kindOf(Http http) throws Http.WebException {
+        var kind = at.marcelr.mradmin.events.FestiveItems.kind(http.param("id"));
+        if (kind == null) {
+            throw new Http.WebException(404, "not-found");
+        }
+        return kind;
+    }
+
+    private void sprite(Http http) throws Exception {
+        require(http);
+        http.send(200, "image/png", plugin.festivePack().sprite(kindOf(http)), "private, max-age=60");
+    }
+
+    private void spriteSave(Http http) throws Exception {
+        require(http);
+        var kind = kindOf(http);
+        byte[] png = http.raw(at.marcelr.mradmin.events.FestivePack.MAX_SPRITE + 1);
+        String error = server.sync(() -> plugin.festivePack().setSprite(kind, png));
+        if (error != null) {
+            throw new Http.WebException(400, error);
+        }
+        audit(http, "festive-sprite", kind.id());
+        http.json(200, Map.of());
+    }
+
+    private void spriteRemove(Http http) throws Exception {
+        require(http);
+        var kind = kindOf(http);
+        server.sync(() -> plugin.festivePack().setSprite(kind, null));
+        audit(http, "festive-sprite", kind.id() + " reset");
+        http.json(200, Map.of());
+    }
+
+    /** The resource pack for the game: only under its current hash (an old address answers 404). */
+    private void pack(Http http) throws Exception {
+        var pack = plugin.festivePack();
+        if (!pack.active() || !pack.hash().equalsIgnoreCase(http.param("hash"))) {
+            throw new Http.WebException(404, "not-found");
+        }
+        http.send(200, "application/zip", pack.bytes(), "public, max-age=86400");
+    }
+
     private void itemFace(Http http) throws Exception {
         require(http);
         var kind = at.marcelr.mradmin.events.FestiveItems.kind(http.param("id"));
@@ -130,6 +190,11 @@ public final class EventRoutes {
         plugin.storage().audit(new Storage.AuditRow(System.currentTimeMillis(), http.account().id(), http.account().name(),
                 http.storedIp(), "advent", doors.size() + " doors"));
         http.json(200, Map.of("ok", true));
+    }
+
+    private void audit(Http http, String action, String detail) {
+        plugin.storage().audit(new Storage.AuditRow(System.currentTimeMillis(), http.account().id(), http.account().name(),
+                http.storedIp(), action, detail));
     }
 
     private void require(Http http) throws Http.WebException {

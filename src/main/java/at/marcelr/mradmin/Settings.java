@@ -50,7 +50,7 @@ public record Settings(
      * @param fireworks  fireworks in the sky on the 31st of December and the 1st of January (Minecraft nights)
      */
     public record EventSettings(String winterMode, boolean greeting, boolean snow, int snowingMinutes, int clearMinutes,
-            boolean fireworks) {
+            boolean fireworks, boolean resourcePack) {
     }
 
     /**
@@ -387,7 +387,8 @@ public record Settings(
                         c.getBoolean("events.winter.snow", true),
                         Math.clamp(c.getInt("events.winter.snowing-minutes", 20), 1, 600),
                         Math.clamp(c.getInt("events.winter.clear-minutes", 30), 0, 600),
-                        c.getBoolean("events.winter.fireworks", true)));
+                        c.getBoolean("events.winter.fireworks", true),
+                        c.getBoolean("events.resource-pack", true)));
     }
 
     private static BrandingSettings branding(FileConfiguration c, Logger log) {

@@ -30,7 +30,7 @@ Was der Winterlook im Browser zeigt, steht in der Anleitung der [Weboberfläche]
 
 ### Reiter Items
 
-Die Weihnachts-Items sind **Spielerköpfe mit Bild** – kein Resource Pack nötig:
+Die Weihnachts-Items haben **eigene Bilder** (16×16-Pixelart von MRadmin) aus einem kleinen **Resource Pack**, das MRadmin selbst baut und ausliefert:
 
 | Item | `give`-Name | Was es kann |
 |---|---|---|
@@ -42,7 +42,10 @@ Die Weihnachts-Items sind **Spielerköpfe mit Bild** – kein Resource Pack nöt
 
 - Lebensmittel lassen sich nicht aufstellen (sonst wären sie danach nur noch ein normaler Kopf).
 - **Verteilen:** im Adventskalender über die Zeile „Weihnachts-Items“ oder mit `/mradmin events give <spieler> <item> [anzahl]` (Permission `mradmin.events.give`).
-- **Bilder austauschen:** Textur-Link (`http://textures.minecraft.net/texture/…`) oder den „Value“ eines Kopfes aus einer Kopf-Sammlung einfügen. Items, die Spieler schon haben, bekommen das neue Bild beim nächsten Betreten.
+- **Resource Pack ist Pflicht:** Jeder Spieler bekommt es beim Betreten und muss es annehmen – wer ablehnt, wird getrennt. Eigene Resource Packs der Spieler bleiben aktiv: das Pack bringt nur die Bilder der Weihnachts-Items mit (Namensraum `mradmin`) und ersetzt nichts von Vanilla. Es ist nur ein paar KB groß und wird zwischengespeichert.
+- **Voraussetzung:** Weboberfläche an (`web.enabled`) und `web.public-url` gesetzt – unter dieser Adresse lädt das Spiel das Pack (`/api/festive/pack/…`), sie muss für die Spieler erreichbar sein. Abschalten mit `events.resource-pack: false`; dann sind die Items Spielerköpfe mit Bild. Ob es läuft, steht oben im Reiter Items.
+- **Eigene Bilder:** pro Item **Bild hochladen** – quadratisches PNG mit 16, 32, 64, 128 oder 256 Pixeln, höchstens 64 KB. Spieler bekommen das neue Pack sofort. **Bild von MRadmin** stellt die Pixelart wieder her.
+- **Kopf-Bild:** Die aufgestellte Deko ist ein Spielerkopf – ihr Aussehen im Block stellt man unter „Kopf-Bild“ ein (Textur-Link `http://textures.minecraft.net/texture/…` oder „Value“ eines Kopfes einfügen). Dasselbe Bild gilt für alle Items, wenn das Resource Pack aus ist. Items, die Spieler schon haben, ändern sich beim nächsten Betreten mit.
 - Namen und Beschreibungen stehen in der Server-Sprache (`general.server-language`), der Servername kommt aus **Aussehen**.
 
 ### So funktioniert der Schnee

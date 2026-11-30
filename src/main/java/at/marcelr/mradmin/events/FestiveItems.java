@@ -33,7 +33,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * The Christmas items of the festive events: player heads with a picture (no resource pack). The foods (gingerbread,
+ * The Christmas items of the festive events: player heads with a picture; with the resource pack of MRadmin
+ * ({@link FestivePack}) they show their own pixel art instead. The foods (gingerbread,
  * candy cane, Christmas cookie, chocolate Santa) are eaten like a golden carrot and cannot be placed (they would turn
  * into a plain head); the decoration can be placed and gives exactly itself back when broken. Each item carries its
  * id ({@code mradmin:festive_item}); pictures can be changed in the web (storage "festive-items") - items players
@@ -183,6 +184,12 @@ public final class FestiveItems implements Listener {
         meta.lore(messages.server(() -> messages.lore("festive-item-" + kind.id() + "-lore", tags)));
         meta.getPersistentDataContainer().set(key, PersistentDataType.STRING, kind.id());
         item.setItemMeta(meta);
+        // own picture from the resource pack of MRadmin - without it the head with its picture
+        if (plugin.festivePack().active()) {
+            item.setData(DataComponentTypes.ITEM_MODEL, net.kyori.adventure.key.Key.key("mradmin", FestivePack.model(kind)));
+        } else {
+            item.resetData(DataComponentTypes.ITEM_MODEL);
+        }
         if (kind.food()) {
             item.setData(DataComponentTypes.FOOD, FoodProperties.food().nutrition(NUTRITION).saturation(SATURATION).build());
             item.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable().build());

@@ -17,7 +17,7 @@
 # ==============================================================================
 
 # Do not change - used for automatic config updates.
-config-version: 75
+config-version: 76
 
 
 # ------------------------------------------------------------------------------
@@ -711,6 +711,11 @@ events:
     # In game: now and then a firework in the sky on the 31st of December and the 1st of January, only at night in
     # Minecraft - made of particles: seen from far, but silent.
     fireworks: true
+  # The Christmas items (gingerbread, candy cane, cookie, chocolate Santa, decoration) get their own pictures through a
+  # small resource pack that MRadmin builds and serves itself at <web.public-url>/api/festive/pack/... Every player
+  # gets it on join and must accept it (declining = no playing); their own resource packs keep working, nothing of
+  # vanilla is replaced. Needs web.enabled and web.public-url (reachable by the players). false = plain heads.
+  resource-pack: true
 
 # Player area of the web interface: every player gets their own page - their chunk loaders, duel statistics, tickets,
 # rankings ... (whatever the installed MRtechnology plugins offer). The address is always <web.public-url>/me (can be

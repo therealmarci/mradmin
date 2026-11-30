@@ -145,6 +145,7 @@ public final class MRAdmin extends JavaPlugin implements Listener {
     private final at.marcelr.mradmin.events.FestiveSnow festiveSnow = new at.marcelr.mradmin.events.FestiveSnow(this);
     private final at.marcelr.mradmin.events.FestiveDate festiveDate = new at.marcelr.mradmin.events.FestiveDate(this);
     private final at.marcelr.mradmin.events.FestiveItems festiveItems = new at.marcelr.mradmin.events.FestiveItems(this);
+    private final at.marcelr.mradmin.events.FestivePack festivePack = new at.marcelr.mradmin.events.FestivePack(this);
     private HealthMonitor health;
     /** The waiting room server read through its agent (performance, since 1.6). */
     private at.marcelr.mradmin.network.RoomAgent roomAgent;
@@ -255,6 +256,7 @@ public final class MRAdmin extends JavaPlugin implements Listener {
         gameFireworks.start();
         pm.registerEvents(festiveSnow, this);
         pm.registerEvents(festiveItems, this);
+        pm.registerEvents(festivePack, this);
         // after the worlds are loaded
         getServer().getScheduler().runTask(this, festiveSnow::start);
         pm.registerEvents(waitingRoom, this);
@@ -593,6 +595,10 @@ public final class MRAdmin extends JavaPlugin implements Listener {
     }
 
     /** The Christmas items (heads with a picture: foods and the decoration). */
+    public at.marcelr.mradmin.events.FestivePack festivePack() {
+        return festivePack;
+    }
+
     public at.marcelr.mradmin.events.FestiveItems festiveItems() {
         return festiveItems;
     }

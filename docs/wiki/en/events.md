@@ -30,7 +30,7 @@ What the winter look shows in the browser is described in the guide of the [web 
 
 ### Tab Items
 
-The Christmas items are **player heads with a picture** – no resource pack needed:
+The Christmas items have **their own pictures** (16×16 pixel art by MRadmin) from a small **resource pack** that MRadmin builds and serves itself:
 
 | Item | `give` name | What it does |
 |---|---|---|
@@ -42,7 +42,10 @@ The Christmas items are **player heads with a picture** – no resource pack nee
 
 - Foods cannot be placed (they would turn into a plain head).
 - **Giving out:** in the Advent calendar through the row "Christmas items" or with `/mradmin events give <player> <item> [amount]` (permission `mradmin.events.give`).
-- **Changing pictures:** paste a texture link (`http://textures.minecraft.net/texture/…`) or the "value" of a head from a head collection. Items players already have get the new picture the next time they join.
+- **The resource pack is required:** every player gets it on join and must accept it – whoever declines is disconnected. Players' own resource packs stay active: the pack only brings the pictures of the Christmas items (namespace `mradmin`) and replaces nothing of vanilla. It is only a few KB and gets cached.
+- **Requirement:** web interface on (`web.enabled`) and `web.public-url` set – the game downloads the pack from this address (`/api/festive/pack/…`), it must be reachable for the players. Switch it off with `events.resource-pack: false`; then the items are player heads with a picture. Whether it works is shown at the top of the Items tab.
+- **Own pictures:** per item **Upload picture** – a square PNG of 16, 32, 64, 128 or 256 pixels, at most 64 KB. Players get the new pack right away. **Picture of MRadmin** brings the pixel art back.
+- **Head picture:** the placed decoration is a player head – its look as a block is set under "Head picture" (paste a texture link `http://textures.minecraft.net/texture/…` or the "value" of a head). The same picture is used for all items when the resource pack is off. Items players already have change the next time they join.
 - Names and lines are in the server language (`general.server-language`), the server name comes from **Appearance**.
 
 ### How the snow works

@@ -1239,6 +1239,10 @@ sections:
         unit: {de: Minuten, en: minutes}
         name: {de: Pause zwischen den Phasen, en: Break between phases}
         help: {de: "So lange bleibt es danach ungefähr klar. 0 = es schneit ohne Pause.", en: "About this long it stays clear afterwards. 0 = it snows without a break."}
+      - key: events.resource-pack
+        type: bool
+        name: {de: Resource Pack für die Weihnachts-Items, en: Resource pack for the Christmas items}
+        help: {de: "Eigene Bilder für Lebkuchen, Zuckerstange, Keks, Schokonikolaus und Deko: MRadmin baut ein kleines Resource Pack und schickt es jedem Spieler beim Betreten - annehmen ist Pflicht, eigene Packs bleiben aktiv. Braucht die Weboberfläche mit öffentlicher Adresse. Aus = Köpfe mit Bild.", en: "Own pictures for gingerbread, candy cane, cookie, chocolate Santa and decoration: MRadmin builds a small resource pack and sends it to every player on join - accepting is required, own packs stay active. Needs the web interface with a public address. Off = heads with a picture."}
       - key: events.winter.fireworks
         type: bool
         name: {de: Feuerwerk im Spiel, en: Fireworks in game}
