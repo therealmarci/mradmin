@@ -180,7 +180,11 @@ public final class FestiveItems implements Listener {
         var tags = net.kyori.adventure.text.minimessage.tag.resolver.TagResolver.resolver(
                 at.marcelr.mradmin.Messages.tag("year", year != null ? year : WinterCalendar.christmasYear(plugin.festiveDate().today())),
                 at.marcelr.mradmin.Messages.tag("server", server.isBlank() ? "Minecraft" : server));
-        meta.itemName(messages.server(() -> messages.item("festive-item-" + kind.id(), tags)));
+        net.kyori.adventure.text.Component name = messages.server(() -> messages.item("festive-item-" + kind.id(), tags));
+        meta.itemName(name);
+        // a player head shows "<profile name>'s Head" instead of its item name - only a custom name wins over that
+        meta.customName(name.decorationIfAbsent(net.kyori.adventure.text.format.TextDecoration.ITALIC,
+                net.kyori.adventure.text.format.TextDecoration.State.FALSE));
         meta.lore(messages.server(() -> messages.lore("festive-item-" + kind.id() + "-lore", tags)));
         meta.getPersistentDataContainer().set(key, PersistentDataType.STRING, kind.id());
         item.setItemMeta(meta);

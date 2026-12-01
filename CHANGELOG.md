@@ -9,6 +9,9 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/), veröffen
 
 ## [Unveröffentlicht]
 
+### Behoben & geändert
+- **Weihnachts-Items hießen „MRadmins Kopf“:** Lebkuchen, Zuckerstange, Weihnachtskeks, Schokonikolaus und die Weihnachtsdeko zeigen wieder ihren richtigen Namen. Vorhandene Items im Inventar werden beim nächsten Betreten korrigiert.
+
 ## [BET-1.7.0-bu002] - 2026-12-01
 
 ### Neu
