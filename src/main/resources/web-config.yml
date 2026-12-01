@@ -742,6 +742,7 @@ sections:
           griefing: {de: Griefing, en: Griefing}
           scam: {de: Betrug, en: Scam}
           bug: {de: Fehler, en: Bug}
+          lootbox: {de: Lootbox, en: Loot box}
           other: {de: Sonstiges, en: Other}
 
   - id: admin-mode

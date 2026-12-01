@@ -16,6 +16,7 @@
   import LogMap from './LogMap.svelte';
   import LogTimeline from './LogTimeline.svelte';
   import ModulePart from './ModulePart.svelte';
+  import LootboxPart from './LootboxPart.svelte';
   import { tl } from './texts.js';
   import { untrack } from 'svelte';
   import { safeColor } from './safe.js';
@@ -65,12 +66,14 @@
   // ------------------------------------------------------------------ tabs
   const TABS = $derived([
     log.module && { id: 'module', label: log.module.title },
+    log.lootboxes && { id: 'lootbox', label: T('tabLootbox') },
     (hasMap || people.length) && { id: 'map', label: T('tabMap') },
     points.length && { id: 'perf', label: T('tabPerf') },
     { id: 'log', label: T('tabLog') },
     { id: 'server', label: T('tabServer') },
   ].filter(Boolean));
-  let tab = $state(untrack(() => (log.module ? 'module' : log.area || log.timeline || log.player ? 'map' : 'log')));
+  let tab = $state(untrack(() => (log.module ? 'module' : log.lootboxes && log.ticket?.category === 'lootbox' ? 'lootbox'
+    : log.area || log.timeline || log.player ? 'map' : 'log')));
 
   // ----------------------------------------------------------- performance
   const peak = (key, pick = Math.max) => (points.length ? pick(...points.map((p) => p[key] ?? 0)) : null);
@@ -151,6 +154,9 @@
 
   {#if tab === 'module'}
     <ModulePart part={log.module} {lang} from={log.from} to={log.time} />
+
+  {:else if tab === 'lootbox'}
+    <LootboxPart part={log.lootboxes} {lang} />
 
   {:else if tab === 'map'}
     <div class="pane">

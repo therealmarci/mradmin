@@ -130,6 +130,11 @@ public final class TicketLogs {
                 log.put("target", surroundings(target, s.radius()));
             }
             log.put("hotChunks", hotChunks());
+            // the loot boxes of the creator (only on this server, like the part of a plugin)
+            Map<String, Object> boxes = plugin.lootboxes().ticketPart(ticket.creator());
+            if (boxes != null) {
+                log.put("lootboxes", boxes);
+            }
         } catch (RuntimeException e) {
             plugin.getLogger().warning("Ticket #" + ticket.id() + ": could not read everything for the log: " + e);
         }
@@ -456,13 +461,15 @@ public final class TicketLogs {
             return null;
         }
         try {
-            // The part of a plugin (e.g. MRchunks' chunk loader) stays on this server - never sent to MRtechnology.
+            // The part of a plugin (e.g. MRchunks' chunk loader) and the loot boxes stay on this server - never sent to MRtechnology.
             String json;
             try (var in = new java.util.zip.GZIPInputStream(new java.io.ByteArrayInputStream(data))) {
                 json = new String(in.readAllBytes(), StandardCharsets.UTF_8);
             }
             com.google.gson.JsonObject object = com.google.gson.JsonParser.parseString(json).getAsJsonObject();
             boolean changed = object.remove("module") != null;
+            // the loot boxes of the creator stay here too
+            changed |= object.remove("lootboxes") != null;
             if (object.has("console") && object.getAsJsonObject("console").has("lines")) {
                 for (com.google.gson.JsonElement line : object.getAsJsonObject("console").getAsJsonArray("lines")) {
                     com.google.gson.JsonArray row = line.getAsJsonArray();

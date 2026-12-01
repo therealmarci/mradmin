@@ -499,6 +499,7 @@ ticket-categories:
   griefing: "Griefing / Diebstahl"
   scam: "Betrug beim Handeln"
   bug: "Bug / Fehler"
+  lootbox: "Lootbox"
   other: "Frage / Sonstiges"
   # Wird automatisch geöffnet, wenn MRchunks einen Chunkloader wegen Lag sperrt (nicht zum Erstellen wählbar).
   # Aus den öffentlichen Formularen der Weboberfläche (nicht zum Erstellen wählbar). Kontaktanfragen gibt es nur im Web.

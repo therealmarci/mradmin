@@ -17,7 +17,7 @@
 # ==============================================================================
 
 # Do not change - used for automatic config updates.
-config-version: 78
+config-version: 79
 
 
 # ------------------------------------------------------------------------------
@@ -343,6 +343,10 @@ tickets:
       name: ""
       player: true
     bug:
+      name: ""
+      player: false
+    # Problems with a loot box - the log of the ticket shows all loot boxes of the player with their history.
+    lootbox:
       name: ""
       player: false
     other:

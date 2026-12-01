@@ -31,6 +31,10 @@ const TEXTS = {
         layerEntities: 'Entities', layerDespawned: 'Despawnte Items', layerDeaths: 'Tode', layerPath: 'Weg',     hostile: 'feindlich', passive: 'friedlich', item: 'Item',         inventory: 'Inventar von {name}',
     noMap: 'Kein Kartenbild (Chunks nicht geladen).', none: 'keine', loaderArea: 'Fläche',
     module: 'Von {plugin}', slot: 'Platz',
+    tabLootbox: 'Lootboxen', lb_s_open: 'Offen', lb_s_opened: 'Geöffnet', lb_s_lost: 'Verloren', lb_s_copies: 'Mit Kopien',
+    lb_st_open: 'Offen', lb_st_opened: 'Geöffnet', lb_st_lost: 'Verloren', lb_st_replaced: 'Ersetzt', lb_st_old: 'Unbekannt', lb_copiesN: '{n}× Kopie',
+    lb_give: 'an {player} vergeben (von {by})', lb_replace: 'an {player} als Ersatz für {serial}', lb_open: '{player} hat sie geöffnet: {items}',
+    lb_lost: 'bei {player} verloren gegangen', lb_copy: '{player} wollte eine Kopie öffnen - abgelehnt',
     nearPlayers: 'Spieler in der Nähe', entitiesNear: 'Entities in der Nähe', tilesNear: 'Block-Entities',
                     mNoServer: 'Keine Serverwerte für diese Minute (außerhalb des Logs).',
    
@@ -66,6 +70,10 @@ const TEXTS = {
         layerEntities: 'Entities', layerDespawned: 'Despawned items', layerDeaths: 'Deaths', layerPath: 'Way',     hostile: 'hostile', passive: 'passive', item: 'item',         inventory: 'Inventory of {name}',
     noMap: 'No map picture (chunks not loaded).', none: 'none', loaderArea: 'Area',
     module: 'From {plugin}', slot: 'Slot',
+    tabLootbox: 'Loot boxes', lb_s_open: 'Open', lb_s_opened: 'Opened', lb_s_lost: 'Lost', lb_s_copies: 'With copies',
+    lb_st_open: 'Open', lb_st_opened: 'Opened', lb_st_lost: 'Lost', lb_st_replaced: 'Replaced', lb_st_old: 'Unknown', lb_copiesN: '{n}× copy',
+    lb_give: 'given to {player} (by {by})', lb_replace: 'given to {player} as replacement for {serial}', lb_open: '{player} opened it: {items}',
+    lb_lost: 'lost by {player}', lb_copy: '{player} tried to open a copy - refused',
     nearPlayers: 'Players nearby', entitiesNear: 'Entities nearby', tilesNear: 'Block entities',
                     mNoServer: 'No server values for this minute (outside the log).',
    

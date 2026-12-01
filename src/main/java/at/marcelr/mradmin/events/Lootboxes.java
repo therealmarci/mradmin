@@ -1023,6 +1023,84 @@ public final class Lootboxes implements Listener {
         return n;
     }
 
+    /**
+     * The loot boxes of a player for the log of a ticket: every box they were given, opened, lost or tried to copy, with
+     * its whole history (newest first, at most 100 boxes). Null if the player never had one.
+     */
+    public @Nullable Map<String, Object> ticketPart(UUID player) {
+        // oldest first, grouped by serial; every serial the player had a part in
+        java.util.Set<String> mine = new java.util.HashSet<>();
+        for (LogRow r : log) {
+            if (r.player().equals(player) && !r.serial().equals("-")) {
+                mine.add(r.serial());
+            }
+        }
+        if (mine.isEmpty()) {
+            return null;
+        }
+        Map<String, List<LogRow>> bySerial = new LinkedHashMap<>();
+        Map<String, String> replacedBy = new HashMap<>();
+        for (LogRow r : log) {
+            if (r.kind().equals("replace")) {
+                replacedBy.put(r.by().replaceFirst("^replace ", ""), r.serial());
+            }
+            if (mine.contains(r.serial())) {
+                bySerial.computeIfAbsent(r.serial(), k -> new ArrayList<>()).add(r);
+            }
+        }
+        List<Map<String, Object>> boxesOut = new ArrayList<>();
+        int[] counts = new int[4];
+        List<String> serials = new ArrayList<>(bySerial.keySet());
+        serials.sort((a, b) -> Long.compare(bySerial.get(b).getLast().at(), bySerial.get(a).getLast().at()));
+        for (String serial : serials) {
+            List<LogRow> rows = bySerial.get(serial);
+            Map<String, Object> o = new LinkedHashMap<>();
+            String box = rows.getFirst().box();
+            Box b = boxes.get(box);
+            o.put("serial", serial);
+            o.put("box", box);
+            o.put("boxTitle", plain(nameOf(box)));
+            o.put("rarity", b == null ? 1 : b.rarity());
+            boolean opened = rows.stream().anyMatch(r -> r.kind().equals("open"));
+            String status = status(serial);
+            String state = replacedBy.containsKey(serial) ? "replaced" : opened ? "opened" : status.equals("lost") ? "lost"
+                    : status.equals("open") ? "open" : "old";
+            o.put("state", state);
+            o.put("replacedBy", replacedBy.getOrDefault(serial, ""));
+            long copies = rows.stream().filter(r -> r.kind().equals("copy")).count();
+            o.put("copies", copies);
+            switch (state) {
+                case "open" -> counts[0]++;
+                case "opened" -> counts[1]++;
+                case "lost" -> counts[2]++;
+                default -> {
+                }
+            }
+            if (copies > 0) {
+                counts[3]++;
+            }
+            List<Map<String, Object>> events = new ArrayList<>();
+            for (LogRow r : rows) {
+                Map<String, Object> e = new LinkedHashMap<>();
+                e.put("at", r.at());
+                e.put("kind", r.kind());
+                e.put("name", r.playerName());
+                e.put("by", r.by());
+                e.put("items", r.items());
+                events.add(e);
+            }
+            o.put("events", events);
+            boxesOut.add(o);
+            if (boxesOut.size() >= 100) {
+                break;
+            }
+        }
+        Map<String, Object> part = new LinkedHashMap<>();
+        part.put("counts", Map.of("open", counts[0], "opened", counts[1], "lost", counts[2], "copies", counts[3]));
+        part.put("boxes", boxesOut);
+        return part;
+    }
+
     /** Where a serial stands now: "lost" (waits for /lootbox), "open" (out there), "used" (opened or replaced) or "unknown". */
     public String status(String serial) {
         if (lost.containsKey(serial)) {

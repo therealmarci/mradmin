@@ -67,6 +67,10 @@ A box only gets its **serial number** when it is given out – boxes in the Adve
 - **Log:** handing out, opening (with prize), replacing and refused copies are in MRadmin's **log** and – as set – in the Discord admin log (events `lootbox-given`, `lootbox-opened` (Discord off by default), `lootbox-copy`).
 - **Many openings:** when a player opens `lootbox.burst-count` (10) boxes within `lootbox.burst-minutes` (10) minutes, the team gets a notice.
 
+### Ticket "loot box"
+
+Players report problems with a loot box through the ticket category **loot box** (`/report`). The [log of the ticket](tickets.md) gets the tab **Loot boxes** with all boxes of the player, their status and whole history – for loot box tickets the log opens right there. This part stays on the server and does not go along when you forward a ticket to MRtechnology.
+
 ### Settings
 
 | Key | Default | Meaning |

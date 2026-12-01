@@ -67,6 +67,10 @@ Erst beim Vergeben bekommt eine Box ihre **Seriennummer** – Boxen im Adventska
 - **Protokoll:** Vergeben, Öffnen (mit Gewinn), Ersetzen und abgelehnte Kopien stehen im **Protokoll** von MRadmin und – je nach Einstellung – im Discord-Admin-Log (Ereignisse `lootbox-given`, `lootbox-opened` (Discord standardmäßig aus), `lootbox-copy`).
 - **Viele Öffnungen:** Öffnet ein Spieler `lootbox.burst-count` (10) Boxen innerhalb von `lootbox.burst-minutes` (10) Minuten, bekommt das Team eine Meldung.
 
+### Ticket „Lootbox“
+
+Spieler melden Probleme mit einer Lootbox über die Ticketkategorie **Lootbox** (`/report`). Das [Log des Tickets](tickets.md) bekommt den Reiter **Lootboxen** mit allen Boxen des Spielers, ihrem Status und dem ganzen Verlauf – bei Lootbox-Tickets öffnet das Log gleich dort. Dieser Teil bleibt auf dem Server und geht nicht mit, wenn du ein Ticket an MRtechnology weiterleitest.
+
 ### Einstellungen
 
 | Schlüssel | Standard | Bedeutung |

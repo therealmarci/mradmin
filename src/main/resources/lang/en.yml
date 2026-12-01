@@ -499,6 +499,7 @@ ticket-categories:
   griefing: "Griefing / theft"
   scam: "Scam while trading"
   bug: "Bug / error"
+  lootbox: "Loot box"
   other: "Question / other"
   # Opened automatically when MRchunks locks a chunk loader because of lag (cannot be chosen when creating).
   # From the public forms of the web interface (not selectable). Contact requests exist only in the web.
