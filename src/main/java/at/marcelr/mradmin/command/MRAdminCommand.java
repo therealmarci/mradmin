@@ -154,6 +154,11 @@ public final class MRAdminCommand implements TabExecutor {
                     events(sender, args);
                 }
             }
+            case "lootbox", "lootboxes" -> {
+                if (check(sender, at.marcelr.mradmin.Perms.LOOTBOX_GIVE)) {
+                    giveLootbox(sender, args);
+                }
+            }
             case "version", "ver" -> {
                 // For players too (in mradmin.player).
                 if (sender.hasPermission("mradmin.version")) {
@@ -193,6 +198,9 @@ public final class MRAdminCommand implements TabExecutor {
         }
         if (sender.hasPermission(at.marcelr.mradmin.Perms.BACKUP_VIEW)) {
             messages().send(sender, "help-backup");
+        }
+        if (sender.hasPermission(at.marcelr.mradmin.Perms.LOOTBOX_GIVE)) {
+            messages().send(sender, "help-lootbox");
         }
         if (sender.hasPermission(at.marcelr.mradmin.Perms.ADMIN_STORAGE)) {
             messages().send(sender, "help-storage");
@@ -266,6 +274,27 @@ public final class MRAdminCommand implements TabExecutor {
         var left = target.getInventory().addItem(item);
         left.values().forEach(rest -> target.getWorld().dropItemNaturally(target.getLocation(), rest));
         messages().send(sender, "festive-give-done", tag("player", target.getName()), tag("n", amount), tag("item", kind.id()));
+    }
+
+    /** /mradmin lootbox give <player> <1|2|3> [amount]: loot boxes for a player (each with its own serial, logged). */
+    private void giveLootbox(CommandSender sender, String[] args) {
+        org.bukkit.entity.Player target = args.length >= 3 && args[1].equalsIgnoreCase("give") ? org.bukkit.Bukkit.getPlayerExact(args[2]) : null;
+        int tier;
+        int amount = 1;
+        try {
+            tier = args.length >= 4 ? Integer.parseInt(args[3]) : 0;
+            if (args.length >= 5) {
+                amount = Integer.parseInt(args[4]);
+            }
+        } catch (NumberFormatException e) {
+            tier = 0;
+        }
+        if (target == null || tier < 1 || tier > at.marcelr.mradmin.events.Lootboxes.TIERS || amount < 1 || amount > 36) {
+            messages().send(sender, "lootbox-give-usage");
+            return;
+        }
+        plugin.lootboxes().give(target, tier, amount, sender.getName());
+        messages().send(sender, "lootbox-give-done", tag("player", target.getName()), tag("n", amount), tag("box", plugin.lootboxes().nameOf(tier)));
     }
 
     private void map(CommandSender sender, String[] args) {
@@ -765,6 +794,7 @@ public final class MRAdminCommand implements TabExecutor {
             addIf(sender, at.marcelr.mradmin.Perms.SERVER_RESTART, options, "restart", "stop", "starter");
             addIf(sender, at.marcelr.mradmin.Perms.BACKUP_VIEW, options, "backup");
             addIf(sender, at.marcelr.mradmin.Perms.EVENTS, options, "events");
+            addIf(sender, at.marcelr.mradmin.Perms.LOOTBOX_GIVE, options, "lootbox");
             addIf(sender, at.marcelr.mradmin.Perms.ADMIN_STORAGE, options, "storage");
             addIf(sender, at.marcelr.mradmin.Perms.WEB_MANAGE, options, "mail");
             options.add("help");
@@ -829,6 +859,17 @@ public final class MRAdminCommand implements TabExecutor {
                         at.marcelr.mradmin.events.FestiveItems.KINDS.forEach(k -> options.add(k.id()));
                     } else if (args.length == 5 && args[1].equalsIgnoreCase("give")) {
                         options.addAll(List.of("1", "16", "64"));
+                    }
+                }
+                case "lootbox", "lootboxes" -> {
+                    if (args.length == 2) {
+                        options.add("give");
+                    } else if (args.length == 3 && args[1].equalsIgnoreCase("give")) {
+                        org.bukkit.Bukkit.getOnlinePlayers().forEach(p -> options.add(p.getName()));
+                    } else if (args.length == 4 && args[1].equalsIgnoreCase("give")) {
+                        options.addAll(List.of("1", "2", "3"));
+                    } else if (args.length == 5 && args[1].equalsIgnoreCase("give")) {
+                        options.addAll(List.of("1", "5", "10"));
                     }
                 }
                 case "mail" -> {

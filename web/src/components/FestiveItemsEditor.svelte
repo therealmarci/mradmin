@@ -4,6 +4,7 @@
   // resource pack is off): paste the texture link or the "value" of a head from a head collection.
   import { api } from '../lib/api.js';
   import { t, errorText } from '../lib/i18n.js';
+  import { items as catalog, loadItems, effectName } from '../lib/items.svelte.js';
   import Toast from './Toast.svelte';
 
   let items = $state(null);
@@ -13,6 +14,8 @@
   let error = $state('');
   let message = $state('');
   let files = {};
+  // drink id -> effects being edited
+  let effects = $state({});
 
   async function load() {
     error = '';
@@ -21,6 +24,8 @@
       items = data.items;
       pack = data.pack;
       input = Object.fromEntries(items.map((i) => [i.id, '']));
+      effects = Object.fromEntries(data.items.filter((i) => i.drink).map((i) => [i.id, JSON.parse(JSON.stringify(i.effects ?? []))]));
+      if (items.some((i) => i.drink)) loadItems();
     } catch (e) {
       error = errorText(e);
     }
@@ -69,6 +74,25 @@
     }
   }
 
+  async function saveEffects(id, reset) {
+    busy = id;
+    error = '';
+    try {
+      await api('POST', `/festive/items/${id}/effects`, reset ? { reset: true } : { effects: effects[id] });
+      await load();
+      message = t('events.items.effects-saved');
+    } catch (e) {
+      error = errorText(e);
+    } finally {
+      busy = '';
+    }
+  }
+
+  function addEffect(id, type) {
+    if (!type || effects[id].length >= 6) return;
+    effects[id] = [...effects[id], { type, level: 1, seconds: 30 }];
+  }
+
   async function resetSprite(id) {
     busy = id;
     error = '';
@@ -100,7 +124,7 @@
           <img class="sprite" src={`/api/festive/items/${item.id}/sprite.png?v=${item.sprite}`} alt="" width="48" height="48" />
           <div class="info">
             <strong>{t('events.items.' + item.id)}</strong>
-            <small class="muted">{t(item.food ? 'events.items.food' : 'events.items.deco')}{item.customSprite ? ' · ' + t('events.items.custom-sprite') : ''}</small>
+            <small class="muted">{t(item.drink ? 'events.items.drink' : item.food ? 'events.items.food' : 'events.items.deco')}{item.customSprite ? ' · ' + t('events.items.custom-sprite') : ''}</small>
           </div>
           <div class="actions">
             <input type="file" accept="image/png" hidden bind:this={files[item.id]} onchange={() => upload(item.id)} />
@@ -109,6 +133,32 @@
               <button class="ghost" disabled={busy === item.id} onclick={() => resetSprite(item.id)}>{t('events.items.sprite-reset')}</button>
             {/if}
           </div>
+          {#if item.drink}
+            <div class="effects">
+              <span class="muted small">{t('events.items.effects')}</span>
+              {#each effects[item.id] ?? [] as effect, i (i)}
+                <div class="eff">
+                  <span class="grow">{effectName(effect.type)}</span>
+                  <label class="num">{t('events.items.level')} <input type="number" min="1" max="10" bind:value={effect.level} /></label>
+                  <label class="num">{t('events.items.seconds')} <input type="number" min="1" max="600" bind:value={effect.seconds} /></label>
+                  <button class="ghost small-btn" aria-label={t('items.remove')}
+                    onclick={() => (effects[item.id] = effects[item.id].filter((_, k) => k !== i))}>✕</button>
+                </div>
+              {/each}
+              <div class="eff">
+                {#if catalog.catalog?.effects && (effects[item.id]?.length ?? 0) < 6}
+                  <select class="grow" onchange={(e) => { addEffect(item.id, e.currentTarget.value); e.currentTarget.value = ''; }}>
+                    <option value="">{t('items.addEffect')}</option>
+                    {#each [...catalog.catalog.effects].sort((a, b) => effectName(a.id).localeCompare(effectName(b.id))) as e}
+                      <option value={e.id}>{effectName(e.id)}</option>
+                    {/each}
+                  </select>
+                {/if}
+                <button disabled={busy === item.id} onclick={() => saveEffects(item.id, false)}>{t('common.save')}</button>
+                <button class="ghost" disabled={busy === item.id} onclick={() => saveEffects(item.id, true)}>{t('events.items.effects-reset')}</button>
+              </div>
+            </div>
+          {/if}
           <details class="head">
             <summary>
               <img class="face" src={`/api/festive/items/${item.id}/face.png?v=${item.texture}`} alt="" width="20" height="20" />
@@ -190,6 +240,39 @@
     flex-wrap: wrap;
     justify-content: flex-end;
   }
+  .effects {
+    grid-column: 2 / -1;
+    display: grid;
+    gap: 6px;
+  }
+  .eff {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .eff .grow {
+    flex: 1;
+    min-width: 140px;
+  }
+  .eff select.grow {
+    width: auto;
+  }
+  .num {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .num input {
+    width: 70px;
+    padding: 4px 6px;
+  }
+  .small-btn {
+    padding: 4px 8px;
+  }
   .head {
     grid-column: 2 / -1;
     font-size: 0.85rem;
@@ -230,7 +313,8 @@
       grid-column: 1 / -1;
       justify-content: flex-start;
     }
-    .head {
+    .head,
+    .effects {
       grid-column: 1 / -1;
     }
   }

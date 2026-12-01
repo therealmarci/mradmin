@@ -577,6 +577,7 @@ sections:
           - {value: lag, de: Lag-Alarm, en: Lag alarm}
           - {value: maintenance, de: Wartungen, en: Maintenance}
           - {value: backup, de: Backups, en: Backups}
+          - {value: lootbox, de: Lootboxen (Kopien und viele Öffnungen), en: Loot boxes (copies and many openings)}
           - {value: chunks-locked, de: Chunkloader gesperrt, en: Chunk loader locked, plugin: MRchunks}
           - {value: chunks-shed, de: Lag-Schutz der Chunkloader, en: Lag protection of the chunk loaders, plugin: MRchunks}
           - {value: pvp-review, de: Duell-Runde wartet auf Prüfung, en: Duel round waits for review, plugin: MRpvp}
@@ -1242,11 +1243,42 @@ sections:
       - key: events.resource-pack
         type: bool
         name: {de: Resource Pack für die Weihnachts-Items, en: Resource pack for the Christmas items}
-        help: {de: "Eigene Bilder für Lebkuchen, Zuckerstange, Keks, Schokonikolaus und Deko: MRadmin baut ein kleines Resource Pack und schickt es jedem Spieler beim Betreten - annehmen ist Pflicht, eigene Packs bleiben aktiv. Braucht die Weboberfläche mit öffentlicher Adresse. Aus = Köpfe mit Bild.", en: "Own pictures for gingerbread, candy cane, cookie, chocolate Santa and decoration: MRadmin builds a small resource pack and sends it to every player on join - accepting is required, own packs stay active. Needs the web interface with a public address. Off = heads with a picture."}
+        help: {de: "Eigene Bilder für die Weihnachts-Items und Lootboxen: MRadmin baut ein kleines Resource Pack und schickt es jedem Spieler beim Betreten - annehmen ist Pflicht, eigene Packs bleiben aktiv. Braucht die Weboberfläche mit öffentlicher Adresse. Aus = Köpfe mit Bild.", en: "Own pictures for the Christmas items and loot boxes: MRadmin builds a small resource pack and sends it to every player on join - accepting is required, own packs stay active. Needs the web interface with a public address. Off = heads with a picture."}
       - key: events.winter.fireworks
         type: bool
         name: {de: Feuerwerk im Spiel, en: Fireworks in game}
         help: {de: "Am 31. Dezember und 1. Januar ab und zu ein Feuerwerk am Himmel, nur in Minecraft-Nächten - aus Partikeln, weit sichtbar und lautlos.", en: "On the 31st of December and the 1st of January now and then a firework in the sky, only at Minecraft night - made of particles, seen from far and silent."}
+  - id: lootbox
+    name: {de: Lootboxen, en: Loot boxes}
+    group: {de: "Spieler & Team", en: "Players & team"}
+    help: {de: "Drei Lootboxen mit eigenem Pool - Inhalt und Auswertung unter Inhalte → Lootboxen.", en: "Three loot boxes with their own pool - contents and evaluation under Content → Loot boxes."}
+    fields:
+      - key: lootbox.enabled
+        type: bool
+        name: {de: Lootboxen öffnen, en: Open loot boxes}
+        help: {de: "Aus = keine Box lässt sich öffnen (Boxen bleiben im Inventar).", en: "Off = no box can be opened (boxes stay in the inventory)."}
+      - key: lootbox.animation
+        type: bool
+        name: {de: Animation beim Öffnen, en: Animation when opening}
+        help: {de: "Die Items rollen kurz durch ein kleines Menü und bleiben beim Gewinn stehen. Der Gewinn liegt sofort im Inventar.", en: "The items roll through a small menu for a moment and stop on the prize. The prize is in the inventory right away."}
+      - key: lootbox.burst-count
+        type: int
+        min: 0
+        max: 1000
+        name: {de: Auffällig ab Öffnungen, en: Conspicuous from openings}
+        help: {de: "So viele Öffnungen eines Spielers in der Zeit unten melden sich beim Team. 0 = nie.", en: "This many openings of one player within the time below are reported to the team. 0 = never."}
+      - key: lootbox.burst-minutes
+        type: int
+        min: 1
+        max: 1440
+        name: {de: Zeitraum (Minuten), en: Time (minutes)}
+        help: {de: "Zeitraum für die Grenze oben.", en: "Time for the limit above."}
+      - key: lootbox.log-days
+        type: int
+        min: 1
+        max: 3650
+        name: {de: Auswertung behalten (Tage), en: Keep the evaluation (days)}
+        help: {de: "So lange bleiben Vergeben und Öffnen in der Auswertung.", en: "This long handing out and opening stay in the evaluation."}
   - id: player-web
     name: {de: Spielerseite, en: Player page}
     group: {de: "Weboberfläche & Karte", en: "Web interface & map"}
@@ -1786,6 +1818,9 @@ sections:
           server-stop: {de: Stopp geplant, en: Stop planned}
           server-stop-cancelled: {de: Stopp abgebrochen, en: Stop cancelled}
           deck-action: {de: Aktion am Stream Deck, en: Action on a Stream Deck}
+          lootbox-given: {de: Lootbox vergeben, en: Loot box given}
+          lootbox-opened: {de: Lootbox geöffnet, en: Loot box opened}
+          lootbox-copy: {de: Kopierte Lootbox abgelehnt, en: Copied loot box refused}
           server-crash: {de: Server abgestürzt (Starter), en: Server crashed (starter)}
           server-hang: {de: Server hing (Starter), en: Server hung (starter)}
           server-gave-up: {de: Starter gibt auf, en: Starter gave up}

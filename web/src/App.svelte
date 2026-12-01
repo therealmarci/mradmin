@@ -23,6 +23,7 @@
   import Footer from './components/Footer.svelte';
   import Season from './components/Season.svelte';
   import Events from './pages/Events.svelte';
+  import Lootboxes from './pages/Lootboxes.svelte';
   import MailLink from './pages/MailLink.svelte';
   import Home from './pages/Home.svelte';
   import Account from './pages/Account.svelte';
@@ -273,6 +274,7 @@
       ...(may.news ? [{ id: 'news', label: t('news.area.posts'), path: '/admin/content/news', icon: 'news' }] : []),
       ...(may.announce ? [{ id: 'announce', label: t('news.area.announce'), path: '/admin/content/announce', icon: 'megaphone' }] : []),
       ...(may.events ? [{ id: 'events', label: t('events.title'), path: '/admin/content/events', icon: 'gift' }] : []),
+      ...(may.lootbox ? [{ id: 'lootboxes', label: t('lootbox.title'), path: '/admin/content/lootboxes', icon: 'chest' }] : []),
     ] },
     { id: 'plugins', label: t('nav.group.plugins'), items: [
       ...(may.mrchunks ? [{ id: 'mrchunks', label: t('nav.chunks'), path: '/admin/plugins/mrchunks', icon: 'grid', ...moduleCount('mrchunks') }] : []),
@@ -483,6 +485,8 @@
       <Players />
     {:else if area === 'community' && sub[0] === 'punishments' && may.punishments}
       <Punishments />
+    {:else if area === 'content' && sub[0] === 'lootboxes' && may.lootbox}
+      <Lootboxes tab={sub[1] === 'log' ? 'log' : 'boxes'} />
     {:else if area === 'content' && sub[0] === 'events' && may.events}
       <Events tab={sub[1] === 'advent' || sub[1] === 'items' ? sub[1] : 'winter'} />
     {:else if area === 'content' && ((sub[0] === 'news' && may.news) || (sub[0] === 'announce' && may.announce))}

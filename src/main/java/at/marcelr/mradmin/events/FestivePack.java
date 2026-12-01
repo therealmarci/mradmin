@@ -31,7 +31,8 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 /**
- * The resource pack of the Christmas items (events.resource-pack): MRadmin builds it itself (only own files under the
+ * The resource pack of the special items - the Christmas items and the loot boxes (events.resource-pack): MRadmin
+ * builds it itself (only own files under the
  * namespace "mradmin" - players' own resource packs keep working, nothing of vanilla is replaced), serves it at
  * {@code <web.public-url>/api/festive/pack/<sha1>} and sends it to every player on join as a required pack (declining
  * means no playing). The pictures are 16x16 pixel art in the plugin; an admin can replace each in the web (saved in
@@ -57,7 +58,22 @@ public final class FestivePack implements Listener {
 
     /** The model id of an item in the pack. */
     public static String model(FestiveItems.Kind kind) {
-        return "festive_" + kind.id();
+        return model(kind.id());
+    }
+
+    /** The model id of a picture in the pack (Christmas item id or lootbox_&lt;tier&gt;). */
+    public static String model(String id) {
+        return "festive_" + id;
+    }
+
+    /** All pictures in the pack: the Christmas items and the three loot boxes. */
+    public static java.util.List<String> ids() {
+        java.util.List<String> ids = new java.util.ArrayList<>();
+        FestiveItems.KINDS.forEach(k -> ids.add(k.id()));
+        for (int tier = 1; tier <= at.marcelr.mradmin.events.Lootboxes.TIERS; tier++) {
+            ids.add(at.marcelr.mradmin.events.Lootboxes.spriteId(tier));
+        }
+        return ids;
     }
 
     /** Whether the pack is switched on and can be delivered (web interface with a public address). */
@@ -80,26 +96,34 @@ public final class FestivePack implements Listener {
 
     // ------------------------------------------------------------------ pictures
 
-    private File custom(FestiveItems.Kind kind) {
-        return new File(folder, kind.id() + ".png");
+    private File custom(String id) {
+        return new File(folder, id + ".png");
     }
 
     public boolean customSprite(FestiveItems.Kind kind) {
-        return custom(kind).isFile();
+        return customSprite(kind.id());
+    }
+
+    public boolean customSprite(String id) {
+        return custom(id).isFile();
+    }
+
+    public byte[] sprite(FestiveItems.Kind kind) {
+        return sprite(kind.id());
     }
 
     /** The picture of an item: the uploaded one or the pixel art of the plugin. */
-    public byte[] sprite(FestiveItems.Kind kind) {
-        File file = custom(kind);
+    public byte[] sprite(String id) {
+        File file = custom(id);
         try {
             if (file.isFile()) {
                 return Files.readAllBytes(file.toPath());
             }
-            try (InputStream in = plugin.getResource("festive/" + kind.id() + ".png")) {
+            try (InputStream in = plugin.getResource("festive/" + id + ".png")) {
                 return in == null ? new byte[0] : in.readAllBytes();
             }
         } catch (IOException e) {
-            plugin.getLogger().warning("Could not read the picture of " + kind.id() + ": " + e.getMessage());
+            plugin.getLogger().warning("Could not read the picture of " + id + ": " + e.getMessage());
             return new byte[0];
         }
     }
@@ -108,8 +132,8 @@ public final class FestivePack implements Listener {
      * Sets the picture of an item (null = back to the pixel art of the plugin) and sends the new pack to everyone
      * online. @return an error key, or null
      */
-    public @Nullable String setSprite(FestiveItems.Kind kind, byte @Nullable [] png) {
-        File file = custom(kind);
+    public @Nullable String setSprite(String id, byte @Nullable [] png) {
+        File file = custom(id);
         try {
             if (png == null) {
                 Files.deleteIfExists(file.toPath());
@@ -122,7 +146,7 @@ public final class FestivePack implements Listener {
                 Files.write(file.toPath(), png);
             }
         } catch (IOException e) {
-            plugin.getLogger().warning("Could not save the picture of " + kind.id() + ": " + e.getMessage());
+            plugin.getLogger().warning("Could not save the picture of " + id + ": " + e.getMessage());
             return "server";
         }
         rebuild();
@@ -180,26 +204,26 @@ public final class FestivePack implements Listener {
             try (ZipOutputStream z = new ZipOutputStream(out)) {
                 int format = format();
                 JsonObject p = new JsonObject();
-                p.addProperty("description", "Christmas items of the server (MRadmin)");
+                p.addProperty("description", "Special items of the server (MRadmin)");
                 p.addProperty("min_format", format);
                 p.addProperty("max_format", format);
                 JsonObject meta = new JsonObject();
                 meta.add("pack", p);
                 put(z, "pack.mcmeta", meta.toString().getBytes(StandardCharsets.UTF_8));
-                for (FestiveItems.Kind kind : FestiveItems.KINDS) {
-                    String name = model(kind);
+                for (String id : ids()) {
+                    String name = model(id);
                     put(z, "assets/mradmin/items/" + name + ".json", ("{\"model\":{\"type\":\"minecraft:model\",\"model\":\"mradmin:item/"
                             + name + "\"}}").getBytes(StandardCharsets.UTF_8));
                     put(z, "assets/mradmin/models/item/" + name + ".json", ("{\"parent\":\"minecraft:item/generated\",\"textures\":{\"layer0\":\"mradmin:item/"
                             + name + "\"}}").getBytes(StandardCharsets.UTF_8));
-                    put(z, "assets/mradmin/textures/item/" + name + ".png", sprite(kind));
+                    put(z, "assets/mradmin/textures/item/" + name + ".png", sprite(id));
                 }
             }
             byte[] bytes = out.toByteArray();
             hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(bytes));
             zip = bytes;
         } catch (Exception e) {
-            plugin.getLogger().warning("Could not build the resource pack of the Christmas items: " + e.getMessage());
+            plugin.getLogger().warning("Could not build the resource pack of the special items: " + e.getMessage());
             zip = new byte[0];
             hash = "";
         }
@@ -265,7 +289,7 @@ public final class FestivePack implements Listener {
                 long now = System.currentTimeMillis();
                 if (now - lastWarning > 60_000) {
                     lastWarning = now;
-                    plugin.getLogger().warning("Player " + player.getName() + " could not load the resource pack of the Christmas items ("
+                    plugin.getLogger().warning("Player " + player.getName() + " could not load the resource pack of the special items ("
                             + event.getStatus() + ") - can players reach " + url() + "? (web.public-url, reverse proxy)");
                 }
             }

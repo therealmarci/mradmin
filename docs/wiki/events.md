@@ -8,7 +8,7 @@ Zur Weihnachtszeit bekommt dein Server einen Winterlook – im Browser und im Sp
 - **Gruß:** An Adventssonntagen, vom 24. bis 27. Dezember, an Silvester und an Neujahr begrüßt dich der Server beim Betreten mit einer kurzen Chatzeile (z.B. „Schönen 2. Advent“) und für eine halbe Minute mit einer kleinen Bossbar – im Advent mit den Tagen bis Weihnachten.
 - **Schnee:** Vom 23. Dezember bis 2. Januar liegt in der ganzen Oberwelt Schnee, und etwa 20 Minuten pro Stunde schneit es. Wasser friert dabei nicht zu, und es bleibt höchstens eine dünne Schicht liegen. Danach räumt der Server diesen Schnee wieder weg.
 - **Schnee am Chunkloader:** In dieser Zeit gibt es in den Einstellungen deines Chunkloaders (MRchunks) den Knopf **❄ Schnee entfernen** – er entfernt den Event-Schnee im Bereich des Loaders und hält ihn bis Januar schneefrei. Normaler Schnee (verschneite Biome, selbst gesetzter) bleibt immer unangetastet.
-- **Weihnachts-Items:** Lebkuchen, Zuckerstange, Weihnachtskeks und Schokonikolaus kann man essen (sie sättigen wie eine Goldkarotte); die Weihnachtsdeko mit Servername und Jahr lässt sich aufstellen und ist ein Sammelstück. Es gibt sie im Adventskalender oder vom Team.
+- **Weihnachts-Items:** Lebkuchen, Zuckerstange, Weihnachtskeks, Schokonikolaus, Mandarinen und Erdnüsse kann man essen (sie sättigen wie eine Goldkarotte), den Punsch trinkt man – er tut gut (z.B. Regeneration und Tempo), die leere Flasche bleibt; die Weihnachtsdeko mit Servername und Jahr lässt sich aufstellen und ist ein Sammelstück. Es gibt sie im Adventskalender oder vom Team.
 - **Feuerwerk:** Am 31. Dezember und 1. Januar leuchtet nachts im Spiel immer wieder Feuerwerk am Himmel - zu sehen, aber ohne Knall.
 
 ## Für Admins
@@ -38,11 +38,15 @@ Die Weihnachts-Items haben **eigene Bilder** (16×16-Pixelart von MRadmin) aus e
 | Zuckerstange | `zuckerstange` | essen (wie Goldkarotte) |
 | Weihnachtskeks | `weihnachtskeks` | essen (wie Goldkarotte) |
 | Schokonikolaus | `schokonikolaus` | essen (wie Goldkarotte) |
+| Mandarine | `mandarine` | essen (wie Goldkarotte) |
+| Erdnüsse | `erdnuesse` | essen (wie Goldkarotte) |
+| Punsch | `punsch` | trinken – Effekte stellst du im Reiter Items ein (Standard: Regeneration I 10 s + Tempo I 60 s), sättigt wenig, geht immer, die leere Glasflasche bleibt |
 | Weihnachtsdeko <Server> <Jahr> | `deko` | aufstellen – beim Abbauen bekommt man genau dieses Item zurück, das Jahr bleibt (Sammelstück) |
 
-- Lebensmittel lassen sich nicht aufstellen (sonst wären sie danach nur noch ein normaler Kopf).
+- Lebensmittel und Punsch lassen sich nicht aufstellen (sonst wären sie danach nur noch ein normaler Kopf).
+- **Effekte des Punschs:** beim Punsch im Reiter Items bis zu 6 Effekte mit Stufe (1-10) und Dauer (1-600 Sekunden); **Standard** stellt Regeneration + Tempo wieder her. Punsch, den Spieler schon haben, ändert sich mit.
 - **Verteilen:** im Adventskalender über die Zeile „Weihnachts-Items“ oder mit `/mradmin events give <spieler> <item> [anzahl]` (Permission `mradmin.events.give`).
-- **Resource Pack ist Pflicht:** Jeder Spieler bekommt es beim Betreten und muss es annehmen – wer ablehnt, wird getrennt. Eigene Resource Packs der Spieler bleiben aktiv: das Pack bringt nur die Bilder der Weihnachts-Items mit (Namensraum `mradmin`) und ersetzt nichts von Vanilla. Es ist nur ein paar KB groß und wird zwischengespeichert.
+- **Resource Pack ist Pflicht:** Jeder Spieler bekommt es beim Betreten und muss es annehmen – wer ablehnt, wird getrennt. Eigene Resource Packs der Spieler bleiben aktiv: das Pack bringt nur die Bilder der Weihnachts-Items und [Lootboxen](lootboxen.md) mit (Namensraum `mradmin`) und ersetzt nichts von Vanilla. Es ist nur ein paar KB groß und wird zwischengespeichert.
 - **Voraussetzung:** Weboberfläche an (`web.enabled`) und `web.public-url` gesetzt – unter dieser Adresse lädt das Spiel das Pack (`/api/festive/pack/…`), sie muss für die Spieler erreichbar sein. Abschalten mit `events.resource-pack: false`; dann sind die Items Spielerköpfe mit Bild. Ob es läuft, steht oben im Reiter Items.
 - **Eigene Bilder:** pro Item **Bild hochladen** – quadratisches PNG mit 16, 32, 64, 128 oder 256 Pixeln, höchstens 64 KB. Spieler bekommen das neue Pack sofort. **Bild von MRadmin** stellt die Pixelart wieder her.
 - **Kopf-Bild:** Die aufgestellte Deko ist ein Spielerkopf – ihr Aussehen im Block stellt man unter „Kopf-Bild“ ein (Textur-Link `http://textures.minecraft.net/texture/…` oder „Value“ eines Kopfes einfügen). Dasselbe Bild gilt für alle Items, wenn das Resource Pack aus ist. Items, die Spieler schon haben, ändern sich beim nächsten Betreten mit.

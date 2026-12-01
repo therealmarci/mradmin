@@ -10,7 +10,7 @@
 # ==============================================================================
 
 # Do not change - lets the plugin know which texts must be renewed on updates.
-lang-version: 27
+lang-version: 28
 
 prefix: "<dark_gray>[<gold>MRadmin</gold>]</dark_gray> "
 
@@ -75,6 +75,10 @@ deck-action-admin-off: "Admin mode off"
 deck-action-announce: "Sent the announcement \"<name>\""
 push-deck-action-title: "Stream Deck: <player>"
 push-deck-action-body: "<action> (device \"<device>\")"
+push-lootbox-copy-title: "Copied loot box: <player>"
+push-lootbox-copy-body: "<player> tried to open an invalid <box> (serial <serial>) - removed."
+push-lootbox-burst-title: "Many loot boxes: <player>"
+push-lootbox-burst-body: "<player> opened <count> loot boxes in <minutes> minutes."
 web-deck-button-view: "<gray><u>[View only]</u></gray>"
 web-deck-button-control: "<green><u>[View and switch]</u></green>"
 web-deck-done: "<prefix><hover:show_text:'<gray>Sign it out in the browser under Account, Devices - or all of them with /web reset.'><green>Stream Deck <white><name></white> connected.</hover>"
@@ -743,6 +747,9 @@ discord:
   server-stop: "🛑 **{admin}** stops the server (countdown: {time}, reason: {reason})."
   server-stop-cancelled: "❎ **{admin}** cancelled the server stop."
   deck-action: "🎛️ **{player}** on Stream Deck \"{device}\": {action}"
+  lootbox-given: "🎁 **{player}** got a **{box}** (from {by}, no. {serial})."
+  lootbox-opened: "🎁 **{player}** opened a **{box}**: {items} (no. {serial})."
+  lootbox-copy: "⚠️ **{player}** tried to open a copied **{box}** (no. {serial}) - refused and removed."
   server-crash: "💥 The server crashed at {time} ({reason}) - the starter started it again."
   server-hang: "🧊 The server hung at {time} ({seconds} s without a tick) - the starter ended it and started it again."
   server-gave-up: "⛔ The server crashed {count} times within {minutes} minutes - the starter gave up. Check it, then: mrserver start"
@@ -1093,6 +1100,7 @@ backup-trigger-restore: "before a restore"
 push-backup-restore-failed-title: "Restore failed"
 push-backup-restore-failed-body: "Backup <backup>: <reason>"
 help-backup: "<gold>/mradmin backup [status|list|run <job>|cancel]</gold> <dark_gray>- <gray>backups (set up in the web under Server → Backups)"
+help-lootbox: "<gold>/mradmin lootbox give <player> <1|2|3> [amount]</gold> <dark_gray>- <gray>give loot boxes (contents in the web under Content → Loot boxes)"
 backup-usage: "<gray>Usage: <gold>/mradmin backup run <job>"
 backup-unknown-job: "<red>There is no job <white><job></white>. <hover:show_text:'<gray>Jobs: <jobs>'><gray>[Jobs]</gray></hover>"
 backup-started: "<green>Backup <white><job></white> started."
@@ -1162,13 +1170,41 @@ festive-item-weihnachtskeks-lore:
 festive-item-schokonikolaus: "<#8b5a2b>Chocolate Santa"
 festive-item-schokonikolaus-lore:
   - "<gray>Admire first, then eat."
+festive-item-mandarine: "<#f58a1f>Mandarin"
+festive-item-mandarine-lore:
+  - "<gray>Smells like Christmas."
+festive-item-erdnuesse: "<#d2a464>Peanuts"
+festive-item-erdnuesse-lore:
+  - "<gray>Crack, peel, nibble."
+festive-item-punsch: "<#b0172b>Punch"
+festive-item-punsch-lore:
+  - "<gray>Hot, fruity and soothing."
+  - "<dark_gray>To drink"
 festive-item-deko: "<gold>✦ Christmas decoration <white><server></white> <year>"
 festive-item-deko-lore:
   - "<gray>A souvenir of Christmas <year>."
   - "<dark_gray>Can be placed"
 festive-item-no-place: "<prefix><hover:show_text:'<gray>Foods cannot be placed - only the Christmas decoration.'><yellow>You can only eat this.</hover>"
-festive-pack-prompt: "<gold>Christmas items</gold><gray>: the server needs a small resource pack with their pictures. Your own packs stay active."
-festive-pack-declined: "<red>Without the resource pack of the Christmas items you cannot play here.</red>
+festive-pack-prompt: "<gold>Special items</gold><gray>: the server needs a small resource pack with the pictures of the Christmas items and loot boxes. Your own packs stay active."
+festive-pack-declined: "<red>Without the resource pack of the special items you cannot play here.</red>
 <gray>It is only a few KB and changes nothing about your own packs. Connect again and accept it (or set server resource packs to Enabled in the server list).</gray>"
 festive-give-done: "<prefix><green>Gave <n>× <white><item></white> to <white><player></white>."
 festive-give-usage: "<prefix><hover:show_text:'<gray>Items: <items>'><red>/mradmin events give <player> <item> [amount]</hover>"
+
+# Loot boxes (names and lines in the server language)
+lootbox-name-1: "<#c08040>Common loot box"
+lootbox-name-2: "<#c8cfd8>Rare loot box"
+lootbox-name-3: "<gold>Epic loot box"
+lootbox-lore:
+  - "<dark_gray>Right click to open · <n> item(s)"
+  - "<gray>Possible prizes:"
+lootbox-lore-entry: "<dark_gray>· <white><item></white> <gray><chance>"
+lootbox-lore-more: "<dark_gray>· and <n> more"
+lootbox-off: "<prefix><yellow>Loot boxes cannot be opened right now."
+lootbox-no-creative: "<prefix><hover:show_text:'<gray>Loot boxes only open in survival or adventure mode, not in admin mode.'><yellow>You cannot open a loot box here.</hover>"
+lootbox-closed: "<prefix><yellow>This loot box is closed right now."
+lootbox-copy: "<prefix><hover:show_text:'<gray>Every loot box has a serial number and opens only once. This one was a copy and was removed - the team has been told.'><red>This loot box is not valid.</hover>"
+lootbox-full: "<prefix><hover:show_text:'<gray>The box gives <n> item(s) - free that many slots.'><yellow>Your inventory is too full.</hover>"
+lootbox-opened: "<prefix><green>You won: <white><items>"
+lootbox-give-done: "<prefix><green>Gave <n>× <white><box></white> to <white><player></white>."
+lootbox-give-usage: "<prefix><hover:show_text:'<gray>Tier 1 common, 2 rare, 3 epic; at most 36 at once.'><red>/mradmin lootbox give <player> <1|2|3> [amount]</hover>"

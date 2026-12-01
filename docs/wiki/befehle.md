@@ -22,7 +22,8 @@
 | `/mradmin restart [zeit\|now\|cancel] [grund]` · `stop [zeit\|now\|cancel] [grund]` | Server mit Countdown neu starten bzw. stoppen (optional mit Grund), Countdown abbrechen | `mradmin.server.restart` |
 | `/mradmin starter [setup [modus]]` | Zustand des [Starters](starter.md), nächster geplanter Neustart, Paper-Update · Starter im Serverordner einrichten | `mradmin.server.restart` · `mradmin.server.setup` |
 | `/mradmin backup [list\|run <auftrag>\|cancel]` | [Backups](backups.md): Zustand, die neuesten Backups, Auftrag jetzt starten, laufendes Backup abbrechen | `mradmin.backup.view` · `mradmin.backup.run` |
-| `/mradmin events give <spieler> <item> [anzahl]` | Weihnachts-Item an einen Spieler geben (`lebkuchen`, `zuckerstange`, `weihnachtskeks`, `schokonikolaus`, `deko`) | `mradmin.events.give` |
+| `/mradmin events give <spieler> <item> [anzahl]` | Weihnachts-Item an einen Spieler geben (`lebkuchen`, `zuckerstange`, `weihnachtskeks`, `schokonikolaus`, `mandarine`, `erdnuesse`, `punsch`, `deko`) | `mradmin.events.give` |
+| `/mradmin lootbox give <spieler> <1\|2\|3> [anzahl]` | [Lootboxen](lootboxen.md) an einen Spieler geben (jede mit eigener Seriennummer, höchstens 36) | `mradmin.lootbox.give` |
 | `/mradmin events [fixgrass]` | [Festliche Events](events.md): Stand anzeigen, verschneit aussehendes Gras ohne Schnee reparieren (Testdatum im Browser unter Inhalte → Festliche Events) | `mradmin.events` |
 | `/mradmin reload` · `version` | Config und Sprachdateien neu laden · Version | `mradmin.admin.reload` · `mradmin.version` |
 

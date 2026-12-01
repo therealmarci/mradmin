@@ -62,7 +62,7 @@ public final class ConfigUpdater {
  * 76: events.resource-pack - own pictures for the Christmas items.
  * 77: events.winter.clear-minutes 40 (20 minutes of snow an hour), snow lies at once, greeting with a boss bar.
      */
-    public static final int CURRENT_VERSION = 77;
+    public static final int CURRENT_VERSION = 78;
 
     /** Aikar's flags (default of server.java-flags since config-version 58). */
     static final String AIKAR_FLAGS = "-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:+AlwaysPreTouch -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 -XX:G1HeapWastePercent=5 -XX:G1MixedGCCountTarget=4 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1MixedGCLiveThresholdPercent=90 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:SurvivorRatio=32 -XX:+PerfDisableSharedMem -XX:MaxTenuringThreshold=1 -Dusing.aikars.flags=https://mcflags.emc.gs -Daikars.new.flags=true";

@@ -13,6 +13,7 @@
   let doors = $state(null);
   // the Christmas items to add with one click
   let festive = $state([]);
+  let lootboxes = $state([]);
   let saved = $state('');
   let selected = $state(1);
   let editing = $state(null); // index of the item slot in the editor, or 'new'
@@ -25,7 +26,7 @@
     try {
       loadItems();
       const data = await api('GET', '/festive/advent');
-      api('GET', '/festive/items').then((d) => (festive = d.items)).catch(() => {});
+      api('GET', '/festive/items').then((d) => { festive = d.items; lootboxes = d.lootboxes ?? []; }).catch(() => {});
       doors = data.doors;
       saved = JSON.stringify(doors);
     } catch (e) {
@@ -97,6 +98,11 @@
             {#each festive as f (f.id)}
               <button class="chip" onclick={() => setItem('new', structuredClone($state.snapshot(f.item)))} title={t('events.items.' + f.id)}>
                 <img src={`/api/festive/items/${f.id}/face.png?v=${f.texture}`} alt="" width="18" height="18" />{t('events.items.' + f.id)}
+              </button>
+            {/each}
+            {#each lootboxes as b (b.tier)}
+              <button class="chip" onclick={() => setItem('new', structuredClone($state.snapshot(b.item)))} title={t('lootbox.tier', { n: b.tier })}>
+                <ItemIcon item={b.item} size={18} />{t('lootbox.tier', { n: b.tier })}
               </button>
             {/each}
           </div>

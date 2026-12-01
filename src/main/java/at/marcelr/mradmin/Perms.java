@@ -94,6 +94,12 @@ public final class Perms {
     public static final String ADVENT = "mradmin.advent";
     /** Give the Christmas items to players (/mradmin events give). */
     public static final String EVENTS_GIVE = "mradmin.events.give";
+    /** Loot boxes: edit the three boxes and see the evaluation (Content -> Loot boxes). */
+    public static final String LOOTBOX = "mradmin.lootbox";
+    /** Give loot boxes to players (/mradmin lootbox give). */
+    public static final String LOOTBOX_GIVE = "mradmin.lootbox.give";
+    /** Open loot boxes (right click). */
+    public static final String LOOTBOX_OPEN = "mradmin.lootbox.open";
     /** Accept or reject whitelist applications (their tickets). */
     public static final String APPLICATIONS = "mradmin.applications";
 

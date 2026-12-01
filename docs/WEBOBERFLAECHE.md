@@ -21,7 +21,7 @@ Seit 1.5 gibt es **eine** Weboberfläche für Spieler und Team. Wer im Team ist,
 |---|---|
 | (oben) | **Übersicht** (`/admin`) |
 | **Community** | Spieler · Tickets · Strafen (`/admin/community/…`) |
-| **Inhalte** | Beiträge · Ankündigungen (`/admin/content/…`) |
+| **Inhalte** | Beiträge · Ankündigungen · Festliche Events · [Lootboxen](https://mrtechnology.marcelr.at/wiki/mradmin/lootboxen/) (`/admin/content/…`) |
 | **Plugins** | eine Seite pro installiertem Plugin: Chunkloader · Duelle · Schlaf · Karte (`/admin/plugins/…`) |
 | **Server** | **Hauptserver** (`/admin/server/…`) und **Warteraum** (`/admin/server/room/…`, nur wenn verbunden) - jeder mit seinen Reitern, siehe [Server](#server) |
 | **Einstellungen** | Aussehen (`/admin/settings/appearance`) |

@@ -10,7 +10,7 @@
 # ==============================================================================
 
 # Nicht ändern - damit erkennt das Plugin bei Updates, welche Texte erneuert werden müssen.
-lang-version: 27
+lang-version: 28
 
 prefix: "<dark_gray>[<gold>MRadmin</gold>]</dark_gray> "
 
@@ -75,6 +75,10 @@ deck-action-admin-off: "Admin-Modus aus"
 deck-action-announce: "Ankündigung „<name>“ gesendet"
 push-deck-action-title: "Stream Deck: <player>"
 push-deck-action-body: "<action> (Gerät „<device>“)"
+push-lootbox-copy-title: "Kopierte Lootbox: <player>"
+push-lootbox-copy-body: "<player> wollte eine ungültige <box> öffnen (Seriennummer <serial>) - entfernt."
+push-lootbox-burst-title: "Viele Lootboxen: <player>"
+push-lootbox-burst-body: "<player> hat <count> Lootboxen in <minutes> Minuten geöffnet."
 web-deck-button-view: "<gray><u>[Nur anzeigen]</u></gray>"
 web-deck-button-control: "<green><u>[Anzeigen und schalten]</u></green>"
 web-deck-done: "<prefix><hover:show_text:'<gray>Abmelden kannst du es im Browser unter Konto, Geräte - oder alle mit /web reset.'><green>Stream Deck <white><name></white> verbunden.</hover>"
@@ -743,6 +747,9 @@ discord:
   server-stop: "🛑 **{admin}** fährt den Server herunter (Countdown: {time}, Grund: {reason})."
   server-stop-cancelled: "❎ **{admin}** hat den Server-Stopp abgebrochen."
   deck-action: "🎛️ **{player}** am Stream Deck „{device}“: {action}"
+  lootbox-given: "🎁 **{player}** hat eine **{box}** bekommen (von {by}, Nr. {serial})."
+  lootbox-opened: "🎁 **{player}** hat eine **{box}** geöffnet: {items} (Nr. {serial})."
+  lootbox-copy: "⚠️ **{player}** wollte eine kopierte **{box}** öffnen (Nr. {serial}) - abgelehnt und entfernt."
   server-crash: "💥 Der Server ist um {time} abgestürzt ({reason}) - der Starter hat ihn neu gestartet."
   server-hang: "🧊 Der Server hing um {time} ({seconds} s ohne Tick) - der Starter hat ihn beendet und neu gestartet."
   server-gave-up: "⛔ Der Server ist {count}-mal in {minutes} Minuten abgestürzt - der Starter hat aufgegeben. Prüfen, dann: mrserver start"
@@ -1093,6 +1100,7 @@ backup-trigger-restore: "vor einer Wiederherstellung"
 push-backup-restore-failed-title: "Wiederherstellen fehlgeschlagen"
 push-backup-restore-failed-body: "Backup <backup>: <reason>"
 help-backup: "<gold>/mradmin backup [status|list|run <auftrag>|cancel]</gold> <dark_gray>- <gray>Backups (einrichten im Web unter Server → Backups)"
+help-lootbox: "<gold>/mradmin lootbox give <spieler> <1|2|3> [anzahl]</gold> <dark_gray>- <gray>Lootboxen vergeben (Inhalt im Web unter Inhalte → Lootboxen)"
 backup-usage: "<gray>Nutzung: <gold>/mradmin backup run <auftrag>"
 backup-unknown-job: "<red>Auftrag <white><job></white> gibt es nicht. <hover:show_text:'<gray>Aufträge: <jobs>'><gray>[Aufträge]</gray></hover>"
 backup-started: "<green>Backup <white><job></white> gestartet."
@@ -1162,13 +1170,41 @@ festive-item-weihnachtskeks-lore:
 festive-item-schokonikolaus: "<#8b5a2b>Schokonikolaus"
 festive-item-schokonikolaus-lore:
   - "<gray>Erst bewundern, dann vernaschen."
+festive-item-mandarine: "<#f58a1f>Mandarine"
+festive-item-mandarine-lore:
+  - "<gray>Duftet nach Weihnachten."
+festive-item-erdnuesse: "<#d2a464>Erdnüsse"
+festive-item-erdnuesse-lore:
+  - "<gray>Knacken, schälen, naschen."
+festive-item-punsch: "<#b0172b>Punsch"
+festive-item-punsch-lore:
+  - "<gray>Heiß, fruchtig und wohltuend."
+  - "<dark_gray>Zum Trinken"
 festive-item-deko: "<gold>✦ Weihnachtsdeko <white><server></white> <year>"
 festive-item-deko-lore:
   - "<gray>Ein Andenken an Weihnachten <year>."
   - "<dark_gray>Zum Aufstellen"
 festive-item-no-place: "<prefix><hover:show_text:'<gray>Lebensmittel lassen sich nicht aufstellen - nur die Weihnachtsdeko.'><yellow>Das kannst du nur essen.</hover>"
-festive-pack-prompt: "<gold>Weihnachts-Items</gold><gray>: Der Server braucht ein kleines Resource Pack mit ihren Bildern. Deine eigenen Packs bleiben aktiv."
-festive-pack-declined: "<red>Ohne das Resource Pack der Weihnachts-Items kannst du hier nicht spielen.</red>
+festive-pack-prompt: "<gold>Spezial-Items</gold><gray>: Der Server braucht ein kleines Resource Pack mit den Bildern der Weihnachts-Items und Lootboxen. Deine eigenen Packs bleiben aktiv."
+festive-pack-declined: "<red>Ohne das Resource Pack der Spezial-Items kannst du hier nicht spielen.</red>
 <gray>Es ist nur ein paar KB groß und ändert nichts an deinen eigenen Packs. Verbinde dich neu und nimm es an (oder stelle in der Serverliste Server-Ressourcenpakete auf Aktiviert).</gray>"
 festive-give-done: "<prefix><green><n>× <white><item></white> an <white><player></white> gegeben."
 festive-give-usage: "<prefix><hover:show_text:'<gray>Items: <items>'><red>/mradmin events give <spieler> <item> [anzahl]</hover>"
+
+# Lootboxen (Namen und Zeilen in der Server-Sprache)
+lootbox-name-1: "<#c08040>Gewöhnliche Lootbox"
+lootbox-name-2: "<#c8cfd8>Seltene Lootbox"
+lootbox-name-3: "<gold>Epische Lootbox"
+lootbox-lore:
+  - "<dark_gray>Rechtsklick zum Öffnen · <n> Item(s)"
+  - "<gray>Mögliche Gewinne:"
+lootbox-lore-entry: "<dark_gray>· <white><item></white> <gray><chance>"
+lootbox-lore-more: "<dark_gray>· und <n> weitere"
+lootbox-off: "<prefix><yellow>Lootboxen lassen sich gerade nicht öffnen."
+lootbox-no-creative: "<prefix><hover:show_text:'<gray>Lootboxen öffnen nur im Überlebens- oder Abenteuermodus, nicht im Admin-Modus.'><yellow>Hier kannst du keine Lootbox öffnen.</hover>"
+lootbox-closed: "<prefix><yellow>Diese Lootbox ist gerade geschlossen."
+lootbox-copy: "<prefix><hover:show_text:'<gray>Jede Lootbox hat eine Seriennummer und lässt sich nur einmal öffnen. Diese war eine Kopie und wurde entfernt - das Team ist informiert.'><red>Diese Lootbox ist ungültig.</hover>"
+lootbox-full: "<prefix><hover:show_text:'<gray>Die Box gibt <n> Item(s) - mach so viele Plätze frei.'><yellow>Dein Inventar ist zu voll.</hover>"
+lootbox-opened: "<prefix><green>Gewonnen: <white><items>"
+lootbox-give-done: "<prefix><green><n>× <white><box></white> an <white><player></white> gegeben."
+lootbox-give-usage: "<prefix><hover:show_text:'<gray>Tier 1 gewöhnlich, 2 selten, 3 episch; höchstens 36 auf einmal.'><red>/mradmin lootbox give <spieler> <1|2|3> [anzahl]</hover>"

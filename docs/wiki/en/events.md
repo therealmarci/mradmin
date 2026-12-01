@@ -8,7 +8,7 @@ At Christmas time your server gets a winter look – in the browser and in game.
 - **Greeting:** On Sundays of Advent, from the 24th to the 27th of December, on New Year's Eve and New Year the server greets you with a short chat line when you join (e.g. "Happy 2nd Sunday of Advent") and for half a minute with a small boss bar – in Advent with the days until Christmas.
 - **Snow:** From the 23rd of December to the 2nd of January snow lies in the whole overworld, and it snows about 20 minutes an hour. Water does not freeze, and at most a thin layer stays. Afterwards the server removes this snow again.
 - **Snow at a chunk loader:** During that time the settings of your chunk loader (MRchunks) have the button **❄ Remove snow** – it removes the event snow in the loader's area and keeps it free until January. Normal snow (snowy biomes, placed by players) is never touched.
-- **Christmas items:** gingerbread, candy cane, Christmas cookie and chocolate Santa can be eaten (they fill you up like a golden carrot); the Christmas decoration with server name and year can be placed and is a collectible. You get them from the Advent calendar or from the team.
+- **Christmas items:** gingerbread, candy cane, Christmas cookie, chocolate Santa, mandarins and peanuts can be eaten (they fill you up like a golden carrot), the punch is drunk – it does you good (e.g. regeneration and speed), the empty bottle stays; the Christmas decoration with server name and year can be placed and is a collectible. You get them from the Advent calendar or from the team.
 - **Fireworks:** On the 31st of December and the 1st of January fireworks light up the sky again and again at night in game - to be seen, but without a bang.
 
 ## For admins
@@ -38,11 +38,15 @@ The Christmas items have **their own pictures** (16×16 pixel art by MRadmin) fr
 | Candy cane | `zuckerstange` | eat (like a golden carrot) |
 | Christmas cookie | `weihnachtskeks` | eat (like a golden carrot) |
 | Chocolate Santa | `schokonikolaus` | eat (like a golden carrot) |
+| Mandarin | `mandarine` | eat (like a golden carrot) |
+| Peanuts | `erdnuesse` | eat (like a golden carrot) |
+| Punch | `punsch` | drink – you set the effects in the Items tab (default: regeneration I 10 s + speed I 60 s), fills little, always possible, the empty glass bottle stays |
 | Christmas decoration <server> <year> | `deko` | place – breaking it gives exactly this item back, the year stays (collectible) |
 
-- Foods cannot be placed (they would turn into a plain head).
+- Foods and punch cannot be placed (they would turn into a plain head).
+- **Effects of the punch:** for the punch in the Items tab up to 6 effects with level (1-10) and duration (1-600 seconds); **Default** brings regeneration + speed back. Punch players already have changes too.
 - **Giving out:** in the Advent calendar through the row "Christmas items" or with `/mradmin events give <player> <item> [amount]` (permission `mradmin.events.give`).
-- **The resource pack is required:** every player gets it on join and must accept it – whoever declines is disconnected. Players' own resource packs stay active: the pack only brings the pictures of the Christmas items (namespace `mradmin`) and replaces nothing of vanilla. It is only a few KB and gets cached.
+- **The resource pack is required:** every player gets it on join and must accept it – whoever declines is disconnected. Players' own resource packs stay active: the pack only brings the pictures of the Christmas items and [loot boxes](lootboxen.md) (namespace `mradmin`) and replaces nothing of vanilla. It is only a few KB and gets cached.
 - **Requirement:** web interface on (`web.enabled`) and `web.public-url` set – the game downloads the pack from this address (`/api/festive/pack/…`), it must be reachable for the players. Switch it off with `events.resource-pack: false`; then the items are player heads with a picture. Whether it works is shown at the top of the Items tab.
 - **Own pictures:** per item **Upload picture** – a square PNG of 16, 32, 64, 128 or 256 pixels, at most 64 KB. Players get the new pack right away. **Picture of MRadmin** brings the pixel art back.
 - **Head picture:** the placed decoration is a player head – its look as a block is set under "Head picture" (paste a texture link `http://textures.minecraft.net/texture/…` or the "value" of a head). The same picture is used for all items when the resource pack is off. Items players already have change the next time they join.

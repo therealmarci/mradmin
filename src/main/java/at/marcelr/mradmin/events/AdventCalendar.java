@@ -185,11 +185,14 @@ public final class AdventCalendar {
         if (items.isEmpty()) {
             return Claim.EMPTY;
         }
-        if (free(player) < items.size()) {
+        // a loot box needs a slot of its own (each has its own serial)
+        int needed = items.stream().mapToInt(i -> plugin.lootboxes().tierOf(i) > 0 ? Math.max(1, i.getAmount()) : 1).sum();
+        if (free(player) < needed) {
             return Claim.FULL;
         }
-        for (ItemStack item : items) {
-            player.getInventory().addItem(item.clone());
+        // loot boxes get their serial now
+        for (ItemStack item : plugin.lootboxes().handOut(items, player, "advent " + n)) {
+            player.getInventory().addItem(item);
         }
         mine.add(n);
         saveClaimed();

@@ -128,7 +128,13 @@ mradmin.appearance:
 mradmin.events:
   de: "Weboberfläche: Festliche Events - Winterlook, Adventskalender (Texte und Items), Gruß, Schnee und Feuerwerk im Spiel (Inhalte → Festliche Events)"
 mradmin.events.give:
-  de: "Weihnachts-Items (Lebkuchen, Zuckerstange, Keks, Schokonikolaus, Deko) an Spieler geben: `/mradmin events give`"
+  de: "Weihnachts-Items (Lebkuchen, Zuckerstange, Keks, Schokonikolaus, Mandarine, Erdnüsse, Punsch, Deko) an Spieler geben: `/mradmin events give`"
+mradmin.lootbox:
+  de: "Weboberfläche: Lootboxen - die drei Boxen einstellen (Name, Pool mit Gewichten) und die Auswertung von Vergeben und Öffnen sehen (Inhalte → Lootboxen)"
+mradmin.lootbox.give:
+  de: "Lootboxen an Spieler geben: `/mradmin lootbox give <spieler> <1|2|3> [anzahl]`"
+mradmin.lootbox.open:
+  de: "Lootboxen mit Rechtsklick öffnen (nicht im Kreativ- oder Admin-Modus)"
 mradmin.advent:
   de: "Adventskalender im Spiel öffnen und die Items abholen (`/adventkalender`)"
 mradmin.applications:

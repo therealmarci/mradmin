@@ -465,6 +465,7 @@ public final class AuthRoutes {
         may.put("backups", perms.has(account.id(), Perms.BACKUP_VIEW));
         may.put("appearance", perms.has(account.id(), Perms.APPEARANCE));
         may.put("events", perms.has(account.id(), Perms.EVENTS));
+        may.put("lootbox", perms.has(account.id(), Perms.LOOTBOX));
         may.put("serverRestart", versions && plugin.restarts().enabled() && perms.has(account.id(), Perms.SERVER_RESTART));
         Map<String, Object> me = new LinkedHashMap<>();
         me.put("uuid", account.id().toString());

@@ -26,6 +26,7 @@ sections:
       - {id: plugins, file: plugins.md, title: {de: Plugins & Updates, en: Plugins & updates}}
       - {id: karte, file: karte.md, title: {de: Karte (squaremap), en: Map (squaremap)}}
       - {id: events, file: events.md, title: {de: Festliche Events, en: Festive events}}
+      - {id: lootboxen, file: lootboxen.md, title: {de: Lootboxen, en: Loot boxes}}
   - title: {de: Für Admins - Einrichtung, en: For admins - setup}
     audience: admin
     pages:

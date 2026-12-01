@@ -29,6 +29,7 @@ import java.util.Map;
  *  GET  /api/festive/items/{id}/sprite.png            picture in the resource pack        mradmin.events
  *  POST /api/festive/items/{id}/sprite (raw PNG)      own picture (square, 16-256 px)     mradmin.events
  *  DELETE /api/festive/items/{id}/sprite              back to the pixel art of MRadmin    mradmin.events
+ *  POST /api/festive/items/{id}/effects {effects|reset}  effects of a drink               mradmin.events
  *  GET  /api/festive/pack/{hash}                      the resource pack (for the game)    open
  * </pre>
  */
@@ -55,6 +56,7 @@ public final class EventRoutes {
         server.route("GET", "/api/festive/items/{id}/sprite.png", r::sprite);
         server.route("POST", "/api/festive/items/{id}/sprite", r::spriteSave);
         server.route("DELETE", "/api/festive/items/{id}/sprite", r::spriteRemove);
+        server.route("POST", "/api/festive/items/{id}/effects", r::effectsSave);
         server.open("GET", "/api/festive/pack/{hash}", r::pack);
     }
 
@@ -70,6 +72,11 @@ public final class EventRoutes {
                 Map<String, Object> o = new LinkedHashMap<>();
                 o.put("id", kind.id());
                 o.put("food", kind.food());
+                o.put("drink", kind.drink());
+                if (kind.drink()) {
+                    o.put("effects", festive.effects(kind).stream()
+                            .map(e -> Map.of("type", e.type(), "level", e.level(), "seconds", e.seconds())).toList());
+                }
                 o.put("texture", festive.texture(kind));
                 o.put("custom", !festive.texture(kind).equals(kind.texture()));
                 o.put("customSprite", plugin.festivePack().customSprite(kind));
@@ -84,7 +91,15 @@ public final class EventRoutes {
         String problem = pack.problem();
         state.put("problem", problem == null ? "" : problem);
         state.put("url", problem == null ? pack.url() : "");
-        http.json(200, Map.of("items", out, "pack", state));
+        // the loot boxes as templates (for the Advent calendar - they get their serial when collected)
+        List<Map<String, Object>> boxes = server.sync(() -> {
+            List<Map<String, Object>> list = new java.util.ArrayList<>();
+            for (int tier = 1; tier <= at.marcelr.mradmin.events.Lootboxes.TIERS; tier++) {
+                list.add(Map.of("tier", tier, "item", plugin.modules().items().describe(plugin.lootboxes().create(tier))));
+            }
+            return list;
+        });
+        http.json(200, Map.of("items", out, "pack", state, "lootboxes", boxes));
     }
 
     /** Changes the picture of an item {id, texture} (texture URL, hash or base64 value; empty = default). */
@@ -127,7 +142,7 @@ public final class EventRoutes {
         require(http);
         var kind = kindOf(http);
         byte[] png = http.raw(at.marcelr.mradmin.events.FestivePack.MAX_SPRITE + 1);
-        String error = server.sync(() -> plugin.festivePack().setSprite(kind, png));
+        String error = server.sync(() -> plugin.festivePack().setSprite(kind.id(), png));
         if (error != null) {
             throw new Http.WebException(400, error);
         }
@@ -138,8 +153,46 @@ public final class EventRoutes {
     private void spriteRemove(Http http) throws Exception {
         require(http);
         var kind = kindOf(http);
-        server.sync(() -> plugin.festivePack().setSprite(kind, null));
+        server.sync(() -> plugin.festivePack().setSprite(kind.id(), null));
         audit(http, "festive-sprite", kind.id() + " reset");
+        http.json(200, Map.of());
+    }
+
+    /** Effects of a drink {effects: [{type, level, seconds}]} or {reset: true}. */
+    private void effectsSave(Http http) throws Exception {
+        require(http);
+        var kind = kindOf(http);
+        if (!kind.drink()) {
+            throw new Http.WebException(404, "not-found");
+        }
+        Map<String, Object> body = http.bodyTree();
+        List<at.marcelr.mradmin.events.FestiveItems.Effect> list = null;
+        if (!Boolean.TRUE.equals(body.get("reset"))) {
+            if (!(body.get("effects") instanceof List<?> raw)) {
+                throw new Http.WebException(400, "festive-effect-invalid");
+            }
+            list = new java.util.ArrayList<>();
+            for (Object o : raw) {
+                if (!(o instanceof Map<?, ?> m) || !(m.get("type") instanceof String type)
+                        || !(m.get("level") instanceof Number level) || !(m.get("seconds") instanceof Number seconds)) {
+                    throw new Http.WebException(400, "festive-effect-invalid");
+                }
+                list.add(new at.marcelr.mradmin.events.FestiveItems.Effect(type, level.intValue(), seconds.intValue()));
+            }
+        }
+        var chosen = list;
+        String error = server.sync(() -> {
+            try {
+                plugin.festiveItems().setEffects(kind, chosen);
+                return null;
+            } catch (IllegalArgumentException e) {
+                return e.getMessage();
+            }
+        });
+        if (error != null) {
+            throw new Http.WebException(400, error);
+        }
+        audit(http, "festive-effects", kind.id() + " " + (chosen == null ? "default" : chosen.size() + " effects"));
         http.json(200, Map.of());
     }
 

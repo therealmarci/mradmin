@@ -21,7 +21,7 @@ Since 1.5 there is **one** web interface for players and team. Team members swit
 |---|---|
 | (top) | **Overview** (`/admin`) |
 | **Community** | players · tickets · punishments (`/admin/community/…`) |
-| **Content** | posts · announcements (`/admin/content/…`) |
+| **Content** | posts · announcements · festive events · [loot boxes](https://mrtechnology.marcelr.at/wiki/mradmin/lootboxen/) (`/admin/content/…`) |
 | **Plugins** | one page per installed plugin: chunk loaders · duels · sleep · map (`/admin/plugins/…`) |
 | **Server** | **Main server** (`/admin/server/…`) and **Waiting room** (`/admin/server/room/…`, only when connected) - each with its tabs, see [Server](#server) |
 | **Settings** | appearance (`/admin/settings/appearance`) |

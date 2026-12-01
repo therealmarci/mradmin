@@ -9,6 +9,10 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/), veröffen
 
 ## [Unveröffentlicht]
 
+### Neu
+- **Lootboxen (neuer Bereich Inhalte → Lootboxen, das ganze Jahr):** Drei Boxen – Tier 1 (gewöhnlich) bis Tier 3 (episch) – mit je eigenem Pool aus Items mit Gewicht (Chance = Gewicht ÷ Summe), eigenem Namen, Beschreibung und 1-9 Items pro Öffnung. Spieler öffnen sie mit Rechtsklick (kurze Animation, der Gewinn liegt sofort im Inventar; Permission `mradmin.lootbox.open`, in `mradmin.player`), das Team vergibt sie mit `/mradmin lootbox give <spieler> <1|2|3> [anzahl]` (Permission `mradmin.lootbox.give`) oder über den Adventskalender. Eigene Pixelart pro Tier im Resource Pack (eigenes Bild hochladbar). **Schutz vor Missbrauch:** jede vergebene Box hat eine Seriennummer und lässt sich nur einmal öffnen, kopierte Boxen werden abgelehnt, entfernt und dem Team gemeldet (neue Benachrichtigung „Lootboxen“, auch bei vielen Öffnungen in kurzer Zeit), kein Öffnen im Kreativ- oder Admin-Modus; Vergeben, Öffnen und Kopien stehen im Protokoll und im Discord-Admin-Log (Ereignisse `lootbox-given`, `lootbox-opened` (Discord standardmäßig aus), `lootbox-copy`) und in der **Auswertung** im Browser (Filter, Zahlen pro Tier, Auffälligkeiten). Browser: Permission `mradmin.lootbox` (in `mradmin.groups.admin`). Neuer Abschnitt `lootbox` (`enabled`, `animation`, `burst-count`, `burst-minutes`, `log-days`), config-version 78.
+- **Neue Weihnachts-Items:** **Mandarine** und **Erdnüsse** (sättigen wie eine Goldkarotte) und **Punsch** zum Trinken – die Effekte stellst du unter Inhalte → Festliche Events → Items ein (Standard Regeneration I 10 s + Tempo I 60 s), die leere Flasche bleibt. Mit eigener Pixelart, im Adventskalender und mit `/mradmin events give` (`mandarine`, `erdnuesse`, `punsch`).
+
 ## [BET-1.7.0-bu003] - 2026-12-01
 
 ### Behoben & geändert

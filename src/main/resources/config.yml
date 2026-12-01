@@ -17,7 +17,7 @@
 # ==============================================================================
 
 # Do not change - used for automatic config updates.
-config-version: 77
+config-version: 78
 
 
 # ------------------------------------------------------------------------------
@@ -712,11 +712,25 @@ events:
     # In game: fireworks in the sky on the 31st of December and the 1st of January, only at night in
     # Minecraft - made of particles: seen from far, but silent.
     fireworks: true
-  # The Christmas items (gingerbread, candy cane, cookie, chocolate Santa, decoration) get their own pictures through a
+  # The special items (Christmas items and loot boxes) get their own pictures through a
   # small resource pack that MRadmin builds and serves itself at <web.public-url>/api/festive/pack/... Every player
   # gets it on join and must accept it (declining = no playing); their own resource packs keep working, nothing of
   # vanilla is replaced. Needs web.enabled and web.public-url (reachable by the players). false = plain heads.
   resource-pack: true
+
+# Loot boxes (Content -> Loot boxes, all year round): three boxes, tier 1 to tier 3, each with its own pool of items
+# and weights (edited in the web). Players open a box with a right click (permission mradmin.lootbox.open); the team
+# gives them with /mradmin lootbox give or puts them into the Advent calendar. Every box has a serial number: it opens
+# only once, copies are refused and reported to the team (notice "lootbox"). Not in creative mode or admin mode.
+lootbox:
+  enabled: true
+  # A short animation in a small menu when a box opens (the prizes are in the inventory right away).
+  animation: true
+  # This many openings of one player within burst-minutes are reported to the team (0 = never).
+  burst-count: 10
+  burst-minutes: 10
+  # How long the evaluation keeps handing out and opening (days).
+  log-days: 90
 
 # Player area of the web interface: every player gets their own page - their chunk loaders, duel statistics, tickets,
 # rankings ... (whatever the installed MRtechnology plugins offer). The address is always <web.public-url>/me (can be
@@ -898,7 +912,7 @@ logging:
 notifications:
   # Kinds switched off for everyone (no inbox, push or game line), e.g. [update-ready, lag].
   # MRadmin: ticket-new, ticket-mine, ticket-message, application, server-crash, update-available, update-ready, lag,
-  # maintenance, backup. Other plugins: chunks-locked, chunks-shed (MRchunks), pvp-review (MRpvp).
+  # maintenance, backup, lootbox. Other plugins: chunks-locked, chunks-shed (MRchunks), pvp-review (MRpvp).
   disabled: []
 
 
@@ -1035,6 +1049,17 @@ discord:
     deck-action:
       enabled: true
       color: "#9B59B6"
+    # Loot boxes: given to a player, opened (with what came out - off for Discord by default, always in the log),
+    # a copied box refused.
+    lootbox-given:
+      enabled: true
+      color: "#F1C40F"
+    lootbox-opened:
+      enabled: false
+      color: "#F1C40F"
+    lootbox-copy:
+      enabled: true
+      color: "#E74C3C"
     # Reported by the starter (section server): crash, hang, giving up after crashes, Paper updates.
     server-crash:
       enabled: true

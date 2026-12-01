@@ -84,7 +84,9 @@ public final class PushService {
             // backups: one kind with levels (see LEVELED) - failures are done once the next backup of the job works
             new Kind("backup", Perms.BACKUP_VIEW, null, true, Game.LINE),
             // restart, admin mode, announcement started from a Stream Deck - for those who see the log
-            new Kind("deck-action", Perms.WEB_AUDIT, null, false, Game.NONE));
+            new Kind("deck-action", Perms.WEB_AUDIT, null, false, Game.NONE),
+            // a copied loot box was refused, or one player opens very many in a short time
+            new Kind("lootbox", Perms.LOOTBOX, null, true, Game.LINE));
 
     /** A browser that receives pushes. */
     public record Subscription(String endpoint, String p256dh, String auth, String session, String device, long created) {

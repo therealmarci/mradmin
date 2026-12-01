@@ -55,9 +55,10 @@ public final class MRAdmin extends JavaPlugin implements Listener {
      * 10: shift-click hint of the player list and right-click hint of the ticket list as their own texts (hidden while teleporting is switched off).
      * Raise it and list the keys whenever a default text changes.
      */
-    private final Messages messages = new Messages(27, Map.ofEntries(
+    private final Messages messages = new Messages(28, Map.ofEntries(
             // 27: the Advent greeting names the Sunday (also in English), /mradmin events without testdate.
             Map.entry(27, Set.of("event-greet-advent", "events-usage")),
+            Map.entry(28, Set.of("festive-pack-prompt", "festive-pack-declined")),
             // 26: connecting a Stream Deck asks view only or view and switch.
             Map.entry(26, Set.of("web-deck-ask")),
             // 25: /web link connects a Stream Deck.
@@ -147,6 +148,7 @@ public final class MRAdmin extends JavaPlugin implements Listener {
     private final at.marcelr.mradmin.events.FestiveSnow festiveSnow = new at.marcelr.mradmin.events.FestiveSnow(this);
     private final at.marcelr.mradmin.events.FestiveDate festiveDate = new at.marcelr.mradmin.events.FestiveDate(this);
     private final at.marcelr.mradmin.events.FestiveItems festiveItems = new at.marcelr.mradmin.events.FestiveItems(this);
+    private final at.marcelr.mradmin.events.Lootboxes lootboxes = new at.marcelr.mradmin.events.Lootboxes(this);
     private final at.marcelr.mradmin.events.FestivePack festivePack = new at.marcelr.mradmin.events.FestivePack(this);
     private HealthMonitor health;
     /** The waiting room server read through its agent (performance, since 1.6). */
@@ -193,6 +195,7 @@ public final class MRAdmin extends JavaPlugin implements Listener {
         at.marcelr.mradmin.web.deck.DeckRoutes.register(web, selfRoutes);
         at.marcelr.mradmin.web.BrandingRoutes.register(web);
         at.marcelr.mradmin.web.EventRoutes.register(web);
+        at.marcelr.mradmin.web.LootboxRoutes.register(web);
         at.marcelr.mradmin.web.BackupRoutes.register(web);
         // Every mail also as HTML in the look of the server.
         web.requests().mailer().useHtml(branding::mail);
@@ -201,6 +204,7 @@ public final class MRAdmin extends JavaPlugin implements Listener {
         webAuth.takeOverOldSessions();
         landing.load();
         advent.load();
+        lootboxes.load();
         newsDelivery = new at.marcelr.mradmin.news.NewsDelivery(this, web.news());
         items = new at.marcelr.mradmin.items.ItemAssets(this);
         web.push().load();
@@ -258,6 +262,7 @@ public final class MRAdmin extends JavaPlugin implements Listener {
         gameFireworks.start();
         pm.registerEvents(festiveSnow, this);
         pm.registerEvents(festiveItems, this);
+        pm.registerEvents(lootboxes, this);
         pm.registerEvents(festivePack, this);
         // after the worlds are loaded
         getServer().getScheduler().runTask(this, festiveSnow::start);
@@ -291,6 +296,7 @@ public final class MRAdmin extends JavaPlugin implements Listener {
             starter.stop();
         }
         festiveSnow.stop();
+        lootboxes.flush();
         eventLog.shutdown();
         waitingRoom.stop();
         if (backups != null) {
@@ -611,6 +617,10 @@ public final class MRAdmin extends JavaPlugin implements Listener {
     }
 
     /** The Advent calendar (festive events). */
+    public at.marcelr.mradmin.events.Lootboxes lootboxes() {
+        return lootboxes;
+    }
+
     public at.marcelr.mradmin.events.AdventCalendar advent() {
         return advent;
     }

@@ -38,8 +38,20 @@ public record Settings(
         PlayerWebSettings playerWeb,
         DeckSettings deck,
         BrandingSettings branding,
-        EventSettings events
+        EventSettings events,
+        LootboxSettings lootbox
 ) {
+
+    /**
+     * Loot boxes (section lootbox).
+     *
+     * @param enabled     boxes can be opened
+     * @param animation   a short animation in a small menu when a box opens
+     * @param burstCount  this many openings of one player within burstMinutes are reported to the team (0 = never)
+     * @param logDays     how long the evaluation keeps handing out and opening
+     */
+    public record LootboxSettings(boolean enabled, boolean animation, int burstCount, int burstMinutes, int logDays) {
+    }
 
     /**
      * Festive events (section events, edited in the web under Content -> Festive events).
@@ -388,7 +400,10 @@ public record Settings(
                         Math.clamp(c.getInt("events.winter.snowing-minutes", 20), 1, 600),
                         Math.clamp(c.getInt("events.winter.clear-minutes", 40), 0, 600),
                         c.getBoolean("events.winter.fireworks", true),
-                        c.getBoolean("events.resource-pack", true)));
+                        c.getBoolean("events.resource-pack", true)),
+                new LootboxSettings(c.getBoolean("lootbox.enabled", true), c.getBoolean("lootbox.animation", true),
+                        Math.clamp(c.getInt("lootbox.burst-count", 10), 0, 1000), Math.clamp(c.getInt("lootbox.burst-minutes", 10), 1, 1440),
+                        Math.clamp(c.getInt("lootbox.log-days", 90), 1, 3650)));
     }
 
     private static BrandingSettings branding(FileConfiguration c, Logger log) {

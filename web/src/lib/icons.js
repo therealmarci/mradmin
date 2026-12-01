@@ -35,6 +35,7 @@ export const ICONS = {
   logs: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
   sidebar: 'M4 4h16v16H4zM9 4v16',
   power: 'M12 3v8M6.3 6.3a8 8 0 1 0 11.4 0',
+  chest: 'M3 10h18v10H3zM3 10V7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v3M10 10v3h4v-3',
   gift: 'M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z',
 };
 
