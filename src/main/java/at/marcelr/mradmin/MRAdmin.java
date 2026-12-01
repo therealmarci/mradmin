@@ -259,6 +259,9 @@ public final class MRAdmin extends JavaPlugin implements Listener {
         pm.registerEvents(web.requests(), this);
         pm.registerEvents(newsDelivery, this);
         pm.registerEvents(new at.marcelr.mradmin.events.FestiveGreeting(this), this);
+        var adventReminder = new at.marcelr.mradmin.events.AdventReminder(this);
+        pm.registerEvents(adventReminder, this);
+        adventReminder.start();
         pm.registerEvents(gameFireworks, this);
         gameFireworks.start();
         pm.registerEvents(festiveSnow, this);
