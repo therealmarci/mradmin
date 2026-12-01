@@ -1,54 +1,71 @@
 # Loot boxes
 
-Loot boxes are chest items with a surprise: a right click opens them and you get random items from their pool. There are three boxes – **tier 1** (common) to **tier 3** (epic) – and they are there all year, not only at Christmas. Everything is set in the browser under **Content → Loot boxes** (permission `mradmin.lootbox`, in `mradmin.groups.admin`).
+Loot boxes are chest items with a surprise: a right click opens them and you get random items from their pool. They are there all year, not only at Christmas. Everything is set up in the browser under **Content → Loot boxes** (permission `mradmin.lootbox`, in `mradmin.groups.admin`).
 
 ## For players
 
-- **Opening:** take the box in your hand and **right click**. The items roll through a small menu for a moment and stop on the prize – the prize is in your inventory right away, you can also close the menu at once.
+- **Opening:** take the box in your hand and **right click**. The items roll through a small menu for a moment and stop on the prize. The prize is in your inventory right away, so you can also close the menu at once.
 - **What can be inside:** shown on the box (hover), with the chance in percent.
 - **Space:** the box only opens when enough slots are free (as many as it gives items).
 - **Not in creative mode:** no box can be opened in creative or spectator mode or in admin mode.
 - **Every box only once:** every box has a serial number. A copied box is not valid – it is removed when opened, and the team hears about it.
-- **Where from:** from the Advent calendar or from the team. Loot boxes cannot be placed.
+- **Lost?** Dropped boxes take no damage (fire, lava, cactus, explosions) and do not vanish. If one is lost anyway (e.g. fell into the void), you get it back as a new box with **`/lootbox`**. The old one stops working.
+- **Where from:** from the Advent calendar, from other loot boxes or from the team. Loot boxes cannot be placed.
 
 ## For admins
 
+### Tab Loot boxes
+
+Here **every loot box given out has its own row** – one row per serial number: box, owner, when and by whom it was given, and its status (**Open**, **Opened** with the prizes, **Lost**, **Replaced**, plus a note when someone tried to open a copy of it). A click on the row unfolds its **whole history** (given, lost, replaced, opened, copy attempts) with links to the player and to the old or new box of a replacement.
+
+The search finds **everything**: serial number, player name, UUID, who gave the box, prizes, box name. The buttons above filter by time and status (**With copies** shows boxes someone tried to open a copy of). The numbers of all boxes are at the top.
+
 ### Tab Boxes
 
-At the top you choose one of the three boxes, below you set it up:
+The **kinds** of loot boxes as tiles: name, rarity, on/off, numbers (open, opened, lost, copies), size of the pool. **+ New loot box** creates a box with a name and rarity; then you fill it. New boxes start switched off until you switch them on.
+
+A click on the tile opens the box with two tabs: **Loot boxes** (all boxes of this kind given out, as above) and **Settings**:
 
 | Field | Meaning |
 |---|---|
-| Name | Empty = default name (Common / Rare / Epic loot box). Colours with MiniMessage, e.g. `<gold>Winter box`. |
+| Picture | Upload an own picture (square PNG, 16-256 pixels); otherwise the picture of the rarity. |
+| Name | Empty = default name of the rarity. Colours with MiniMessage, e.g. `<gold>Winter box`. |
 | Description | Shown on the item above the possible prizes. |
+| Rarity | Common, rare or epic – sets colour and default picture (wooden, iron, golden chest). You decide the contents. |
 | Items per opening | 1-9 items are drawn. |
 | Can be opened | Off = this box stays closed (it stays in the inventory though). |
-| Picture in the resource pack | Own pixel art per tier (wooden, iron and golden chest); an own picture can be uploaded as for the [Christmas items](events.md#tab-items). |
-| Pool | Up to 45 items from the item editor (as in the kit editor of MRpvp), each with a **weight**. |
+| Pool | Up to 45 items, each with a **weight**. At the top of the item editor the **Christmas items** and the **other loot boxes** are ready to pick. |
 
-**How drawing works:** chance = weight ÷ sum of all weights of the pool. Example: bread 70, iron 25, diamond 5 → 70 %, 25 %, 5 %. With several items per opening each one is drawn on its own, so an item can come more than once. For tier 3 take more valuable items or give the good items more weight.
+**How drawing works:** chance = weight ÷ sum of all weights of the pool. Example: bread 70, iron 25, diamond 5 → 70 %, 25 %, 5 %. With several items per opening each one is drawn on its own, so an item can come more than once. Changes apply at once, also for boxes players already have.
 
-Changes apply at once – boxes players already have show the new name and chances after saving or the next time they join.
+**Deleting:** own boxes yes; boxes of it players still have can no longer be opened afterwards. The three standard boxes can be edited, but not deleted.
+
+### The standard boxes
+
+| Box | Items per opening | Contents |
+|---|---|---|
+| Common loot box | 2 | steak, bread, coal, torches, iron, bottles o' enchanting, arrows, redstone, golden carrots, rarely a diamond or a rare loot box |
+| Rare loot box | 2 | diamonds, gold, emeralds, golden apples, ender pearls, bottles o' enchanting, books (Efficiency IV, Unbreaking III, Protection IV), name tag, rarely an epic loot box |
+| Epic loot box | 1 | netherite ingot, diamonds, enchanted golden apple, totem of undying, Mending book, shulker box, netherite upgrade template, heart of the sea, nether star, rarely elytra |
+
+Everything can be changed.
 
 ### Giving out
 
-- **Command:** `/mradmin lootbox give <player> <1|2|3> [amount]` (permission `mradmin.lootbox.give`, in `mradmin.groups.admin`), at most 36 at once.
-- **Advent calendar:** under Content → Festive events → Advent calendar the three boxes are in the quick choice.
-- A box can also be in the pool of another box.
+- **Command:** `/mradmin lootbox give <player> <box> [amount]` (permission `mradmin.lootbox.give`, in `mradmin.groups.admin`), at most 36 at once. `<box>` is the id of the box (standard boxes `1`, `2`, `3`; own boxes e.g. `winterbox` – shown in the settings of the box).
+- **Advent calendar:** at the top of the item editor of the Advent calendar the loot boxes and Christmas items are ready to pick.
+- **Box from box:** a loot box can be in the pool of another one.
 
 A box only gets its **serial number** when it is given out – boxes in the Advent calendar or in a pool are templates.
 
 ### Protection against abuse
 
-- **Serial number:** every box given out has a unique number that MRadmin writes down. A number **opens only once**.
-- **Copies:** a box with an unknown or already opened number (copied in creative mode, duplicated through a bug) is **refused and removed** when opened. The team gets a notice (kind "Loot boxes" under Account → Notifications).
+- **Serial number:** every box given out has a unique number that MRadmin writes down with its owner. A number **opens only once**.
+- **Copies:** a box with an unknown, already opened or replaced number (copied in creative mode, duplicated through a bug) is **refused and removed** when opened. The team gets a notice (kind "Loot boxes" under Account → Notifications).
 - **No creative or admin mode:** whoever takes boxes from the creative inventory cannot open them.
-- **Log:** handing out (who, to whom), opening (with the prize) and refused copies are in MRadmin's **log** and – as set – in the Discord admin log (events `lootbox-given`, `lootbox-opened` (Discord off by default), `lootbox-copy`).
+- **Loss:** dropped boxes are indestructible and do not vanish. If one is gone anyway (void, removed), it shows as **lost** in the history; the player who dropped it gets it back with `/lootbox` as a new box with a new number (they are reminded when they join). The old number counts as a copy afterwards.
+- **Log:** handing out, opening (with prize), replacing and refused copies are in MRadmin's **log** and – as set – in the Discord admin log (events `lootbox-given`, `lootbox-opened` (Discord off by default), `lootbox-copy`).
 - **Many openings:** when a player opens `lootbox.burst-count` (10) boxes within `lootbox.burst-minutes` (10) minutes, the team gets a notice.
-
-### Tab Evaluation
-
-Everything of the last time with filters by time, box, kind (Given, Opened, Copy, **Conspicuous**) and a search for a player or serial number. At the top per tier: given, opened, not opened yet, copies. **Conspicuous** are: many openings of one player in a short time, refused copies and boxes a team member gave to themselves. The evaluation keeps entries `lootbox.log-days` (90) days.
 
 ### Settings
 
@@ -58,6 +75,6 @@ Everything of the last time with filters by time, box, kind (Given, Opened, Copy
 | `lootbox.animation` | `true` | Short animation when opening |
 | `lootbox.burst-count` | `10` | This many openings of one player … (0 = never report) |
 | `lootbox.burst-minutes` | `10` | … within this many minutes are reported to the team |
-| `lootbox.log-days` | `90` | How long the evaluation is kept |
+| `lootbox.log-days` | `90` | How long the history is kept |
 
-Permissions: `mradmin.lootbox` (boxes and evaluation in the browser), `mradmin.lootbox.give` (command), `mradmin.lootbox.open` (opening, in `mradmin.player`).
+Permissions: `mradmin.lootbox` (loot boxes in the browser), `mradmin.lootbox.give` (command), `mradmin.lootbox.open` (opening and `/lootbox`, in `mradmin.player`).

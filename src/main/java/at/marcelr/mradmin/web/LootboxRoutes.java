@@ -4,8 +4,8 @@ import at.marcelr.mradmin.MRAdmin;
 import at.marcelr.mradmin.Perms;
 import at.marcelr.mradmin.events.Lootboxes;
 import at.marcelr.mradmin.storage.Storage;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -15,16 +15,22 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Loot boxes (Content -> Loot boxes, permission mradmin.lootbox): the three boxes and the evaluation of handing out
- * and opening.
+ * Loot boxes (Content -> Loot boxes, permission mradmin.lootbox): the boxes with a short status each, one box to edit,
+ * and the history of handing out, opening, losing and replacing - searchable for everything (serial, player, item ...).
  *
  * <pre>
- *  GET    /api/lootboxes                         the three boxes + state of the resource pack
- *  POST   /api/lootboxes {boxes}                  save the boxes
- *  GET    /api/lootboxes/{tier}/sprite.png        picture in the resource pack
- *  POST   /api/lootboxes/{tier}/sprite (raw PNG)  own picture (square, 16-256 px)
- *  DELETE /api/lootboxes/{tier}/sprite            back to the pixel art of MRadmin
- *  GET    /api/lootboxes/log?days&amp;tier&amp;kind&amp;player  the evaluation (newest first, at most 500 rows)
+ *  GET    /api/lootboxes                            all boxes with their numbers + settings
+ *  POST   /api/lootboxes {name, rarity}             create a box                        -> {id}
+ *  GET    /api/lootboxes/box/{id}                   one box for the editor
+ *  POST   /api/lootboxes/box/{id} {...}             save it
+ *  DELETE /api/lootboxes/box/{id}                   delete it (not the standard boxes)
+ *  GET    /api/lootboxes/box/{id}/sprite.png        picture in the resource pack
+ *  POST   /api/lootboxes/box/{id}/sprite (raw PNG)  own picture (square, 16-256 px)
+ *  DELETE /api/lootboxes/box/{id}/sprite            back to the picture of its rarity
+ *  GET    /api/lootboxes/serials?box&amp;q&amp;state&amp;days  every box (serial number) with its status, at most 500
+ *  GET    /api/lootboxes/serial/{serial}            one box with its whole history
+ *  GET    /api/lootboxes/specials                   Christmas items and loot boxes for the item editor
+ *                                                   (mradmin.lootbox or mradmin.events)
  * </pre>
  */
 public final class LootboxRoutes {
@@ -41,12 +47,17 @@ public final class LootboxRoutes {
 
     public static void register(WebServer server) {
         LootboxRoutes r = new LootboxRoutes(server);
-        server.route("GET", "/api/lootboxes", r::state);
-        server.route("POST", "/api/lootboxes", r::save);
-        server.route("GET", "/api/lootboxes/{tier}/sprite.png", r::sprite);
-        server.route("POST", "/api/lootboxes/{tier}/sprite", r::spriteSave);
-        server.route("DELETE", "/api/lootboxes/{tier}/sprite", r::spriteRemove);
-        server.route("GET", "/api/lootboxes/log", r::log);
+        server.route("GET", "/api/lootboxes", r::list);
+        server.route("POST", "/api/lootboxes", r::create);
+        server.route("GET", "/api/lootboxes/box/{id}", r::box);
+        server.route("POST", "/api/lootboxes/box/{id}", r::save);
+        server.route("DELETE", "/api/lootboxes/box/{id}", r::delete);
+        server.route("GET", "/api/lootboxes/box/{id}/sprite.png", r::sprite);
+        server.route("POST", "/api/lootboxes/box/{id}/sprite", r::spriteSave);
+        server.route("DELETE", "/api/lootboxes/box/{id}/sprite", r::spriteRemove);
+        server.route("GET", "/api/lootboxes/serials", r::serialList);
+        server.route("GET", "/api/lootboxes/serial/{serial}", r::serialOne);
+        server.route("GET", "/api/lootboxes/specials", r::specials);
     }
 
     private void require(Http http) throws Http.WebException {
@@ -55,47 +66,106 @@ public final class LootboxRoutes {
         }
     }
 
-    private int tier(Http http) throws Http.WebException {
-        try {
-            int tier = Integer.parseInt(http.param("tier"));
-            if (tier >= 1 && tier <= Lootboxes.TIERS) {
-                return tier;
-            }
-        } catch (NumberFormatException e) {
-            // below
+    private String id(Http http) throws Exception {
+        String id = http.param("id");
+        if (server.sync(() -> plugin.lootboxes().box(id)) == null) {
+            throw new Http.WebException(404, "not-found");
         }
-        throw new Http.WebException(404, "not-found");
+        return id;
     }
 
-    private void state(Http http) throws Exception {
+    private static String plain(net.kyori.adventure.text.Component c) {
+        return PlainTextComponentSerializer.plainText().serialize(c);
+    }
+
+    /** All boxes as tiles: name, rarity, picture, on/off, pool size and numbers from the history. */
+    private void list(Http http) throws Exception {
         require(http);
-        List<Map<String, Object>> boxes = server.sync(() -> plugin.lootboxes().editorView());
-        var pack = plugin.festivePack();
-        String problem = pack.problem();
+        Map<String, Object> out = server.sync(() -> {
+            var lb = plugin.lootboxes();
+            Map<String, int[]> counts = new HashMap<>();
+            Map<String, Long> last = new HashMap<>();
+            for (Lootboxes.LogRow r : lb.rows()) {
+                int[] c = counts.computeIfAbsent(r.box(), k -> new int[3]);
+                switch (r.kind()) {
+                    case "give", "replace" -> c[0]++;
+                    case "open" -> c[1]++;
+                    case "copy" -> c[2]++;
+                    default -> {
+                    }
+                }
+                last.merge(r.box(), r.at(), Math::max);
+            }
+            Map<String, Integer> unopened = lb.unopened();
+            Map<String, Integer> lost = lb.lostPerBox();
+            List<Map<String, Object>> boxes = new ArrayList<>();
+            for (Lootboxes.Box b : lb.boxes()) {
+                int[] c = counts.getOrDefault(b.id(), new int[3]);
+                Map<String, Object> o = new LinkedHashMap<>();
+                o.put("id", b.id());
+                o.put("title", plain(lb.nameOf(b.id())));
+                o.put("rarity", b.rarity());
+                o.put("enabled", b.enabled());
+                o.put("standard", b.standard());
+                o.put("pool", b.pool().size());
+                o.put("draws", b.draws());
+                o.put("sprite", Integer.toHexString(java.util.Arrays.hashCode(plugin.festivePack().sprite(Lootboxes.spriteId(b.id())))));
+                o.put("given", c[0]);
+                o.put("opened", c[1]);
+                o.put("copies", c[2]);
+                o.put("unopened", unopened.getOrDefault(b.id(), 0));
+                o.put("lost", lost.getOrDefault(b.id(), 0));
+                o.put("last", last.getOrDefault(b.id(), 0L));
+                boxes.add(o);
+            }
+            Map<String, Object> result = new LinkedHashMap<>();
+            result.put("boxes", boxes);
+            return result;
+        });
         var s = plugin.settings().lootbox();
-        Map<String, Object> settings = new LinkedHashMap<>();
-        settings.put("enabled", s.enabled());
-        settings.put("animation", s.animation());
-        settings.put("burstCount", s.burstCount());
-        settings.put("burstMinutes", s.burstMinutes());
-        settings.put("logDays", s.logDays());
-        http.json(200, Map.of("boxes", boxes, "pack", Map.of("problem", problem == null ? "" : problem),
-                "settings", settings, "maxPool", Lootboxes.MAX_POOL, "maxDraws", Lootboxes.MAX_DRAWS));
+        String problem = plugin.festivePack().problem();
+        out.put("settings", Map.of("enabled", s.enabled(), "logDays", s.logDays(), "burstCount", s.burstCount(),
+                "burstMinutes", s.burstMinutes()));
+        out.put("pack", Map.of("problem", problem == null ? "" : problem));
+        out.put("maxBoxes", Lootboxes.MAX_BOXES);
+        out.put("maxPool", Lootboxes.MAX_POOL);
+        out.put("maxDraws", Lootboxes.MAX_DRAWS);
+        http.json(200, out);
     }
 
-    @SuppressWarnings("unchecked")
+    private void create(Http http) throws Exception {
+        require(http);
+        var body = http.body();
+        String name = body.has("name") ? body.get("name").getAsString() : "";
+        int rarity = body.has("rarity") ? body.get("rarity").getAsInt() : 1;
+        String result = server.sync(() -> {
+            try {
+                return "ok:" + plugin.lootboxes().createBox(name, rarity);
+            } catch (IllegalArgumentException e) {
+                return e.getMessage();
+            }
+        });
+        if (!result.startsWith("ok:")) {
+            throw new Http.WebException(400, result);
+        }
+        String id = result.substring(3);
+        audit(http, "lootbox-create", id);
+        http.json(200, Map.of("id", id));
+    }
+
+    private void box(Http http) throws Exception {
+        require(http);
+        String id = id(http);
+        http.json(200, server.sync(() -> plugin.lootboxes().editorView(plugin.lootboxes().box(id))));
+    }
+
     private void save(Http http) throws Exception {
         require(http);
-        if (!(http.bodyTree().get("boxes") instanceof List<?> raw)) {
-            throw new Http.WebException(400, "lootbox-invalid");
-        }
-        List<Map<String, Object>> boxes = new ArrayList<>();
-        for (Object o : raw) {
-            boxes.add(o instanceof Map<?, ?> m ? (Map<String, Object>) m : Map.of());
-        }
+        String id = id(http);
+        Map<String, Object> body = http.bodyTree();
         String error = server.sync(() -> {
             try {
-                plugin.lootboxes().save(boxes);
+                plugin.lootboxes().save(id, body);
                 return null;
             } catch (IllegalArgumentException e) {
                 return e.getMessage();
@@ -104,118 +174,261 @@ public final class LootboxRoutes {
         if (error != null) {
             throw new Http.WebException(400, error);
         }
-        audit(http, "lootbox", boxes.size() + " boxes");
+        audit(http, "lootbox", id);
+        http.json(200, Map.of("ok", true));
+    }
+
+    private void delete(Http http) throws Exception {
+        require(http);
+        String id = id(http);
+        String error = server.sync(() -> {
+            try {
+                plugin.lootboxes().deleteBox(id);
+                return null;
+            } catch (IllegalArgumentException e) {
+                return e.getMessage();
+            }
+        });
+        if (error != null) {
+            throw new Http.WebException(400, error);
+        }
+        audit(http, "lootbox-delete", id);
         http.json(200, Map.of("ok", true));
     }
 
     private void sprite(Http http) throws Exception {
         require(http);
-        http.send(200, "image/png", plugin.festivePack().sprite(Lootboxes.spriteId(tier(http))), "private, max-age=60");
+        http.send(200, "image/png", plugin.festivePack().sprite(Lootboxes.spriteId(id(http))), "private, max-age=60");
     }
 
     private void spriteSave(Http http) throws Exception {
         require(http);
-        int tier = tier(http);
+        String id = id(http);
         byte[] png = http.raw(at.marcelr.mradmin.events.FestivePack.MAX_SPRITE + 1);
-        String error = server.sync(() -> {
-            return plugin.festivePack().setSprite(Lootboxes.spriteId(tier), png);
-        });
+        String error = server.sync(() -> plugin.festivePack().setSprite(Lootboxes.spriteId(id), png));
         if (error != null) {
             throw new Http.WebException(400, error);
         }
-        audit(http, "lootbox-sprite", String.valueOf(tier));
+        audit(http, "lootbox-sprite", id);
         http.json(200, Map.of());
     }
 
     private void spriteRemove(Http http) throws Exception {
         require(http);
-        int tier = tier(http);
-        server.sync(() -> plugin.festivePack().setSprite(Lootboxes.spriteId(tier), null));
-        audit(http, "lootbox-sprite", tier + " reset");
+        String id = id(http);
+        server.sync(() -> plugin.festivePack().setSprite(Lootboxes.spriteId(id), null));
+        audit(http, "lootbox-sprite", id + " reset");
         http.json(200, Map.of());
     }
 
+    /** Christmas items and loot boxes as the item editor knows them (quick choice in the Advent calendar and the pools). */
+    private void specials(Http http) throws Exception {
+        UUID me = http.account().id();
+        if (!server.permissions().has(me, Perms.LOOTBOX) && !server.permissions().has(me, Perms.EVENTS)) {
+            throw new Http.WebException(403, "no-permission");
+        }
+        http.json(200, server.sync(() -> {
+            var codec = plugin.modules().items();
+            List<Map<String, Object>> festive = new ArrayList<>();
+            for (var kind : at.marcelr.mradmin.events.FestiveItems.KINDS) {
+                festive.add(Map.of("id", kind.id(), "img", dataUrl(plugin.festivePack().sprite(kind)),
+                        "item", codec.describe(plugin.festiveItems().create(kind, 1))));
+            }
+            List<Map<String, Object>> boxes = new ArrayList<>();
+            for (var b : plugin.lootboxes().boxes()) {
+                boxes.add(Map.of("id", b.id(), "title", plain(plugin.lootboxes().nameOf(b.id())), "rarity", b.rarity(),
+                        "img", dataUrl(plugin.festivePack().sprite(Lootboxes.spriteId(b.id()))),
+                        "item", codec.describe(plugin.lootboxes().create(b.id()))));
+            }
+            return Map.of("festive", festive, "lootboxes", boxes);
+        }));
+    }
+
+    /** One serial number put together from its history: box, owner, status, when given and opened, prizes. */
+    private static final class Serial {
+        String serial;
+        String box;
+        String owner = "";
+        String ownerName = "";
+        String by = "";
+        long given;
+        long opened;
+        long last;
+        long first = Long.MAX_VALUE;
+        String replacedBy = "";
+        String replaces = "";
+        String lostHow = "";
+        int copies;
+        List<String> items = List.of();
+        final List<Lootboxes.LogRow> rows = new ArrayList<>();
+    }
+
+    /** All rows grouped by serial number (oldest first inside), newest activity first. */
+    private Map<String, Serial> serials(List<Lootboxes.LogRow> newestFirst) {
+        Map<String, Serial> map = new LinkedHashMap<>();
+        for (int i = newestFirst.size() - 1; i >= 0; i--) {
+            Lootboxes.LogRow r = newestFirst.get(i);
+            if (r.serial().equals("-")) {
+                continue;
+            }
+            Serial sn = map.computeIfAbsent(r.serial(), k -> new Serial());
+            sn.serial = r.serial();
+            sn.box = r.box();
+            sn.rows.add(r);
+            sn.first = Math.min(sn.first, r.at());
+            sn.last = Math.max(sn.last, r.at());
+            switch (r.kind()) {
+                case "give", "replace" -> {
+                    sn.given = r.at();
+                    sn.owner = r.player().toString();
+                    sn.ownerName = r.playerName();
+                    sn.by = r.by();
+                    if (r.kind().equals("replace")) {
+                        String old = r.by().replaceFirst("^replace ", "");
+                        sn.replaces = old;
+                        Serial before = map.get(old);
+                        if (before != null) {
+                            before.replacedBy = r.serial();
+                        }
+                    }
+                }
+                case "open" -> {
+                    sn.opened = r.at();
+                    sn.items = r.items();
+                }
+                case "lost" -> sn.lostHow = r.by();
+                case "copy" -> sn.copies++;
+                default -> {
+                }
+            }
+        }
+        return map;
+    }
+
+    private Map<String, Object> view(Serial sn, String status, Map<String, String> titles, Map<String, Integer> rarity) {
+        Map<String, Object> o = new LinkedHashMap<>();
+        o.put("serial", sn.serial);
+        o.put("box", sn.box);
+        o.put("boxTitle", titles.getOrDefault(sn.box, sn.box));
+        o.put("rarity", rarity.getOrDefault(sn.box, 1));
+        o.put("owner", sn.owner);
+        o.put("ownerName", sn.ownerName);
+        o.put("by", sn.by);
+        o.put("given", sn.given);
+        o.put("opened", sn.opened);
+        o.put("last", sn.last);
+        o.put("items", sn.items);
+        o.put("copies", sn.copies);
+        o.put("replacedBy", sn.replacedBy);
+        o.put("replaces", sn.replaces);
+        o.put("lostHow", sn.lostHow);
+        // opened / replaced / lost / open; a box whose giving is no longer in the history: "old"
+        String state = !sn.replacedBy.isEmpty() ? "replaced" : sn.opened > 0 ? "opened"
+                : status.equals("lost") ? "lost" : status.equals("open") ? "open" : "old";
+        o.put("state", state);
+        return o;
+    }
+
     /**
-     * The evaluation: rows (newest first, filtered), numbers per tier and conspicuous rows - many openings of one
-     * player in a short time ("burst"), refused copies ("copy"), boxes a team member gave themselves ("self").
+     * Every loot box (serial number) as a row: box, owner, status, given and opened with prizes - searched for
+     * everything (serial, player name or UUID, who gave it, prizes, box) and filtered by box, status and time.
      */
-    private void log(Http http) throws Exception {
+    private void serialList(Http http) throws Exception {
         require(http);
         Map<String, String> q = http.query();
-        int days = parse(q.get("days"), 7, 1, 3650);
-        int tierFilter = parse(q.get("tier"), 0, 0, Lootboxes.TIERS);
-        String kind = q.getOrDefault("kind", "");
-        String player = q.getOrDefault("player", "").trim().toLowerCase(Locale.ROOT);
-        var s = plugin.settings().lootbox();
-        List<Lootboxes.LogRow> all = server.sync(() -> plugin.lootboxes().rows());
-        int[] unopened = server.sync(() -> plugin.lootboxes().unopened());
+        int days = parse(q.get("days"), 3650, 1, 3650);
+        String box = q.getOrDefault("box", "");
+        String state = q.getOrDefault("state", "");
+        String[] words = q.getOrDefault("q", "").trim().toLowerCase(Locale.ROOT).split("\\s+");
         long since = System.currentTimeMillis() - days * 86_400_000L;
-        long window = s.burstMinutes() * 60_000L;
+        Map<String, Object> out = server.sync(() -> {
+            var lb = plugin.lootboxes();
+            Map<String, String> titles = new HashMap<>();
+            Map<String, Integer> rarity = new HashMap<>();
+            lb.boxes().forEach(b -> {
+                titles.put(b.id(), plain(lb.nameOf(b.id())));
+                rarity.put(b.id(), b.rarity());
+            });
+            List<Serial> all = new ArrayList<>(serials(lb.rows()).values());
+            all.sort((a, b) -> Long.compare(b.last, a.last));
+            Map<String, Integer> counts = new LinkedHashMap<>();
+            List<Map<String, Object>> rows = new ArrayList<>();
+            int matched = 0;
+            for (Serial sn : all) {
+                if (sn.last < since || (!box.isEmpty() && !box.equals(sn.box))) {
+                    continue;
+                }
+                Map<String, Object> v = view(sn, lb.status(sn.serial), titles, rarity);
+                String text = String.join(" ", sn.serial, sn.ownerName, sn.owner, sn.by, String.valueOf(v.get("boxTitle")), sn.box,
+                        String.join(" ", sn.items), sn.replacedBy, sn.replaces).toLowerCase(Locale.ROOT);
+                boolean hit = true;
+                for (String w : words) {
+                    if (!w.isEmpty() && !text.contains(w)) {
+                        hit = false;
+                        break;
+                    }
+                }
+                if (!hit) {
+                    continue;
+                }
+                String st = (String) v.get("state");
+                counts.merge(st, 1, Integer::sum);
+                if (sn.copies > 0) {
+                    counts.merge("copies", 1, Integer::sum);
+                }
+                if (!state.isEmpty() && !(state.equals("copies") ? sn.copies > 0 : state.equals(st))) {
+                    continue;
+                }
+                matched++;
+                if (rows.size() < MAX_ROWS) {
+                    rows.add(v);
+                }
+            }
+            return Map.of("rows", rows, "matched", matched, "counts", counts);
+        });
+        http.json(200, out);
+    }
 
-        // openings per player in the window before each opening (rows are newest first -> walk oldest first)
-        Map<UUID, ArrayDeque<Long>> recent = new HashMap<>();
-        Map<Lootboxes.LogRow, Boolean> burst = new java.util.IdentityHashMap<>();
-        for (int i = all.size() - 1; i >= 0; i--) {
-            Lootboxes.LogRow r = all.get(i);
-            if (!r.kind().equals("open")) {
-                continue;
+    /** One serial number with its whole history (and the box that replaced it, if any). */
+    private void serialOne(Http http) throws Exception {
+        require(http);
+        String wanted = http.param("serial").toUpperCase(Locale.ROOT);
+        Map<String, Object> out = server.sync(() -> {
+            var lb = plugin.lootboxes();
+            Map<String, Serial> map = serials(lb.rows());
+            Serial sn = map.get(wanted);
+            if (sn == null) {
+                return null;
             }
-            ArrayDeque<Long> times = recent.computeIfAbsent(r.player(), k -> new ArrayDeque<>());
-            times.addLast(r.at());
-            while (!times.isEmpty() && times.peekFirst() < r.at() - window) {
-                times.pollFirst();
+            Map<String, String> titles = new HashMap<>();
+            Map<String, Integer> rarity = new HashMap<>();
+            lb.boxes().forEach(b -> {
+                titles.put(b.id(), plain(lb.nameOf(b.id())));
+                rarity.put(b.id(), b.rarity());
+            });
+            Map<String, Object> o = view(sn, lb.status(sn.serial), titles, rarity);
+            List<Map<String, Object>> events = new ArrayList<>();
+            for (Lootboxes.LogRow r : sn.rows) {
+                Map<String, Object> e = new LinkedHashMap<>();
+                e.put("at", r.at());
+                e.put("kind", r.kind());
+                e.put("player", r.player().toString());
+                e.put("name", r.playerName());
+                e.put("by", r.by());
+                e.put("items", r.items());
+                events.add(e);
             }
-            if (s.burstCount() > 0 && times.size() >= s.burstCount()) {
-                burst.put(r, true);
-            }
+            o.put("events", events);
+            return o;
+        });
+        if (out == null) {
+            throw new Http.WebException(404, "not-found");
         }
+        http.json(200, out);
+    }
 
-        int[][] counts = new int[Lootboxes.TIERS][3];
-        List<Map<String, Object>> rows = new ArrayList<>();
-        int matched = 0;
-        int flagged = 0;
-        for (Lootboxes.LogRow r : all) {
-            if (r.at() < since) {
-                continue;
-            }
-            int k = switch (r.kind()) {
-                case "give" -> 0;
-                case "open" -> 1;
-                default -> 2;
-            };
-            counts[r.tier() - 1][k]++;
-            String flag = r.kind().equals("copy") ? "copy" : burst.containsKey(r) ? "burst"
-                    : r.kind().equals("give") && r.by().equalsIgnoreCase(r.playerName()) ? "self" : "";
-            if (!flag.isEmpty()) {
-                flagged++;
-            }
-            if ((tierFilter != 0 && r.tier() != tierFilter)
-                    || (kind.equals("flagged") ? flag.isEmpty() : !kind.isEmpty() && !kind.equals(r.kind()))
-                    || (!player.isEmpty() && !r.playerName().toLowerCase(Locale.ROOT).contains(player)
-                        && !r.by().toLowerCase(Locale.ROOT).contains(player) && !r.serial().toLowerCase(Locale.ROOT).contains(player))) {
-                continue;
-            }
-            matched++;
-            if (rows.size() < MAX_ROWS) {
-                Map<String, Object> o = new LinkedHashMap<>();
-                o.put("at", r.at());
-                o.put("kind", r.kind());
-                o.put("tier", r.tier());
-                o.put("serial", r.serial());
-                o.put("player", r.player().toString());
-                o.put("name", r.playerName());
-                o.put("by", r.by());
-                o.put("items", r.items());
-                o.put("flag", flag);
-                rows.add(o);
-            }
-        }
-        List<Map<String, Object>> tiers = new ArrayList<>();
-        for (int t = 0; t < Lootboxes.TIERS; t++) {
-            tiers.add(Map.of("tier", t + 1, "given", counts[t][0], "opened", counts[t][1], "copies", counts[t][2],
-                    "unopened", unopened[t]));
-        }
-        http.json(200, Map.of("rows", rows, "matched", matched, "flagged", flagged, "tiers", tiers));
+    private static String dataUrl(byte[] png) {
+        return "data:image/png;base64," + java.util.Base64.getEncoder().encodeToString(png);
     }
 
     private static int parse(String value, int fallback, int min, int max) {

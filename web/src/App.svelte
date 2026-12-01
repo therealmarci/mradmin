@@ -24,6 +24,7 @@
   import Season from './components/Season.svelte';
   import Events from './pages/Events.svelte';
   import Lootboxes from './pages/Lootboxes.svelte';
+  import LootboxView from './pages/LootboxView.svelte';
   import MailLink from './pages/MailLink.svelte';
   import Home from './pages/Home.svelte';
   import Account from './pages/Account.svelte';
@@ -486,7 +487,7 @@
     {:else if area === 'community' && sub[0] === 'punishments' && may.punishments}
       <Punishments />
     {:else if area === 'content' && sub[0] === 'lootboxes' && may.lootbox}
-      <Lootboxes tab={sub[1] === 'log' ? 'log' : 'boxes'} />
+      {#if sub[1] && sub[1] !== 'types'}{#key sub[1]}<LootboxView id={sub[1]} tab={sub[2] === 'settings' ? 'settings' : 'history'} />{/key}{:else}{#key sub[1]}<Lootboxes tab={sub[1] === 'types' ? 'types' : 'serials'} />{/key}{/if}
     {:else if area === 'content' && sub[0] === 'events' && may.events}
       <Events tab={sub[1] === 'advent' || sub[1] === 'items' ? sub[1] : 'winter'} />
     {:else if area === 'content' && ((sub[0] === 'news' && may.news) || (sub[0] === 'announce' && may.announce))}

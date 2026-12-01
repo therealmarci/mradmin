@@ -45,7 +45,7 @@ The Christmas items have **their own pictures** (16×16 pixel art by MRadmin) fr
 
 - Foods and punch cannot be placed (they would turn into a plain head).
 - **Effects of the punch:** for the punch in the Items tab up to 6 effects with level (1-10) and duration (1-600 seconds); **Default** brings regeneration + speed back. Punch players already have changes too.
-- **Giving out:** in the Advent calendar through the row "Christmas items" or with `/mradmin events give <player> <item> [amount]` (permission `mradmin.events.give`).
+- **Giving out:** in the Advent calendar (at the top of the item editor, there also the [loot boxes](lootboxen.md)) or with `/mradmin events give <player> <item> [amount]` (permission `mradmin.events.give`).
 - **The resource pack is required:** every player gets it on join and must accept it – whoever declines is disconnected. Players' own resource packs stay active: the pack only brings the pictures of the Christmas items and [loot boxes](lootboxen.md) (namespace `mradmin`) and replaces nothing of vanilla. It is only a few KB and gets cached.
 - **Requirement:** web interface on (`web.enabled`) and `web.public-url` set – the game downloads the pack from this address (`/api/festive/pack/…`), it must be reachable for the players. Switch it off with `events.resource-pack: false`; then the items are player heads with a picture. Whether it works is shown at the top of the Items tab.
 - **Own pictures:** per item **Upload picture** – a square PNG of 16, 32, 64, 128 or 256 pixels, at most 64 KB. Players get the new pack right away. **Picture of MRadmin** brings the pixel art back.

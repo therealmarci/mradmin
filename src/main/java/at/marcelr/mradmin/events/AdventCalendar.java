@@ -186,7 +186,7 @@ public final class AdventCalendar {
             return Claim.EMPTY;
         }
         // a loot box needs a slot of its own (each has its own serial)
-        int needed = items.stream().mapToInt(i -> plugin.lootboxes().tierOf(i) > 0 ? Math.max(1, i.getAmount()) : 1).sum();
+        int needed = items.stream().mapToInt(i -> plugin.lootboxes().isBox(i) ? Math.max(1, i.getAmount()) : 1).sum();
         if (free(player) < needed) {
             return Claim.FULL;
         }

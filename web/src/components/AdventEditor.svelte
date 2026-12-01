@@ -8,12 +8,12 @@
   import ItemIcon from './ItemIcon.svelte';
   import ItemEditor from './ItemEditor.svelte';
   import Toast from './Toast.svelte';
+  import { loadSpecials } from '../lib/specials.js';
 
   const MAX = 9;
   let doors = $state(null);
   // the Christmas items to add with one click
-  let festive = $state([]);
-  let lootboxes = $state([]);
+  let specials = $state([]);
   let saved = $state('');
   let selected = $state(1);
   let editing = $state(null); // index of the item slot in the editor, or 'new'
@@ -26,7 +26,7 @@
     try {
       loadItems();
       const data = await api('GET', '/festive/advent');
-      api('GET', '/festive/items').then((d) => { festive = d.items; lootboxes = d.lootboxes ?? []; }).catch(() => {});
+      loadSpecials().then((s) => (specials = s));
       doors = data.doors;
       saved = JSON.stringify(doors);
     } catch (e) {
@@ -92,21 +92,6 @@
             <button class="add" onclick={() => (editing = 'new')} aria-label={t('events.advent.addItem')}>+</button>
           {/if}
         </div>
-        {#if festive.length && door.items.length < MAX}
-          <div class="quick">
-            <span class="muted small">{t('events.advent.quick')}</span>
-            {#each festive as f (f.id)}
-              <button class="chip" onclick={() => setItem('new', structuredClone($state.snapshot(f.item)))} title={t('events.items.' + f.id)}>
-                <img src={`/api/festive/items/${f.id}/face.png?v=${f.texture}`} alt="" width="18" height="18" />{t('events.items.' + f.id)}
-              </button>
-            {/each}
-            {#each lootboxes as b (b.tier)}
-              <button class="chip" onclick={() => setItem('new', structuredClone($state.snapshot(b.item)))} title={t('lootbox.tier', { n: b.tier })}>
-                <ItemIcon item={b.item} size={18} />{t('lootbox.tier', { n: b.tier })}
-              </button>
-            {/each}
-          </div>
-        {/if}
         <small class="muted">{t('events.advent.itemsHint')}</small>
       </div>
     </section>
@@ -127,7 +112,7 @@
 
 {#if editing !== null && door}
   <ItemEditor item={editing === 'new' ? null : door.items[editing]} heading={t('widget.adventDoor', { n: selected })}
-    onsave={(item) => setItem(editing, item)} onclose={() => (editing = null)} />
+    onsave={(item) => setItem(editing, item)} onclose={() => (editing = null)} {specials} />
 {/if}
 <Toast text={message} />
 
@@ -199,29 +184,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-  }
-  .quick {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-  }
-  .chip {
-    display: inline-flex;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 6px;
-    padding: 4px 10px 4px 5px;
-    border-radius: 999px;
-    background: var(--surface-2);
-    color: var(--text);
-    border: 1px solid var(--border);
-    font-size: 0.82rem;
-    font-weight: 500;
-  }
-  .chip img {
-    border-radius: 4px;
-    image-rendering: pixelated;
   }
   .add {
     width: 48px;

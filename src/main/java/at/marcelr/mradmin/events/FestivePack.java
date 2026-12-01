@@ -66,13 +66,11 @@ public final class FestivePack implements Listener {
         return "festive_" + id;
     }
 
-    /** All pictures in the pack: the Christmas items and the three loot boxes. */
-    public static java.util.List<String> ids() {
+    /** All pictures in the pack: the Christmas items and every loot box. */
+    public java.util.List<String> ids() {
         java.util.List<String> ids = new java.util.ArrayList<>();
         FestiveItems.KINDS.forEach(k -> ids.add(k.id()));
-        for (int tier = 1; tier <= at.marcelr.mradmin.events.Lootboxes.TIERS; tier++) {
-            ids.add(at.marcelr.mradmin.events.Lootboxes.spriteId(tier));
-        }
+        ids.addAll(plugin.lootboxes().spriteIds());
         return ids;
     }
 
@@ -119,7 +117,8 @@ public final class FestivePack implements Listener {
             if (file.isFile()) {
                 return Files.readAllBytes(file.toPath());
             }
-            try (InputStream in = plugin.getResource("festive/" + id + ".png")) {
+            String fallback = plugin.lootboxes().defaultSprite(id);
+            try (InputStream in = plugin.getResource(fallback != null ? fallback : "festive/" + id + ".png")) {
                 return in == null ? new byte[0] : in.readAllBytes();
             }
         } catch (IOException e) {

@@ -276,25 +276,25 @@ public final class MRAdminCommand implements TabExecutor {
         messages().send(sender, "festive-give-done", tag("player", target.getName()), tag("n", amount), tag("item", kind.id()));
     }
 
-    /** /mradmin lootbox give <player> <1|2|3> [amount]: loot boxes for a player (each with its own serial, logged). */
+    /** /mradmin lootbox give <player> <box> [amount]: loot boxes for a player (each with its own serial, logged). */
     private void giveLootbox(CommandSender sender, String[] args) {
         org.bukkit.entity.Player target = args.length >= 3 && args[1].equalsIgnoreCase("give") ? org.bukkit.Bukkit.getPlayerExact(args[2]) : null;
-        int tier;
+        String id = args.length >= 4 ? args[3].toLowerCase(Locale.ROOT) : "";
         int amount = 1;
         try {
-            tier = args.length >= 4 ? Integer.parseInt(args[3]) : 0;
             if (args.length >= 5) {
                 amount = Integer.parseInt(args[4]);
             }
         } catch (NumberFormatException e) {
-            tier = 0;
+            amount = 0;
         }
-        if (target == null || tier < 1 || tier > at.marcelr.mradmin.events.Lootboxes.TIERS || amount < 1 || amount > 36) {
-            messages().send(sender, "lootbox-give-usage");
+        String boxes = String.join(", ", plugin.lootboxes().boxes().stream().map(b -> b.id()).toList());
+        if (target == null || plugin.lootboxes().box(id) == null || amount < 1 || amount > 36) {
+            messages().send(sender, "lootbox-give-usage", tag("boxes", boxes));
             return;
         }
-        plugin.lootboxes().give(target, tier, amount, sender.getName());
-        messages().send(sender, "lootbox-give-done", tag("player", target.getName()), tag("n", amount), tag("box", plugin.lootboxes().nameOf(tier)));
+        plugin.lootboxes().give(target, id, amount, sender.getName());
+        messages().send(sender, "lootbox-give-done", tag("player", target.getName()), tag("n", amount), tag("box", plugin.lootboxes().nameOf(id)));
     }
 
     private void map(CommandSender sender, String[] args) {
@@ -867,7 +867,7 @@ public final class MRAdminCommand implements TabExecutor {
                     } else if (args.length == 3 && args[1].equalsIgnoreCase("give")) {
                         org.bukkit.Bukkit.getOnlinePlayers().forEach(p -> options.add(p.getName()));
                     } else if (args.length == 4 && args[1].equalsIgnoreCase("give")) {
-                        options.addAll(List.of("1", "2", "3"));
+                        plugin.lootboxes().boxes().forEach(b -> options.add(b.id()));
                     } else if (args.length == 5 && args[1].equalsIgnoreCase("give")) {
                         options.addAll(List.of("1", "5", "10"));
                     }

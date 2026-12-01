@@ -94,8 +94,10 @@ public final class EventRoutes {
         // the loot boxes as templates (for the Advent calendar - they get their serial when collected)
         List<Map<String, Object>> boxes = server.sync(() -> {
             List<Map<String, Object>> list = new java.util.ArrayList<>();
-            for (int tier = 1; tier <= at.marcelr.mradmin.events.Lootboxes.TIERS; tier++) {
-                list.add(Map.of("tier", tier, "item", plugin.modules().items().describe(plugin.lootboxes().create(tier))));
+            for (var box : plugin.lootboxes().boxes()) {
+                list.add(Map.of("id", box.id(), "title", net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
+                        .serialize(plugin.lootboxes().nameOf(box.id())), "rarity", box.rarity(),
+                        "item", plugin.modules().items().describe(plugin.lootboxes().create(box.id()))));
             }
             return list;
         });

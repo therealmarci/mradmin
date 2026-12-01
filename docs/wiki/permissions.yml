@@ -130,11 +130,11 @@ mradmin.events:
 mradmin.events.give:
   de: "Weihnachts-Items (Lebkuchen, Zuckerstange, Keks, Schokonikolaus, Mandarine, Erdnüsse, Punsch, Deko) an Spieler geben: `/mradmin events give`"
 mradmin.lootbox:
-  de: "Weboberfläche: Lootboxen - die drei Boxen einstellen (Name, Pool mit Gewichten) und die Auswertung von Vergeben und Öffnen sehen (Inhalte → Lootboxen)"
+  de: "Weboberfläche: Lootboxen anlegen und bearbeiten (Name, Seltenheit, Pool mit Gewichten) und ihren Verlauf sehen (Inhalte → Lootboxen)"
 mradmin.lootbox.give:
-  de: "Lootboxen an Spieler geben: `/mradmin lootbox give <spieler> <1|2|3> [anzahl]`"
+  de: "Lootboxen an Spieler geben: `/mradmin lootbox give <spieler> <box> [anzahl]`"
 mradmin.lootbox.open:
-  de: "Lootboxen mit Rechtsklick öffnen (nicht im Kreativ- oder Admin-Modus)"
+  de: "Lootboxen mit Rechtsklick öffnen (nicht im Kreativ- oder Admin-Modus) und verlorene mit `/lootbox` zurückholen"
 mradmin.advent:
   de: "Adventskalender im Spiel öffnen und die Items abholen (`/adventkalender`)"
 mradmin.applications:

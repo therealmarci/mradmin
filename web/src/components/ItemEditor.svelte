@@ -10,8 +10,17 @@
   import ItemIcon from './ItemIcon.svelte';
   import ItemTooltip from './ItemTooltip.svelte';
 
-  /** item: the item's data or null (empty slot); onsave(item or null); onclose() */
-  let { item = null, heading = '', onsave, onclose } = $props();
+  /**
+   * item: the item's data or null (empty slot); onsave(item or null); onclose();
+   * specials: ready-made items to pick with one click (Christmas items, loot boxes) - [{key, group, label, img, item}]
+   */
+  let { item = null, heading = '', onsave, onclose, specials = [] } = $props();
+  const specialGroups = $derived([...new Set(specials.map((x) => x.group))]);
+
+  function pickSpecial(x) {
+    onsave?.(structuredClone($state.snapshot(x.item)));
+    close();
+  }
 
   loadItems();
 
@@ -155,6 +164,20 @@
   {#if !items.ready}
     <p class="muted">{t('items.loading')}</p>
   {:else if picking}
+    {#if specials.length && !search}
+      {#each specialGroups as g (g)}
+        <div class="specials">
+          <span class="sp-title">{g}</span>
+          <div class="sp-list">
+            {#each specials.filter((x) => x.group === g) as x (x.key)}
+              <button class="sp" onclick={() => pickSpecial(x)} title={x.label}>
+                {#if x.img}<img src={x.img} alt="" width="22" height="22" />{/if}<span>{x.label}</span>
+              </button>
+            {/each}
+          </div>
+        </div>
+      {/each}
+    {/if}
     <input type="search" placeholder={t('items.search')} bind:value={search} />
     {#if items.icons.state === 'loading'}<p class="hint">{t('items.iconsLoading')}</p>{/if}
     <div class="results">
@@ -525,6 +548,39 @@
     color: var(--warn);
   }
 
+  .specials {
+    display: grid;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .sp-title {
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .sp-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .sp {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    padding: 4px 10px 4px 6px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    font-size: 0.85rem;
+  }
+  .sp:hover {
+    border-color: var(--accent);
+  }
+  .sp img {
+    image-rendering: pixelated;
+  }
   .results {
     margin-top: 10px;
     display: grid;

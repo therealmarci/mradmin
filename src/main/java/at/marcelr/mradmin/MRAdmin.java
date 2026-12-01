@@ -55,10 +55,11 @@ public final class MRAdmin extends JavaPlugin implements Listener {
      * 10: shift-click hint of the player list and right-click hint of the ticket list as their own texts (hidden while teleporting is switched off).
      * Raise it and list the keys whenever a default text changes.
      */
-    private final Messages messages = new Messages(28, Map.ofEntries(
+    private final Messages messages = new Messages(29, Map.ofEntries(
             // 27: the Advent greeting names the Sunday (also in English), /mradmin events without testdate.
             Map.entry(27, Set.of("event-greet-advent", "events-usage")),
             Map.entry(28, Set.of("festive-pack-prompt", "festive-pack-declined")),
+            Map.entry(29, Set.of("lootbox-lore", "lootbox-give-usage", "help-lootbox")),
             // 26: connecting a Stream Deck asks view only or view and switch.
             Map.entry(26, Set.of("web-deck-ask")),
             // 25: /web link connects a Stream Deck.
@@ -280,6 +281,7 @@ public final class MRAdmin extends JavaPlugin implements Listener {
         register("web", new at.marcelr.mradmin.command.SelfWebCommand(this));
         register("staffchat", staffChat);
         register("adventkalender", new at.marcelr.mradmin.command.AdventCommand(this));
+        register("lootbox", new at.marcelr.mradmin.command.LootboxCommand(this));
 
         startServices();
         // After all plugins are enabled: which of MRsleep/MRchunks are there.

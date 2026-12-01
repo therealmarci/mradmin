@@ -10,7 +10,7 @@
 # ==============================================================================
 
 # Nicht ändern - damit erkennt das Plugin bei Updates, welche Texte erneuert werden müssen.
-lang-version: 28
+lang-version: 29
 
 prefix: "<dark_gray>[<gold>MRadmin</gold>]</dark_gray> "
 
@@ -1100,7 +1100,7 @@ backup-trigger-restore: "vor einer Wiederherstellung"
 push-backup-restore-failed-title: "Wiederherstellen fehlgeschlagen"
 push-backup-restore-failed-body: "Backup <backup>: <reason>"
 help-backup: "<gold>/mradmin backup [status|list|run <auftrag>|cancel]</gold> <dark_gray>- <gray>Backups (einrichten im Web unter Server → Backups)"
-help-lootbox: "<gold>/mradmin lootbox give <spieler> <1|2|3> [anzahl]</gold> <dark_gray>- <gray>Lootboxen vergeben (Inhalt im Web unter Inhalte → Lootboxen)"
+help-lootbox: "<gold>/mradmin lootbox give <spieler> <box> [anzahl]</gold> <dark_gray>- <gray>Lootboxen vergeben (Boxen im Web unter Inhalte → Lootboxen)"
 backup-usage: "<gray>Nutzung: <gold>/mradmin backup run <auftrag>"
 backup-unknown-job: "<red>Auftrag <white><job></white> gibt es nicht. <hover:show_text:'<gray>Aufträge: <jobs>'><gray>[Aufträge]</gray></hover>"
 backup-started: "<green>Backup <white><job></white> gestartet."
@@ -1196,8 +1196,18 @@ lootbox-name-1: "<#c08040>Gewöhnliche Lootbox"
 lootbox-name-2: "<#c8cfd8>Seltene Lootbox"
 lootbox-name-3: "<gold>Epische Lootbox"
 lootbox-lore:
-  - "<dark_gray>Rechtsklick zum Öffnen · <n> Item(s)"
+  - "<rarity> <dark_gray>· Rechtsklick zum Öffnen · <n> Item(s)"
   - "<gray>Mögliche Gewinne:"
+lootbox-rarity-1: "<#c08040>Gewöhnlich"
+lootbox-rarity-2: "<#c8cfd8>Selten"
+lootbox-rarity-3: "<gold>Episch"
+lootbox-name-gone: "<gray>Alte Lootbox"
+lootbox-lost: "<prefix><hover:show_text:'<gray>Die Box ist verloren gegangen (z.B. ins Void gefallen). Mit /lootbox bekommst du eine neue - die alte gilt dann nicht mehr.'><yellow>Deine <box> ist weg - <white>/lootbox</white> holt sie zurück.</hover>"
+lootbox-lost-join: "<prefix><hover:show_text:'<gray>Verlorene Lootboxen bekommst du mit /lootbox als neue Boxen zurück.'><yellow><n> verlorene Lootbox(en) - <white>/lootbox</white> holt sie zurück.</hover>"
+lootbox-replaced: "<prefix><green><n> verlorene Lootbox(en) ersetzt."
+lootbox-replaced-more: "<prefix><hover:show_text:'<gray>Mach Platz im Inventar und gib /lootbox noch einmal ein.'><green><n> ersetzt, <left> warten noch auf Platz.</hover>"
+lootbox-replace-none: "<prefix><gray>Du hast keine verlorenen Lootboxen."
+lootbox-replace-full: "<prefix><yellow>Dein Inventar ist voll - mach einen Platz frei."
 lootbox-lore-entry: "<dark_gray>· <white><item></white> <gray><chance>"
 lootbox-lore-more: "<dark_gray>· und <n> weitere"
 lootbox-off: "<prefix><yellow>Lootboxen lassen sich gerade nicht öffnen."
@@ -1207,4 +1217,4 @@ lootbox-copy: "<prefix><hover:show_text:'<gray>Jede Lootbox hat eine Seriennumme
 lootbox-full: "<prefix><hover:show_text:'<gray>Die Box gibt <n> Item(s) - mach so viele Plätze frei.'><yellow>Dein Inventar ist zu voll.</hover>"
 lootbox-opened: "<prefix><green>Gewonnen: <white><items>"
 lootbox-give-done: "<prefix><green><n>× <white><box></white> an <white><player></white> gegeben."
-lootbox-give-usage: "<prefix><hover:show_text:'<gray>Tier 1 gewöhnlich, 2 selten, 3 episch; höchstens 36 auf einmal.'><red>/mradmin lootbox give <spieler> <1|2|3> [anzahl]</hover>"
+lootbox-give-usage: "<prefix><hover:show_text:'<gray>Boxen: <boxes>; höchstens 36 auf einmal.'><red>/mradmin lootbox give <spieler> <box> [anzahl]</hover>"

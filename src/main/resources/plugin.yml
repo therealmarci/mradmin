@@ -29,6 +29,10 @@ commands:
     description: "Advent calendar: collect the items behind the doors (from the 1st of December, catching up until the 6th of January)."
     usage: /adventkalender
     aliases: [advent, adventcalendar]
+  lootbox:
+    description: "Loot boxes: get back boxes you lost (fell into the void or similar) - each as a new box."
+    usage: /lootbox
+    aliases: [lootboxen, lootboxes]
   staffchat:
     description: Chat for the team only (without a message it toggles).
     usage: /sc [message]
@@ -312,13 +316,13 @@ permissions:
     description: "Open the Advent calendar in game and collect its items (/adventkalender)."
     default: op
   mradmin.lootbox:
-    description: "Web interface: loot boxes - edit the three boxes (name, pool with weights) and see the evaluation of handing out and opening (Content -> Loot boxes)."
+    description: "Web interface: loot boxes - create and edit boxes (name, rarity, pool with weights) and see their history (Content -> Loot boxes)."
     default: op
   mradmin.lootbox.give:
-    description: "Give loot boxes to players: /mradmin lootbox give <player> <1|2|3> [amount]."
+    description: "Give loot boxes to players: /mradmin lootbox give <player> <box> [amount]."
     default: op
   mradmin.lootbox.open:
-    description: "Open loot boxes with a right click (not in creative mode or admin mode)."
+    description: "Open loot boxes with a right click (not in creative mode or admin mode) and get lost ones back with /lootbox."
     default: op
   mradmin.applications:
     description: "Web interface: accept (puts the player on the whitelist) or reject whitelist applications in their tickets."

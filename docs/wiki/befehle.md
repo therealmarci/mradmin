@@ -5,6 +5,7 @@
 | `/mradmin` (`/mra`) | Admin-Dashboard · `/mradmin help` zeigt alle Befehle | `mradmin.dashboard` |
 | `/report [spieler]` (`/melden`, `/ticket`, `/support`) | Ticket-Menü: Spieler melden, Fehler melden, sonstige Anliegen, eigene Tickets | `mradmin.tickets.create` |
 | `/adventkalender` (`/advent`) | Adventskalender: Items der Türchen abholen (ab dem Tag des Türchens, nachholen bis 6. Januar) | `mradmin.advent` |
+| `/lootbox` (`/lootboxen`) | Verlorene [Lootboxen](lootboxen.md) als neue Boxen zurückholen | `mradmin.lootbox.open` |
 | `/web [status\|devices\|logout\|reset]` (`/me`) | Link und 6-stelliger Code für die eigene Seite · eigenes Konto (Anmeldungen, Geräte) · alle Geräte abmelden · eigene Anmeldungen entfernen (mit Bestätigung) | `mradmin.web.self` oder `mradmin.web` |
 | `/web link <Code>` | Stream Deck mit dem eigenen Konto verbinden - zeigt Name und Adresse des Stream Decks; Klick auf **[Nur anzeigen]** oder **[Anzeigen und schalten]** bestätigt | `mradmin.deck` |
 | `/sc [nachricht]` | Staff-Chat (ohne Nachricht: an/aus) | `mradmin.staffchat` |
@@ -23,7 +24,7 @@
 | `/mradmin starter [setup [modus]]` | Zustand des [Starters](starter.md), nächster geplanter Neustart, Paper-Update · Starter im Serverordner einrichten | `mradmin.server.restart` · `mradmin.server.setup` |
 | `/mradmin backup [list\|run <auftrag>\|cancel]` | [Backups](backups.md): Zustand, die neuesten Backups, Auftrag jetzt starten, laufendes Backup abbrechen | `mradmin.backup.view` · `mradmin.backup.run` |
 | `/mradmin events give <spieler> <item> [anzahl]` | Weihnachts-Item an einen Spieler geben (`lebkuchen`, `zuckerstange`, `weihnachtskeks`, `schokonikolaus`, `mandarine`, `erdnuesse`, `punsch`, `deko`) | `mradmin.events.give` |
-| `/mradmin lootbox give <spieler> <1\|2\|3> [anzahl]` | [Lootboxen](lootboxen.md) an einen Spieler geben (jede mit eigener Seriennummer, höchstens 36) | `mradmin.lootbox.give` |
+| `/mradmin lootbox give <spieler> <box> [anzahl]` | [Lootboxen](lootboxen.md) an einen Spieler geben (Box-Kennung, z.B. `1`; jede mit eigener Seriennummer, höchstens 36) | `mradmin.lootbox.give` |
 | `/mradmin events [fixgrass]` | [Festliche Events](events.md): Stand anzeigen, verschneit aussehendes Gras ohne Schnee reparieren (Testdatum im Browser unter Inhalte → Festliche Events) | `mradmin.events` |
 | `/mradmin reload` · `version` | Config und Sprachdateien neu laden · Version | `mradmin.admin.reload` · `mradmin.version` |
 

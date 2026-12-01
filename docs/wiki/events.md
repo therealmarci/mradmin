@@ -45,7 +45,7 @@ Die Weihnachts-Items haben **eigene Bilder** (16×16-Pixelart von MRadmin) aus e
 
 - Lebensmittel und Punsch lassen sich nicht aufstellen (sonst wären sie danach nur noch ein normaler Kopf).
 - **Effekte des Punschs:** beim Punsch im Reiter Items bis zu 6 Effekte mit Stufe (1-10) und Dauer (1-600 Sekunden); **Standard** stellt Regeneration + Tempo wieder her. Punsch, den Spieler schon haben, ändert sich mit.
-- **Verteilen:** im Adventskalender über die Zeile „Weihnachts-Items“ oder mit `/mradmin events give <spieler> <item> [anzahl]` (Permission `mradmin.events.give`).
+- **Verteilen:** im Adventskalender (oben im Item-Editor, dort auch die [Lootboxen](lootboxen.md)) oder mit `/mradmin events give <spieler> <item> [anzahl]` (Permission `mradmin.events.give`).
 - **Resource Pack ist Pflicht:** Jeder Spieler bekommt es beim Betreten und muss es annehmen – wer ablehnt, wird getrennt. Eigene Resource Packs der Spieler bleiben aktiv: das Pack bringt nur die Bilder der Weihnachts-Items und [Lootboxen](lootboxen.md) mit (Namensraum `mradmin`) und ersetzt nichts von Vanilla. Es ist nur ein paar KB groß und wird zwischengespeichert.
 - **Voraussetzung:** Weboberfläche an (`web.enabled`) und `web.public-url` gesetzt – unter dieser Adresse lädt das Spiel das Pack (`/api/festive/pack/…`), sie muss für die Spieler erreichbar sein. Abschalten mit `events.resource-pack: false`; dann sind die Items Spielerköpfe mit Bild. Ob es läuft, steht oben im Reiter Items.
 - **Eigene Bilder:** pro Item **Bild hochladen** – quadratisches PNG mit 16, 32, 64, 128 oder 256 Pixeln, höchstens 64 KB. Spieler bekommen das neue Pack sofort. **Bild von MRadmin** stellt die Pixelart wieder her.
