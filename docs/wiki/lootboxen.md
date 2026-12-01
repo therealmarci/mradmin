@@ -4,7 +4,7 @@ Lootboxen sind Kisten-Items mit einer Überraschung: Ein Rechtsklick öffnet sie
 
 ## Für Spieler
 
-- **Öffnen:** Box in die Hand nehmen und **Rechtsklick**. Die Items rollen kurz durch ein kleines Menü und bleiben beim Gewinn stehen. Der Gewinn liegt sofort in deinem Inventar, du kannst das Menü also auch gleich schließen.
+- **Öffnen:** Box in die Hand nehmen und **Rechtsklick**. Die Items rollen kurz durch ein kleines Menü und bleiben beim Gewinn stehen. Dann kommt der Gewinn in dein Inventar; schließt du das Menü vorher, bekommst du ihn sofort.
 - **Was drin sein kann:** steht auf der Box (Hover), mit der Chance in Prozent.
 - **Platz:** Die Box öffnet nur, wenn genug Plätze frei sind (so viele, wie sie Items gibt).
 - **Nicht im Kreativmodus:** Im Kreativ- oder Zuschauermodus und im Admin-Modus lässt sich keine Box öffnen.

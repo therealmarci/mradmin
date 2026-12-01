@@ -15,8 +15,8 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * The opening of a loot box: the items of the pool roll through the middle row, slow down and stop on the prize
- * (with several prizes they are shown side by side at the end). Only a show - the prizes are already in the
- * inventory when it starts, closing the menu early loses nothing.
+ * (with several prizes they are shown side by side at the end). The prizes are handed out when it stops - or at once
+ * when the menu is closed early or the player leaves, so nothing gets lost.
  */
 public final class LootboxMenu extends Menu {
 
@@ -30,10 +30,13 @@ public final class LootboxMenu extends Menu {
     private int wait;
     private boolean done;
     private BukkitTask task;
+    private final Runnable deliver;
+    private boolean delivered;
 
-    public LootboxMenu(MRAdmin plugin, Player viewer, Component title, List<ItemStack> pool, List<ItemStack> prizes) {
+    public LootboxMenu(MRAdmin plugin, Player viewer, Component title, List<ItemStack> pool, List<ItemStack> prizes, Runnable deliver) {
         super(plugin, viewer, 3, title);
         this.prizes = List.copyOf(prizes);
+        this.deliver = deliver;
         // a strip of random pool items; the first prize sits where the middle slot ends up after the last step
         int length = STEPS.length + 9;
         for (int i = 0; i < length; i++) {
@@ -70,9 +73,20 @@ public final class LootboxMenu extends Menu {
         task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 2L, 1L);
     }
 
+    /** Hands out the prizes (once) and stops rolling. */
+    public void finish() {
+        if (task != null) {
+            task.cancel();
+        }
+        if (!delivered) {
+            delivered = true;
+            deliver.run();
+        }
+    }
+
     private void tick() {
         if (viewer.getOpenInventory().getTopInventory().getHolder() != this) {
-            task.cancel();
+            finish();
             return;
         }
         if (wait-- > 0) {
@@ -82,7 +96,7 @@ public final class LootboxMenu extends Menu {
             done = true;
             render();
             viewer.playSound(viewer.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1.2f);
-            task.cancel();
+            finish();
             return;
         }
         position++;

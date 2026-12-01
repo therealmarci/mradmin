@@ -1260,7 +1260,7 @@ sections:
       - key: lootbox.animation
         type: bool
         name: {de: Animation beim Öffnen, en: Animation when opening}
-        help: {de: "Die Items rollen kurz durch ein kleines Menü und bleiben beim Gewinn stehen. Der Gewinn liegt sofort im Inventar.", en: "The items roll through a small menu for a moment and stop on the prize. The prize is in the inventory right away."}
+        help: {de: "Die Items rollen kurz durch ein kleines Menü und bleiben beim Gewinn stehen. Der Gewinn kommt ins Inventar, sobald sie stehen bleiben (beim Schließen sofort).", en: "The items roll through a small menu for a moment and stop on the prize. The prize goes into the inventory when they stop (at once when closing)."}
       - key: lootbox.burst-count
         type: int
         min: 0

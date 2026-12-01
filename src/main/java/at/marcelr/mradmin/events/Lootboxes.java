@@ -137,6 +137,8 @@ public final class Lootboxes implements Listener {
     /** player -> time of the last notice about many openings */
     private final Map<UUID, Long> burstNoticed = new HashMap<>();
     private final SecureRandom random = new SecureRandom();
+    /** player -> the opening that is still rolling (prizes not handed out yet) */
+    private final Map<UUID, at.marcelr.mradmin.gui.LootboxMenu> rolling = new HashMap<>();
     private boolean dirtyLog;
 
     public Lootboxes(MRAdmin plugin) {
@@ -929,18 +931,43 @@ public final class Lootboxes implements Listener {
             prizes.add(pick(box).item().clone());
         }
         List<ItemStack> given = handOut(prizes, player, "lootbox " + serial);
-        given.forEach(p -> player.getInventory().addItem(p).values()
-                .forEach(rest -> player.getWorld().dropItemNaturally(player.getLocation(), rest)));
         List<String> names = given.stream().map(this::describe).toList();
         record(new LogRow(System.currentTimeMillis(), "open", id, serial, player.getUniqueId(), player.getName(), "", names));
         plugin.discord().log("lootbox-opened", "player", player.getName(), "box", plain(nameOf(id)), "items",
                 String.join(", ", names), "serial", serial);
         checkBurst(player);
         if (plugin.settings().lootbox().animation()) {
-            new at.marcelr.mradmin.gui.LootboxMenu(plugin, player, nameOf(id), box.pool().stream().map(Entry::item).toList(), given).start();
+            // the prizes go into the inventory when the roll stops (or the menu is closed, or the player leaves) -
+            // otherwise they would show below the menu before the end
+            var menu = new at.marcelr.mradmin.gui.LootboxMenu(plugin, player, nameOf(id), box.pool().stream().map(Entry::item).toList(),
+                    given, () -> deliver(player, given));
+            rolling.put(player.getUniqueId(), menu);
+            menu.start();
         } else {
+            deliver(player, given);
             messages.send(player, "lootbox-opened", Messages.tag("items", String.join(", ", names)));
         }
+    }
+
+    /** Puts prizes into the inventory, what does not fit falls to the ground. */
+    private void deliver(Player player, List<ItemStack> prizes) {
+        rolling.remove(player.getUniqueId());
+        prizes.forEach(p -> player.getInventory().addItem(p.clone()).values()
+                .forEach(rest -> player.getWorld().dropItemNaturally(player.getLocation(), rest)));
+    }
+
+    /** Leaving during the roll: the prizes now. */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onQuit(org.bukkit.event.player.PlayerQuitEvent event) {
+        var menu = rolling.get(event.getPlayer().getUniqueId());
+        if (menu != null) {
+            menu.finish();
+        }
+    }
+
+    /** When MRadmin stops: every roll that is still going hands out its prizes. */
+    public void finishRolls() {
+        new ArrayList<>(rolling.values()).forEach(at.marcelr.mradmin.gui.LootboxMenu::finish);
     }
 
     private Entry pick(Box box) {

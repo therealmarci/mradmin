@@ -724,7 +724,7 @@ events:
 # only once, copies are refused and reported to the team (notice "lootbox"). Not in creative mode or admin mode.
 lootbox:
   enabled: true
-  # A short animation in a small menu when a box opens (the prizes are in the inventory right away).
+  # A short animation in a small menu when a box opens (the prizes come when it stops, or at once when the menu is closed).
   animation: true
   # This many openings of one player within burst-minutes are reported to the team (0 = never).
   burst-count: 10

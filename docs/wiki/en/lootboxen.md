@@ -4,7 +4,7 @@ Loot boxes are chest items with a surprise: a right click opens them and you get
 
 ## For players
 
-- **Opening:** take the box in your hand and **right click**. The items roll through a small menu for a moment and stop on the prize. The prize is in your inventory right away, so you can also close the menu at once.
+- **Opening:** take the box in your hand and **right click**. The items roll through a small menu for a moment and stop on the prize. Then the prize goes into your inventory; if you close the menu before, you get it at once.
 - **What can be inside:** shown on the box (hover), with the chance in percent.
 - **Space:** the box only opens when enough slots are free (as many as it gives items).
 - **Not in creative mode:** no box can be opened in creative or spectator mode or in admin mode.

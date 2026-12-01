@@ -298,6 +298,7 @@ public final class MRAdmin extends JavaPlugin implements Listener {
             starter.stop();
         }
         festiveSnow.stop();
+        lootboxes.finishRolls();
         lootboxes.flush();
         eventLog.shutdown();
         waitingRoom.stop();
