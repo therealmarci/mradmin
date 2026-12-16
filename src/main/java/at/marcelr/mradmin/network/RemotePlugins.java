@@ -231,6 +231,43 @@ public final class RemotePlugins {
         return null;
     }
 
+
+    /**
+     * Follow this server to its Minecraft version (after an upgrade): the remote plugin downloads Paper, itself and
+     * MRadmin (its starter) - each checked by SHA-256 and by where it comes from - and lets its starter switch over
+     * once nobody waits.
+     *
+     * @return null if ordered, otherwise an error key
+     */
+    public synchronized String orderMcUpgrade(String name, String from, String to, at.marcelr.mradmin.starter.Paper.Build paper,
+                                              ReleasePicker.Release self, ReleasePicker.Release starter) {
+        Report report = reports.get(name);
+        if (report == null || !report.online()) {
+            return "remote-offline";
+        }
+        if (!self.download().startsWith("https://github.com/" + report.repository() + "/releases/download/")) {
+            return "versions-no-release";
+        }
+        orders.values().removeIf(o -> o.plugin().equals(name) && "mc-upgrade".equals(o.json().get("type")));
+        Map<String, Object> json = new LinkedHashMap<>();
+        String id = UUID.randomUUID().toString();
+        json.put("id", id);
+        json.put("plugin", name);
+        json.put("type", "mc-upgrade");
+        json.put("from", from);
+        json.put("to", to);
+        json.put("paperUrl", paper.url());
+        json.put("paperSha256", paper.sha256());
+        json.put("paperFile", paper.file());
+        json.put("paperBuild", paper.id());
+        json.put("version", self.version());
+        json.put("url", self.download());
+        json.put("sha256", self.sha256());
+        json.put("starterUrl", starter.download());
+        json.put("starterSha256", starter.sha256());
+        orders.put(id, new Order(id, name, json));
+        return null;
+    }
     // ------------------------------------------------------------- configuration
 
     /** Remote configs for the config editor, by plugin name (only those that reported a form). */

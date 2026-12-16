@@ -83,6 +83,9 @@ public final class McUpgrade {
     private volatile String preparing;
     private volatile String prepareError;
     private BukkitTask task;
+    private BukkitTask roomTask;
+    /** "<room version>-><this version>" the waiting room was asked to follow (once per run, no loop on failure). */
+    private volatile String roomOrdered;
 
     public McUpgrade(MRAdmin plugin) {
         this.plugin = plugin;
@@ -120,12 +123,17 @@ public final class McUpgrade {
         // first look 2 minutes after the start (all plugins are there and the start has settled), then every 6 hours
         task = Bukkit.getScheduler().runTaskTimer(plugin, () -> check(false), 2400L, PERIOD_TICKS);
         Bukkit.getScheduler().runTaskLater(plugin, this::settleFresh, FRESH_TICKS);
+        roomTask = Bukkit.getScheduler().runTaskTimer(plugin, this::followRoom, 1800L, 1200L);
     }
 
     public void stop() {
         if (task != null) {
             task.cancel();
             task = null;
+        }
+        if (roomTask != null) {
+            roomTask.cancel();
+            roomTask = null;
         }
     }
 
@@ -353,6 +361,62 @@ public final class McUpgrade {
             list.add(f);
         }
         return list;
+    }
+
+    // ------------------------------------------------------------------ waiting room
+
+    /**
+     * Server thread, every minute: this server runs a newer Minecraft version than the waiting room (it was upgraded) -
+     * the waiting room follows. MRadmin only looks up what to download (Paper, MRwaitroom, MRadmin as its starter);
+     * MRwaitroom downloads and checks it itself, asks waiting players to reconnect with the new version and lets its
+     * starter switch over once nobody waits. Once per run and room version - a failure is not repeated in a loop.
+     */
+    private void followRoom() {
+        if (!enabled() || !plugin.waitingRoom().active()) {
+            return;
+        }
+        RemotePlugins remote = plugin.waitingRoom().remote();
+        RemotePlugins.Report room = remote.report("MRwaitroom");
+        if (room == null || !room.online() || !Boolean.TRUE.equals(room.host().get("starter"))) {
+            return;
+        }
+        String roomVersion = String.valueOf(room.host().getOrDefault("minecraft", ""));
+        String current = Bukkit.getMinecraftVersion();
+        if (roomVersion.isEmpty() || compare(family(roomVersion), family(current)) >= 0
+                || (roomVersion + "->" + current).equals(roomOrdered) || remote.openOrder("MRwaitroom", "mc-upgrade") != null) {
+            return;
+        }
+        roomOrdered = roomVersion + "->" + current;
+        String repository = room.repository();
+        String own = plugin.versions() == null ? null : plugin.versions().list().stream()
+                .filter(e -> e.name.equals("MRadmin")).map(e -> e.repository).findFirst().orElse(null);
+        Thread.ofVirtual().name("MRadmin-McUpgrade-room").start(() -> {
+            try {
+                Paper.Build build = new Paper(at.marcelr.mradmin.starter.Main.userAgent()).latest(current,
+                        allowAlpha() ? Set.of("STABLE", "BETA", "ALPHA") : Set.of("STABLE", "BETA"));
+                if (build == null) {
+                    throw new IOException("no Paper build for " + current);
+                }
+                JsonObject feed = feed();
+                ReleasePicker.Release room2 = ReleasePicker.pick(releases(feed, repository), "MRwaitroom", family(current), false, true);
+                ReleasePicker.Release starter = own == null ? null
+                        : ReleasePicker.pick(releases(feed, own), "MRadmin", family(current), false, true);
+                if (room2 == null || room2.sha256() == null || starter == null || starter.sha256() == null) {
+                    throw new IOException("no MRwaitroom or MRadmin release for Minecraft " + family(current));
+                }
+                String error = remote.orderMcUpgrade("MRwaitroom", roomVersion, current, build, room2, starter);
+                if (error != null) {
+                    throw new IOException(error);
+                }
+                plugin.getLogger().info("The waiting room runs Minecraft " + roomVersion + " - asked it to follow to "
+                        + current + " (Paper build " + build.id() + ", it switches over once nobody waits).");
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } catch (Exception e) {
+                plugin.getLogger().warning("Could not ask the waiting room to follow to Minecraft " + current + ": "
+                        + e.getMessage() + " - it is tried again after the next restart.");
+            }
+        });
     }
 
     // ------------------------------------------------------------------ notices
