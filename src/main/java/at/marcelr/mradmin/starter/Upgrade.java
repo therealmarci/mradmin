@@ -93,7 +93,7 @@ public final class Upgrade {
             }
             writeCopyInfo(files, copy, from, to, bytes);
             say.accept("The server now runs Minecraft " + to + ". The copy of " + from + " stays in " + copy
-                    + " - to go back: mrserver rollback (or the button in MRadmin).");
+                    + " - to go back: mrserver rollback" + (isWaitroom(files) ? "." : " (or the button in MRadmin)."));
             result = new Result(true, from, to, copy.toString(), "");
         } catch (IOException | RuntimeException e) {
             say.accept("ERROR: upgrade to Minecraft " + to + " failed: " + e.getMessage()
@@ -205,6 +205,15 @@ public final class Upgrade {
     }
 
     /** The plugin name in a JAR, null if it has none. */
+    /** The waiting room has no MRadmin (no button there). */
+    private static boolean isWaitroom(StarterFiles files) {
+        try {
+            return Files.isRegularFile(files.role()) && Files.readString(files.role()).strip().equals("waitroom");
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
     public static String pluginName(Path jar) {
         try (ZipFile zip = new ZipFile(jar.toFile())) {
             for (String yml : List.of("paper-plugin.yml", "plugin.yml")) {

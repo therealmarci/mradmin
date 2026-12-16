@@ -482,8 +482,14 @@ public final class McUpgrade {
      * the same once - with its own local JARs (it only takes part if it has its own test folder set).
      */
     private void followRoomTestRun(RemotePlugins remote, RemotePlugins.Report room, String roomVersion, String current) {
-        Properties copy = copy();
-        long copied = longNumber(copy.getProperty("time"));
+        // the result of the last switch stays (the copy may already be deleted)
+        Properties result = new Properties();
+        try (var in = Files.newBufferedReader(files().upgradeResult())) {
+            result.load(in);
+        } catch (IOException e) {
+            return;
+        }
+        long copied = "true".equals(result.getProperty("ok")) ? longNumber(result.getProperty("time")) : 0;
         Object started = room.host().get("startedAt");
         long roomStarted = started instanceof Number n ? n.longValue() : 0;
         if (copied == 0 || roomStarted == 0 || roomStarted > copied || ("test:" + copied).equals(roomOrdered)

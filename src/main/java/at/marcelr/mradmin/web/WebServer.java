@@ -226,9 +226,13 @@ public final class WebServer {
      * (Bukkit, the ticket data). Never call it from the server thread itself.
      */
     public <T> T sync(java.util.concurrent.Callable<T> action) throws Exception {
+        if (!plugin.isEnabled()) {
+            // shutting down: no more tasks on the server thread - the page simply asks again later
+            throw new Http.WebException(503, "busy");
+        }
         try {
             return org.bukkit.Bukkit.getScheduler().callSyncMethod(plugin, action).get(10, java.util.concurrent.TimeUnit.SECONDS);
-        } catch (java.util.concurrent.TimeoutException e) {
+        } catch (java.util.concurrent.TimeoutException | org.bukkit.plugin.IllegalPluginAccessException e) {
             throw new Http.WebException(503, "busy");
         } catch (java.util.concurrent.ExecutionException e) {
             throw e.getCause() instanceof Exception cause ? cause : e;
