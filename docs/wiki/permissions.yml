@@ -113,6 +113,8 @@ mradmin.map.admin:
   de: "`/mradmin map [setup]` - Zustand der Karte und von squaremap, squaremap neu einrichten; im Adminportal die Schalter Karte und Spieler auf der Karte"
 mradmin.server.setup:
   de: "`/mradmin starter setup` - Start-Dateien (`mrserver.sh`, `mrserver.cmd`) in den Server-Ordner schreiben"
+mradmin.server.upgrade:
+  de: "Neue Minecraft-Version: Kachel auf Server → Steuerung sehen, neu prüfen, upgraden, zurück auf die Kopie, Kopie löschen (mit erneuter Anmeldung)"
 mradmin.backup.view:
   de: "Backups: Seite Server → Backups und `/mradmin backup [list]` ansehen"
 mradmin.backup.run:

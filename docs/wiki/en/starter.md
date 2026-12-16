@@ -79,6 +79,7 @@ In the server folder `./mrserver.sh <command>` (Linux) or `mrserver <command>` (
 | `start` · `run` | start in the background · start in the current terminal |
 | `stop [time\|now]` · `restart [time\|now]` | stop or restart with a countdown (without a time: `server.countdown`, default 15 minutes) |
 | `cancel` | cancel a countdown |
+| `rollback [--yes]` | after an [upgrade to a new Minecraft version](upgrade.md) back to the copy (the upgraded folder stays as `…-discarded-<time>`; a running server restarts for it right away) |
 | `status` | is the server running? Paper build, mode |
 | `console <command>` | send a command to the server console |
 | `attach` | show the console (screen) or the output (systemd) |

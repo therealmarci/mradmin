@@ -79,6 +79,7 @@ Im Serverordner `./mrserver.sh <befehl>` (Linux) bzw. `mrserver <befehl>` (Windo
 | `start` · `run` | im Hintergrund starten · im aktuellen Terminal starten |
 | `stop [zeit\|now]` · `restart [zeit\|now]` | mit Countdown stoppen bzw. neu starten (ohne Zeit: `server.countdown`, Standard 15 Minuten) |
 | `cancel` | Countdown abbrechen |
+| `rollback [--yes]` | nach einem [Upgrade auf eine neue Minecraft-Version](upgrade.md) zurück auf die Kopie (der umgestellte Ordner bleibt als `…-discarded-<zeit>` liegen; läuft der Server, startet er dafür sofort neu) |
 | `status` | läuft der Server? Paper-Build, Modus |
 | `console <befehl>` | Befehl an die Server-Konsole schicken |
 | `attach` | Konsole (screen) bzw. Ausgabe (systemd) anzeigen |
