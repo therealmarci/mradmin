@@ -463,6 +463,7 @@ public final class AuthRoutes {
         may.put("mapAdmin", plugin.map() != null && perms.has(account.id(), Perms.MAP_ADMIN));
         may.put("config", perms.has(account.id(), Perms.CONFIG));
         may.put("backups", perms.has(account.id(), Perms.BACKUP_VIEW));
+        may.put("upgrade", perms.has(account.id(), Perms.SERVER_UPGRADE));
         may.put("appearance", perms.has(account.id(), Perms.APPEARANCE));
         may.put("events", perms.has(account.id(), Perms.EVENTS));
         may.put("lootbox", perms.has(account.id(), Perms.LOOTBOX));

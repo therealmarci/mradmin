@@ -199,6 +199,7 @@ public final class MRAdmin extends JavaPlugin implements Listener {
         at.marcelr.mradmin.web.EventRoutes.register(web);
         at.marcelr.mradmin.web.LootboxRoutes.register(web);
         at.marcelr.mradmin.web.BackupRoutes.register(web);
+        at.marcelr.mradmin.web.UpgradeRoutes.register(web);
         // Every mail also as HTML in the look of the server.
         web.requests().mailer().useHtml(branding::mail);
         web.playerSessions().load();

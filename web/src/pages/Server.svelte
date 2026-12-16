@@ -11,6 +11,7 @@
   import { clock } from '../lib/plugins.js';
   import Toast from '../components/Toast.svelte';
   import EmergencyRestart from '../components/EmergencyRestart.svelte';
+  import UpgradeTile from '../components/UpgradeTile.svelte';
   import Plugins from './Plugins.svelte';
   import Logs from './Logs.svelte';
   import Console from './Console.svelte';
@@ -292,6 +293,10 @@
       {#if data.may.stop && r.emergencyDelays.length}
         <EmergencyRestart bind:this={emergency} {me} delays={r.emergencyDelays} canRestart={data.may.restart}
           starterActive={r.starter.active} {reason} ondone={emergencyDone} />
+      {/if}
+
+      {#if me.may.upgrade}
+        <UpgradeTile {me} />
       {/if}
 
       {/if}
