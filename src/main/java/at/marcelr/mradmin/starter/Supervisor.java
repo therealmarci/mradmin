@@ -24,8 +24,9 @@ import java.util.regex.Pattern;
 /**
  * {@code mrserver run}: starts Paper, passes console input on and starts it again when MRadmin asks for a restart or
  * the server crashed or hangs. Before each start it installs a new STABLE Paper build of the same Minecraft version
- * (if {@code server.paper-update: auto}); if the new build does not come up, the old one is used again. No Bukkit
- * types - this runs before Paper.
+ * (if {@code server.paper-update: auto}); if the new build does not come up, the old one is used again. An upgrade to
+ * the next Minecraft version only happens when MRadmin left an order for it ({@link Upgrade}). No Bukkit types - this
+ * runs before Paper.
  */
 public final class Supervisor {
 
@@ -87,6 +88,12 @@ public final class Supervisor {
             if (wrapped && Files.isRegularFile(files.starterJarNew())) {
                 say("A new starter version is there - restarting the starter.");
                 return StarterFiles.EXIT_UPDATE_STARTER;
+            }
+            // Going back to the copy of the last Minecraft upgrade, or an upgrade MRadmin prepared - while Paper is down.
+            Upgrade.Result moved = Files.isRegularFile(files.rollbackOrder()) ? Upgrade.rollback(files, this::say)
+                    : Upgrade.runPending(files, this::say);
+            if (moved != null && moved.ok() && wrapped && Files.isRegularFile(files.starterJarNew())) {
+                continue; // the starter of the other Minecraft version takes over first
             }
             LocalSettings local = LocalSettings.load(files);
             Launch launch = Launch.read(files);
@@ -157,6 +164,10 @@ public final class Supervisor {
                 rollBack(jar);
             }
             files.addEvent("crash", reason);
+            if (!proven && Files.isRegularFile(files.upgradeFresh()) && Files.isRegularFile(files.upgradeCopy())) {
+                say("The server did not come up on Minecraft " + StarterFiles.readText(files.upgradeFresh())
+                        + ". To go back to the copy from before the upgrade: mrserver rollback");
+            }
             long now = System.currentTimeMillis();
             crashes.addLast(now);
             while (!crashes.isEmpty() && crashes.peekFirst() < now - launch.crashWindowMinutes() * 60_000L) {

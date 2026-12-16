@@ -140,6 +140,39 @@ public final class StarterFiles {
         return dir.resolve("restore-result.properties");
     }
 
+    /**
+     * An upgrade to the next Minecraft version MRadmin prepared: {@code order.properties} + the downloaded JARs. The
+     * starter carries it out before the next start (see {@link Upgrade}).
+     */
+    public Path upgradeDir() {
+        return dir.resolve("upgrade");
+    }
+
+    /** What the last upgrade did ({@code ok}, {@code from}, {@code to}, {@code folder}, {@code error}, {@code time}). */
+    public Path upgradeResult() {
+        return dir.resolve("upgrade-result.properties");
+    }
+
+    /** The copy of the server before the last upgrade ({@code copy}, {@code from}, {@code to}, {@code bytes}, {@code time}). */
+    public Path upgradeCopy() {
+        return dir.resolve("upgrade-copy.properties");
+    }
+
+    /** The Minecraft version the server was just upgraded to - until it ran once (then MRadmin removes it). */
+    public Path upgradeFresh() {
+        return dir.resolve("upgrade-fresh");
+    }
+
+    /** MRadmin asks to go back to the copy before the next start. */
+    public Path rollbackOrder() {
+        return dir.resolve("rollback");
+    }
+
+    /** What the last rollback did (same keys as {@link #upgradeResult()}). */
+    public Path rollbackResult() {
+        return dir.resolve("rollback-result.properties");
+    }
+
     /** Settings only the server owner changes on the machine itself (Java, mode) - not from the web. */
     public Path local() {
         return server.resolve("mrserver.properties");
@@ -203,6 +236,17 @@ public final class StarterFiles {
         } catch (IOException e) {
             return null;
         }
+    }
+
+    /** A comma separated list of a properties value, without empty entries. */
+    public static List<String> splitList(String value) {
+        List<String> list = new ArrayList<>();
+        for (String s : value == null ? new String[0] : value.split(",")) {
+            if (!s.isBlank()) {
+                list.add(s.strip());
+            }
+        }
+        return list;
     }
 
     public static void appendLine(Path file, String line) throws IOException {

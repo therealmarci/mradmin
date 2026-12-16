@@ -49,6 +49,7 @@ public final class Main {
             case "cancel" -> Control.request(files, "cancel", rest);
             case "status" -> status(files);
             case "console" -> Control.console(files, rest);
+            case "rollback" -> rollback(files, rest);
             case "attach", "log" -> Service.attach(files);
             case "install" -> Service.install(files);
             case "uninstall" -> Service.uninstall(files);
@@ -80,9 +81,43 @@ public final class Main {
                   mrserver status             is the server running?
                   mrserver console <command>  send a command to the server console
                   mrserver attach             show the console (screen) or the log (systemd)
+                  mrserver rollback [--yes]   back to the copy from before the last Minecraft upgrade
                 Settings: mrserver.properties (this machine) and plugins/MRadmin/config.yml, section server.
                 Guide: https://mrtechnology.marcelr.at/wiki/mradmin/starter/""".formatted(version()));
         return 0;
+    }
+
+    /**
+     * {@code mrserver rollback [--yes]}: back to the copy from before the last Minecraft upgrade. Runs the server, it
+     * is restarted right away (MRadmin's countdown "now"); otherwise it happens at once.
+     */
+    private static int rollback(StarterFiles files, List<String> args) throws IOException, InterruptedException {
+        Properties info = StarterFiles.read(files.upgradeCopy());
+        String copy = info.getProperty("copy", "");
+        if (copy.isEmpty() || !Files.isDirectory(Path.of(copy))) {
+            System.out.println("There is no copy from before a Minecraft upgrade" + (copy.isEmpty() ? "." : " (" + copy + " is gone)."));
+            return 1;
+        }
+        String from = info.getProperty("from", "?");
+        String to = info.getProperty("to", "?");
+        if (!args.contains("--yes")) {
+            System.out.println("Going back from Minecraft " + to + " to " + from + ":");
+            System.out.println("  - the copy " + copy + " becomes the server again,");
+            System.out.println("  - the current server is kept next to it as <folder>-mc" + to + "-discarded-<time>,");
+            System.out.println("  - everything that happened on the server since the upgrade is not in the copy.");
+            System.out.println("To do it: mrserver rollback --yes");
+            return 0;
+        }
+        if (supervisorRunning(files)) {
+            StarterFiles.writeText(files.rollbackOrder(), String.valueOf(System.currentTimeMillis()));
+            System.out.println("The server goes down now and comes back on Minecraft " + from + ".");
+            return Control.request(files, "restart", List.of("now", "Back to Minecraft " + from));
+        }
+        Upgrade.Result r = Upgrade.rollback(files, line -> System.out.println("[MRadmin starter] " + line));
+        if (r.ok()) {
+            System.out.println("Start the server again with: mrserver start");
+        }
+        return r.ok() ? 0 : 1;
     }
 
     private static int status(StarterFiles files) {

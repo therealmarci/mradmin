@@ -9,6 +9,9 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/), veröffen
 
 ## [Unveröffentlicht]
 
+### Neu
+- **Upgrade auf die nächste Minecraft-Version (Starter):** Der Starter kann einen Server auf die nächste Minecraft-Version umstellen – nur wenn ein Admin es in MRadmin bestellt, nie von selbst. Vorher kopiert er bei gestopptem Server den ganzen Server-Ordner (ohne MRadmins Backup-Ordner und Papers `cache/`) als startfähigen Ordner, danach kommen das neue Paper und alle MRtechnology-Plugins der neuen Version an ihren Platz. Zurück geht es mit **`mrserver rollback`**: Die Kopie wird wieder zum Server, der umgestellte Server bleibt daneben als `…-discarded-<zeit>` liegen.
+
 ## [BET-1.7.0-bu004] - 2026-12-01
 
 ### Neu

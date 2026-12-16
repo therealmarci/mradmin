@@ -18,12 +18,14 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
  * Paper builds from PaperMC's official download service (Fill, {@code fill.papermc.io/v3}). Only builds of the
- * channel STABLE and of exactly the given Minecraft version - a new Minecraft version is never chosen here. Every
+ * channel STABLE and of exactly the given Minecraft version for normal updates - another version only for the upgrade
+ * an admin asked for in MRadmin (then BETA counts too). Every
  * download must match the SHA-256 checksum Fill gives. No Bukkit types.
  */
 public final class Paper {
@@ -35,9 +37,10 @@ public final class Paper {
 
     /**
      * @param commits first lines of the commit messages, newest first
+     * @param channel STABLE, BETA or ALPHA
      */
     public record Build(String minecraft, int id, String file, String url, String sha256, long size, String time,
-                        List<String> commits) {
+                        List<String> commits, String channel) {
     }
 
     private final HttpClient client;
@@ -60,10 +63,19 @@ public final class Paper {
 
     /** The newest STABLE build in Fill's build list (pure logic), null if there is none. */
     public static Build pickStable(String minecraft, Object builds) {
+        return pick(minecraft, builds, Set.of("STABLE"));
+    }
+
+    /**
+     * The newest build of one of these channels (STABLE, BETA, ALPHA) in Fill's build list (pure logic), null if none.
+     * Only for the upgrade to a new Minecraft version BETA counts too - normal updates stay on STABLE.
+     */
+    public static Build pick(String minecraft, Object builds, Set<String> channels) {
         Build best = null;
         for (Object o : Json.array(builds)) {
             Map<String, Object> b = Json.object(o);
-            if (!"STABLE".equals(Json.string(b.get("channel")))) {
+            String channel = Json.string(b.get("channel"));
+            if (channel == null || !channels.contains(channel)) {
                 continue;
             }
             Map<String, Object> d = Json.object(Json.object(b.get("downloads")).get("server:default"));
@@ -85,7 +97,7 @@ public final class Paper {
                 }
             }
             best = new Build(minecraft, id, file, url, sha.toLowerCase(Locale.ROOT), Json.number(d.get("size"), -1),
-                    Json.string(b.get("time")), List.copyOf(commits));
+                    Json.string(b.get("time")), List.copyOf(commits), channel);
         }
         return best;
     }
@@ -101,10 +113,75 @@ public final class Paper {
 
     /** @return the newest STABLE build of this Minecraft version, null if Fill knows none */
     public Build latestStable(String minecraft) throws IOException, InterruptedException {
-        if (!minecraft.matches("[0-9][0-9A-Za-z.\\-]*")) {
+        return latest(minecraft, Set.of("STABLE"));
+    }
+
+    /** @return the newest build of these channels for this Minecraft version, null if Fill knows none */
+    public Build latest(String minecraft, Set<String> channels) throws IOException, InterruptedException {
+        String body = get("/versions/" + checked(minecraft) + "/builds");
+        return body == null ? null : pick(minecraft, Json.parse(body), channels);
+    }
+
+    /**
+     * What Paper says about a Minecraft version: supported or not (end of support), the oldest Java it needs.
+     *
+     * @param status SUPPORTED, UNSUPPORTED (no more builds) or "" if unknown
+     * @param end    the date support ended ("2026-11-03"), "" if none
+     * @param java   the oldest Java version, 0 if unknown
+     */
+    public record VersionInfo(String minecraft, String status, String end, int java) {
+
+        public boolean unsupported() {
+            return "UNSUPPORTED".equalsIgnoreCase(status);
+        }
+    }
+
+    /** Fill's answer for one version (pure logic). */
+    public static VersionInfo parseVersion(String minecraft, Object json) {
+        Map<String, Object> v = Json.object(Json.object(json).get("version"));
+        Map<String, Object> support = Json.object(v.get("support"));
+        String status = Json.string(support.get("status"));
+        String end = Json.string(support.get("end"));
+        int java = (int) Json.number(Json.object(Json.object(v.get("java")).get("version")).get("minimum"), 0);
+        return new VersionInfo(minecraft, status == null ? "" : status, end == null ? "" : end, java);
+    }
+
+    /** @return what Paper says about this Minecraft version, null if Paper does not know it */
+    public VersionInfo version(String minecraft) throws IOException, InterruptedException {
+        String body = get("/versions/" + checked(minecraft));
+        return body == null ? null : parseVersion(minecraft, Json.parse(body));
+    }
+
+    /** All Minecraft versions Paper has builds for, without pre-releases ("26.4-rc-1") - pure logic. */
+    public static List<String> parseVersions(Object json) {
+        List<String> list = new ArrayList<>();
+        for (Object group : Json.object(Json.object(json).get("versions")).values()) {
+            for (Object v : Json.array(group)) {
+                String s = Json.string(v);
+                if (s != null && s.matches("[0-9]+(\\.[0-9]+)+")) {
+                    list.add(s);
+                }
+            }
+        }
+        return list;
+    }
+
+    /** @return all Minecraft versions Paper has builds for (any channel) */
+    public List<String> versions() throws IOException, InterruptedException {
+        String body = get("");
+        return body == null ? List.of() : parseVersions(Json.parse(body));
+    }
+
+    private static String checked(String minecraft) throws IOException {
+        if (minecraft == null || !minecraft.matches("[0-9][0-9A-Za-z.\\-]*")) {
             throw new IOException("Invalid Minecraft version: " + minecraft);
         }
-        HttpRequest request = HttpRequest.newBuilder(URI.create(API + "/versions/" + minecraft + "/builds"))
+        return minecraft;
+    }
+
+    /** GET below the Fill project address; null on 404. */
+    private String get(String path) throws IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(API + path))
                 .timeout(Duration.ofSeconds(20)).header("User-Agent", userAgent).GET().build();
         HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() == 404) {
@@ -113,7 +190,7 @@ public final class Paper {
         if (response.statusCode() != 200) {
             throw new IOException("PaperMC answered HTTP " + response.statusCode());
         }
-        return pickStable(minecraft, Json.parse(response.body()));
+        return response.body();
     }
 
     /** Downloads the build to {@code target} - only if the checksum matches, otherwise nothing is left behind. */
