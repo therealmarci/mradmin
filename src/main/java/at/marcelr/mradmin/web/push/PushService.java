@@ -86,7 +86,9 @@ public final class PushService {
             // restart, admin mode, announcement started from a Stream Deck - for those who see the log
             new Kind("deck-action", Perms.WEB_AUDIT, null, false, Game.NONE),
             // a copied loot box was refused, or one player opens very many in a short time
-            new Kind("lootbox", Perms.LOOTBOX, null, true, Game.LINE));
+            new Kind("lootbox", Perms.LOOTBOX, null, true, Game.LINE),
+            // the upgrade to the next Minecraft version: in the works, ready, end of support, done or failed
+            new Kind("mc-upgrade", Perms.SERVER_UPGRADE, null, true, Game.LINE));
 
     /** A browser that receives pushes. */
     public record Subscription(String endpoint, String p256dh, String auth, String session, String device, long created) {

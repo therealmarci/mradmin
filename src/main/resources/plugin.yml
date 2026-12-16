@@ -137,6 +137,7 @@ permissions:
       mradmin.lootbox.give: true
       mradmin.server.restart: true
       mradmin.server.setup: true
+      mradmin.server.upgrade: true
       mradmin.backup.manage: true
       mradmin.backup.download: true
       mradmin.backup.restore: true
@@ -337,6 +338,10 @@ permissions:
     default: op
   mradmin.server.setup:
     description: "/mradmin starter setup - write the starter files (mrserver.sh, mrserver.cmd) into the server folder."
+    default: op
+
+  mradmin.server.upgrade:
+    description: "Upgrade the server to the next Minecraft version (copy of the server folder first) and go back to the copy - web interface, Server > Control."
     default: op
 
   # ------------------------------------------------------------ Backups

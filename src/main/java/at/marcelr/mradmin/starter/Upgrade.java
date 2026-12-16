@@ -52,7 +52,7 @@ public final class Upgrade {
     static final Set<String> KEEP_ON_ROLLBACK = Set.of("mrserver.sh", "mrserver.cmd", "mrserver.properties",
             "plugins/MRadmin/starter/starter.lock", "plugins/MRadmin/starter/starter.jar",
             "plugins/MRadmin/starter/starter-new.jar", "plugins/MRadmin/starter/starter.log",
-            "plugins/MRadmin/starter/events.log");
+            "plugins/MRadmin/starter/events.log", "plugins/MRadmin/starter/events.reported");
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm");
 
     private Upgrade() {

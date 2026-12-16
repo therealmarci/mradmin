@@ -249,6 +249,15 @@ sections:
         unit: {de: Sekunden, en: seconds}
         name: {de: Herunterfahren höchstens, en: Shutdown at most}
         help: {de: "So lange darf das Herunterfahren dauern, dann beendet der Starter den Server.", en: "Shutting down may take this long, then the starter ends the server."}
+      - key: server.upgrade.enabled
+        heading: {de: "Neue Minecraft-Version", en: "New Minecraft version"}
+        type: bool
+        name: {de: Upgrade anbieten, en: Offer the upgrade}
+        help: {de: "Zeigt unter Server → Steuerung, wenn eine neue Minecraft-Version kommt und wann das Upgrade bereit ist. Es passiert nie von selbst - nur auf Knopfdruck, vorher wird der ganze Server-Ordner kopiert.", en: "Shows under Server → Control when a new Minecraft version comes and when the upgrade is ready. It never happens by itself - only on a button press, the whole server folder is copied first."}
+      - key: server.upgrade.proxy-address
+        type: string
+        name: {de: Adresse des Proxys, en: Proxy address}
+        help: {de: "Z.B. play.example.net:25565 - MRadmin fragt Velocity vor einem Upgrade, welche Minecraft-Versionen es kann. Leer = nicht prüfen.", en: "E.g. play.example.net:25565 - MRadmin asks Velocity before an upgrade which Minecraft versions it supports. Empty = no check."}
 
   - id: backup
     name: {de: Backups, en: Backups}
@@ -1827,6 +1836,12 @@ sections:
           server-gave-up: {de: Starter gibt auf, en: Starter gave up}
           paper-updated: {de: Paper aktualisiert, en: Paper updated}
           paper-rollback: {de: Paper-Build zurückgesetzt, en: Paper build rolled back}
+          paper-eol: {de: Kein Paper-Support mehr, en: No more Paper support}
+          mc-upgrade-started: {de: Upgrade gestartet, en: Upgrade started}
+          mc-upgrade-done: {de: Upgrade fertig, en: Upgrade done}
+          mc-upgrade-failed: {de: Upgrade fehlgeschlagen, en: Upgrade failed}
+          mc-rollback-started: {de: Zurück auf die Kopie gestartet, en: Going back to the copy}
+          mc-rollback-done: {de: Zurück auf der Kopie, en: Back on the copy}
           backup-done: {de: Backup fertig, en: Backup done}
           backup-failed: {de: Backup fehlgeschlagen, en: Backup failed}
           backup-broken: {de: Backup beschädigt, en: Backup damaged}

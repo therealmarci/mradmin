@@ -397,6 +397,34 @@ public final class StarterLink {
                             + (d.length > 1 ? d[1] : "?") + ". It is skipped until a newer build comes.");
                     plugin.discord().log("paper-rollback", "bad", d[0], "old", d.length > 1 ? d[1] : "?");
                 }
+                case "mc-upgrade" -> {
+                    plugin.getLogger().info("The starter upgraded the server from Minecraft " + d[0] + " to "
+                            + (d.length > 1 ? d[1] : "?") + " - the copy of " + d[0] + " is kept (Server > Control).");
+                    plugin.discord().log("mc-upgrade-done", "from", d[0], "to", d.length > 1 ? d[1] : "?");
+                    plugin.push("mc-upgrade", null, "mc-upgrade-done", "/admin/server", null, "from", d[0],
+                            "to", d.length > 1 ? d[1] : "?");
+                }
+                case "mc-upgrade-failed" -> {
+                    String why = e.detail().split(" ", 3).length > 2 ? e.detail().split(" ", 3)[2] : "?";
+                    plugin.getLogger().warning("The upgrade to Minecraft " + (d.length > 1 ? d[1] : "?") + " failed (" + why
+                            + ") - the server runs " + d[0] + " as before.");
+                    plugin.discord().log("mc-upgrade-failed", "from", d[0], "to", d.length > 1 ? d[1] : "?", "reason", why);
+                    plugin.push("mc-upgrade", null, "mc-upgrade-failed", "/admin/server", null, "version",
+                            d.length > 1 ? d[1] : "?", "reason", why);
+                }
+                case "mc-rollback" -> {
+                    plugin.getLogger().info("The starter went back from Minecraft " + d[0] + " to " + (d.length > 1 ? d[1] : "?")
+                            + " (the copy from before the upgrade).");
+                    plugin.discord().log("mc-rollback-done", "from", d[0], "to", d.length > 1 ? d[1] : "?");
+                    plugin.push("mc-upgrade", null, "mc-rollback-done", "/admin/server", null, "version",
+                            d.length > 1 ? d[1] : "?");
+                }
+                case "mc-rollback-failed" -> {
+                    String why = e.detail().split(" ", 3).length > 2 ? e.detail().split(" ", 3)[2] : "?";
+                    plugin.getLogger().warning("Going back to Minecraft " + (d.length > 1 ? d[1] : "?") + " failed: " + why);
+                    plugin.discord().log("mc-upgrade-failed", "from", d[0], "to", d.length > 1 ? d[1] : "?", "reason", why);
+                    plugin.push("mc-upgrade", null, "mc-rollback-failed", "/admin/server", null, "reason", why);
+                }
                 case "backup-restored" -> plugin.backups().restoreReported(true, e.detail());
                 case "backup-restore-failed" -> plugin.backups().restoreReported(false, e.detail());
                 default -> {

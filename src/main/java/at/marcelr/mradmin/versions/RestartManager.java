@@ -139,6 +139,8 @@ public final class RestartManager {
         plugin.getLogger().info(by + " cancelled the " + (restart ? "restart." : "stop."));
         plugin.messages().broadcast(restart ? "restart-cancelled" : "stop-cancelled");
         plugin.discord().log(restart ? "server-restart-cancelled" : "server-stop-cancelled", "admin", by);
+        // an upgrade to a new Minecraft version or the way back waited for this countdown - it is off now
+        plugin.mcUpgrade().cancelled();
         return true;
     }
 

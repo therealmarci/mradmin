@@ -74,6 +74,8 @@ public final class Perms {
     public static final String VERSIONS_INSTALL = "mradmin.versions.install";
     public static final String SERVER_RESTART = "mradmin.server.restart";
     public static final String SERVER_SETUP = "mradmin.server.setup";
+    /** Upgrade to the next Minecraft version and back (copy of the server folder). */
+    public static final String SERVER_UPGRADE = "mradmin.server.upgrade";
 
     // backups
     public static final String BACKUP_VIEW = "mradmin.backup.view";

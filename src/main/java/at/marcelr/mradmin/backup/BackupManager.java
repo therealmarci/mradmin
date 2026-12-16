@@ -1086,6 +1086,16 @@ public final class BackupManager {
 
     // ------------------------------------------------------------------ restore
 
+    /**
+     * The backup folders inside the server folder (local targets and the temp folder), relative with "/" at the end -
+     * left out of the copy before a Minecraft upgrade.
+     */
+    public List<String> localFolders() {
+        List<String> list = new ArrayList<>(keep());
+        list.removeIf(p -> p.startsWith("plugins/MRadmin/"));
+        return list;
+    }
+
     /** Paths never touched by a restore (the starter, the backup settings and list, the backups themselves). */
     private List<String> keep() {
         List<String> keep = new ArrayList<>(List.of("plugins/MRadmin/starter/", "plugins/MRadmin/" + CONFIG_FILE,

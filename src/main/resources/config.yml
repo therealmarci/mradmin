@@ -17,7 +17,7 @@
 # ==============================================================================
 
 # Do not change - used for automatic config updates.
-config-version: 79
+config-version: 80
 
 
 # ------------------------------------------------------------------------------
@@ -442,6 +442,16 @@ server:
   hang-seconds: 180
   # How long stopping may take (seconds) before the starter ends the server.
   stop-timeout-seconds: 180
+  # Upgrade to the next Minecraft version (e.g. 26.3 -> 26.4) - offered on the page Server > Control, never done by
+  # itself: only when Paper has at least a beta build, every MRtechnology plugin of this server has a release for it
+  # and MRtechnology released the upgrade. The starter copies the whole server folder first; the way back is a button
+  # (or "mrserver rollback"). Admins also hear when Paper no longer supports this version.
+  # Guide: https://mrtechnology.marcelr.at/wiki/mradmin/upgrade/
+  upgrade:
+    enabled: true
+    # Address of the proxy (Velocity) players join through, e.g. "play.example.net:25565" - MRadmin asks it which
+    # Minecraft versions it supports before an upgrade. "" = not checked (the dialog reminds you).
+    proxy-address: ""
 
 
 # Backups of worlds, plugins and server files - like the plugin Backuper, but set up in the web interface
@@ -1078,6 +1088,26 @@ discord:
       enabled: true
       color: "#3498DB"
     paper-rollback:
+      enabled: true
+      color: "#E67E22"
+    # Upgrade to the next Minecraft version (section server.upgrade): Paper ends support for this version, upgrade
+    # started, done, failed, back to the copy.
+    paper-eol:
+      enabled: true
+      color: "#E67E22"
+    mc-upgrade-started:
+      enabled: true
+      color: "#3498DB"
+    mc-upgrade-done:
+      enabled: true
+      color: "#2ECC71"
+    mc-upgrade-failed:
+      enabled: true
+      color: "#E74C3C"
+    mc-rollback-started:
+      enabled: true
+      color: "#E67E22"
+    mc-rollback-done:
       enabled: true
       color: "#E67E22"
     # Backups (section backup): made, failed, damaged, restore planned, restored.

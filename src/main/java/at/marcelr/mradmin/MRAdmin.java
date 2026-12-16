@@ -132,6 +132,7 @@ public final class MRAdmin extends JavaPlugin implements Listener {
     private final at.marcelr.mradmin.log.EventLog eventLog = new at.marcelr.mradmin.log.EventLog(
             new java.io.File(getDataFolder(), "logs").toPath(), getLogger());
     private at.marcelr.mradmin.versions.RestartManager restarts;
+    private at.marcelr.mradmin.versions.McUpgrade mcUpgrade;
     private final at.marcelr.mradmin.network.WaitingRoom waitingRoom = new at.marcelr.mradmin.network.WaitingRoom(this);
     private at.marcelr.mradmin.versions.StarterLink starter;
     private at.marcelr.mradmin.backup.BackupManager backups;
@@ -235,6 +236,7 @@ public final class MRAdmin extends JavaPlugin implements Listener {
         versions = new at.marcelr.mradmin.versions.VersionManager(this);
         starter = new at.marcelr.mradmin.versions.StarterLink(this);
         restarts = new at.marcelr.mradmin.versions.RestartManager(this);
+        mcUpgrade = new at.marcelr.mradmin.versions.McUpgrade(this);
         backups = new at.marcelr.mradmin.backup.BackupManager(this);
         backups.load();
         menuListener = new MenuListener(this);
@@ -327,6 +329,9 @@ public final class MRAdmin extends JavaPlugin implements Listener {
         if (freeze != null) {
             freeze.stop();
         }
+        if (mcUpgrade != null) {
+            mcUpgrade.stop();
+        }
         if (versions != null) {
             versions.shutdown();
         }
@@ -410,6 +415,7 @@ public final class MRAdmin extends JavaPlugin implements Listener {
         newsDelivery.start();
         waitingRoom.start();
         backups.start();
+        mcUpgrade.start();
         // After all plugins are enabled: their modules bring the layers of the web map.
         Bukkit.getScheduler().runTask(this, map::start);
     }
@@ -715,6 +721,11 @@ public final class MRAdmin extends JavaPlugin implements Listener {
 
     public at.marcelr.mradmin.versions.RestartManager restarts() {
         return restarts;
+    }
+
+    /** The upgrade to the next Minecraft version - offered, never forced (Server -> Control). */
+    public at.marcelr.mradmin.versions.McUpgrade mcUpgrade() {
+        return mcUpgrade;
     }
 
     /** Optional waiting room behind a proxy (section waiting-room). */
