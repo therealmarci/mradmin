@@ -6,7 +6,7 @@
   // server is down. GET/POST /api/upgrade...
   import { api } from '../lib/api.js';
   import { t, errorText, lang } from '../lib/i18n.js';
-  import { ago, dateTime, duration } from '../lib/format.js';
+  import { duration } from '../lib/format.js';
   import { poll } from '../lib/poll.js';
   import * as passkeys from '../lib/passkeys.js';
   import Toast from './Toast.svelte';
@@ -50,7 +50,8 @@
 
   const visible = $derived(s && (s.state === 'working' || s.state === 'ready' || s.eol || s.copy || s.preparing || s.prepareError));
   const version = $derived(s?.paperVersion ?? s?.target ?? '');
-  const tone = $derived(!s ? '' : s.eol ? 'bad' : s.state === 'ready' ? (s.beta ? 'warn' : 'good') : 'info');
+  const tone = $derived(!s ? '' : s.prepareError || (s.eol && s.state !== 'ready') ? 'bad'
+    : s.state === 'ready' ? (s.beta ? 'warn' : 'good') : '');
   const blocked = $derived((s?.checks ?? []).some((c) => c.state === 'bad'));
   const betaParts = $derived(!s ? [] : [
     ...(s.paperChannel && s.paperChannel !== 'STABLE' ? [t('up.betaPaper')] : []),
@@ -155,58 +156,30 @@
 
 {#if visible}
   <section class="card up {tone}">
-    <div class="head">
-      <h3>{t('up.title')}</h3>
-      <span class="muted small">
-        {#if s.checking}{t('up.checking')}{:else if s.checked}{t('up.checked', { time: ago(s.checked) })}{:else}{t('up.notChecked')}{/if}
-      </span>
-    </div>
-
-    {#if s.eol}
-      <p class="eol">{s.eolEnd ? t('up.eolSince', { version: s.current, date: s.eolEnd }) : t('up.eol', { version: s.current })}</p>
-    {/if}
-
-    {#if s.state === 'working'}
-      <strong>{t('up.working', { version })}</strong>
-      <p class="muted small">{t('up.workingHint', { version })}</p>
-      <ul class="list">
-        {#each s.missing as m (m.key + JSON.stringify(m.values))}<li>{line('up.missing.', m)}</li>{/each}
-      </ul>
-    {:else if s.state === 'ready'}
-      <strong>{s.beta ? t('up.readyBeta', { version }) : t('up.ready', { version })}</strong>
-      <p class="muted small">{t('up.readyHint', { current: s.current })}</p>
-      {#if s.beta}<p class="muted small">{t('up.readyBetaHint', { version })}</p>{/if}
-    {/if}
-
-    {#if s.preparing}
-      <p class="info small">{t('up.preparing', { what: s.preparing })}</p>
-    {:else if s.prepareError}
-      <p class="error-text small">{t('up.prepareError', { error: s.prepareError })}</p>
-    {/if}
-
-    {#if s.copy}
-      <div class="copy">
-        <strong class="small">{t('up.copyTitle', { version: s.copy.from })}</strong>
-        <span class="mono small">{s.copy.folder}</span>
-        <span class="muted small">{dateTime(s.copy.time)} · {size(s.copy.bytes)}</span>
-        {#if s.copy.missing}<span class="error-text small">{t('up.copyMissing')}</span>{/if}
-        <div class="actions">
-          {#if !s.copy.missing}
-            <button class="danger-ghost" disabled={busy || !s.starter} onclick={() => openSmall('rollback')}>{t('up.rollback', { version: s.copy.from })}</button>
-          {/if}
-          <button class="ghost" disabled={busy} onclick={() => openSmall('delete')}>{t('up.deleteCopy')}</button>
-        </div>
-      </div>
-    {/if}
-
-    <div class="actions">
-      {#if s.state === 'ready' && !s.preparing}
-        <button class={s.beta ? 'warn-btn' : ''} disabled={busy || s.countdown > 0} onclick={openWizard}>
-          {s.beta ? t('up.buttonBeta', { version }) : t('up.button', { version })}
-        </button>
+    <span class="dot"></span>
+    <span class="text">
+      {#if s.preparing}{t('up.bar.preparing', { version })}
+      {:else if s.prepareError}<span title={s.prepareError}>{t('up.bar.failed')}</span>
+      {:else if s.state === 'ready'}{t('up.bar.ready', { version })}{#if s.beta} <span class="chip">Beta</span>{/if}
+      {:else if s.state === 'working'}{t('up.bar.working', { version })}
+      {:else if s.eol}{t('up.bar.eol', { version: s.current })}
+      {:else if s.copy}{t('up.bar.copy', { version: s.copy.from })}
       {/if}
-      <button class="ghost" disabled={busy || s.checking} onclick={check}>{t('up.check')}</button>
-    </div>
+    </span>
+    <span class="actions">
+      {#if s.state === 'ready' && !s.preparing}
+        <button class="small" disabled={busy || s.countdown > 0} onclick={openWizard}>{t('up.bar.go')}</button>
+      {/if}
+      {#if s.copy && !s.copy.missing && !s.preparing}
+        <button class="small ghost" disabled={busy || !s.starter} onclick={() => openSmall('rollback')}>{t('up.bar.back')}</button>
+      {/if}
+      {#if s.copy && !s.preparing}
+        <button class="small ghost" disabled={busy} onclick={() => openSmall('delete')}>{t('up.bar.delete')}</button>
+      {/if}
+      <button class="icon ghost" disabled={busy || s.checking} onclick={check} title={t('up.check')} aria-label={t('up.check')}>
+        <span class:spin={s.checking}>↻</span>
+      </button>
+    </span>
   </section>
 {/if}
 
@@ -339,24 +312,59 @@
 
 <style>
   .up {
-    display: grid;
-    gap: 8px;
-    border-top: 4px solid var(--accent);
-  }
-  .up.good { border-top-color: var(--good); }
-  .up.warn { border-top-color: var(--warn); }
-  .up.bad { border-top-color: var(--bad); }
-  .head, .dhead {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 10px;
+    padding: 8px 10px 8px 14px;
+    margin-bottom: 12px;
   }
-  h3 {
-    margin: 0;
+  .up .dot {
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--accent);
   }
-  p {
-    margin: 0;
+  .up.good .dot { background: var(--good); }
+  .up.warn .dot { background: var(--warn); }
+  .up.bad .dot { background: var(--bad); }
+  .up .text {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+  .chip {
+    font-size: 0.72rem;
+    padding: 1px 7px;
+    border-radius: 999px;
+    color: var(--warn);
+    border: 1px solid var(--warn);
+    font-weight: 600;
+  }
+  .up .actions {
+    display: flex;
+    gap: 6px;
+    flex: none;
+  }
+  .up button.small {
+    padding: 5px 12px;
+    font-size: 0.85rem;
+  }
+  .up button.ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .up button.icon {
+    padding: 4px 9px;
+  }
+  .spin {
+    display: inline-block;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
   }
   .small {
     font-size: 0.85rem;
@@ -365,40 +373,8 @@
     font-family: var(--mono, monospace);
     word-break: break-all;
   }
-  .eol, .error-text {
-    color: var(--bad);
-  }
-  .info {
-    color: var(--accent);
-  }
   .warn-text {
     color: var(--warn);
-  }
-  .list {
-    margin: 0;
-    padding-left: 18px;
-    font-size: 0.9rem;
-  }
-  .copy {
-    display: grid;
-    gap: 4px;
-    padding: 10px 12px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-  }
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .warn-btn {
-    background: var(--warn);
-    color: #000;
-  }
-  .danger-ghost {
-    background: transparent;
-    color: var(--bad);
-    border: 1px solid var(--bad);
   }
 
   dialog, dialog * {

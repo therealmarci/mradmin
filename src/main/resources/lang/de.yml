@@ -10,7 +10,7 @@
 # ==============================================================================
 
 # Nicht ändern - damit erkennt das Plugin bei Updates, welche Texte erneuert werden müssen.
-lang-version: 29
+lang-version: 30
 
 prefix: "<dark_gray>[<gold>MRadmin</gold>]</dark_gray> "
 
@@ -1073,7 +1073,7 @@ push-update-ready-body: "<plugin> <version> ist geladen und wird beim nächsten 
 push-paper-ready-title: "Paper-Update bereit"
 push-paper-ready-body: "Paper-Build <build> ist geladen und wird beim nächsten Neustart installiert."
 push-mc-upgrade-working-title: "Minecraft <version> in Arbeit"
-push-mc-upgrade-working-body: "Das Upgrade auf Minecraft <version> ist in Arbeit, braucht aber noch Zeit. Was fehlt, steht unter Server."
+push-mc-upgrade-working-body: "Das Upgrade auf Minecraft <version> braucht noch Zeit. Du musst nichts tun."
 push-mc-upgrade-ready-title: "Upgrade auf Minecraft <version> bereit"
 push-mc-upgrade-ready-body: "Du kannst den Server unter Server → Steuerung auf Minecraft <version> umstellen - wann du willst."
 push-mc-upgrade-ready-beta-title: "Beta-Upgrade auf Minecraft <version>"

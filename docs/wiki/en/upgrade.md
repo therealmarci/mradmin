@@ -6,12 +6,12 @@ When a new Minecraft version comes out, MRadmin moves your server over at the pu
 > **Nothing happens by itself.** You decide if and when. If you want to stay on your version, you stay on it - MRadmin does not push.
 
 ## What you see
-Under **Server → Main server → Control** a tile **New Minecraft version** shows up as soon as there is something to say (MRadmin looks 2 minutes after the start and then every 6 hours, **Check again** looks right away):
+Above every page of the server management (**Server → Main server** and **Waiting room**) a slim bar shows up as soon as there is something to say (MRadmin looks 2 minutes after the start and then every 6 hours, ↻ looks right away):
 
 | State | Meaning |
 |---|---|
-| **In the works** | Paper has the new version already, but not everything is ready. The tile lists what is missing: Paper still alpha, a plugin does not exist for the new version yet, MRtechnology has not released it yet, Java too old. Nothing to do for you. |
-| **Ready** | Paper and all your MRtechnology plugins exist for the new version and MRtechnology released it. The button **Upgrade to …** shows up. |
+| **In the works** | Paper has the new version already, but not everything is ready (e.g. Paper still alpha, a plugin is missing, not released yet). Nothing to do for you. |
+| **Ready** | Paper and all your MRtechnology plugins exist for the new version and MRtechnology released it. The button **Upgrade** shows up. |
 | **Beta upgrade** | Like "ready", but Paper or a plugin exists only as beta so far. Bugs are possible - to be safe, wait until it becomes a normal upgrade. |
 | **End of support** | Paper no longer updates your Minecraft version. Your server keeps running but gets no Paper updates (not even security fixes). |
 
@@ -34,7 +34,7 @@ Then MRadmin downloads everything (only from the official sources, every file wi
 - **The waiting room** follows by itself as soon as the main server runs the new version: it downloads its files itself, asks waiting players to reconnect with the new version and switches over once nobody waits - also with a copy. It has to run under the starter for that.
 
 ## Going back
-As long as the copy is there, the tile shows **Back to …**: after signing in again and a countdown, the copy becomes the server again. Everything that happened since the upgrade is lost; the upgraded server stays next to it as the folder `…-discarded-<time>`.
+As long as the copy is there, the bar shows **Back**: after signing in again and a countdown, the copy becomes the server again. Everything that happened since the upgrade is lost; the upgraded server stays next to it as the folder `…-discarded-<time>`.
 
 If the server does not start at all after the upgrade, do it on the machine: `./mrserver.sh rollback --yes` (Windows `mrserver rollback --yes`). The same on the waiting room.
 
@@ -44,6 +44,6 @@ The copy stays until you remove it with **Delete copy** - MRadmin does not remin
 Without the [starter](starter.md) MRadmin only shows the state. Then by hand: stop the server, copy the folder, get Paper and all MRtechnology plugins for the new version from the [downloads](https://mrtechnology.marcelr.at/download/mradmin/), start.
 
 ## Permission and settings
-- `mradmin.server.upgrade` (in `mradmin.groups.admin`): see the tile, check, upgrade, go back, delete the copy.
+- `mradmin.server.upgrade` (in `mradmin.groups.admin`): see the bar, check, upgrade, go back, delete the copy.
 - `server.upgrade.enabled` (default on): off = no checks, no tile, no messages.
 - `server.upgrade.proxy-address`: address of the Velocity proxy for the version check (empty = do not check).

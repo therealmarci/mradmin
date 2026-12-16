@@ -48,6 +48,7 @@
   import News from './pages/News.svelte';
   import PluginView from './pages/PluginView.svelte';
   import Server from './pages/Server.svelte';
+  import UpgradeTile from './components/UpgradeTile.svelte';
   import Appearance from './pages/Appearance.svelte';
   import Discord from './pages/Discord.svelte';
   import PlayerView from './pages/PlayerView.svelte';
@@ -508,6 +509,7 @@
       <PageHead title={t('nav.serverRoom')} />
       {@const roomTab = roomTabs.some((x) => x.id === sub[1]) ? sub[1] : 'control'}
       <PageTabs tabs={roomTabs} current={roomTab} />
+      {#if may.upgrade}<UpgradeTile {me} />{/if}
       {#if roomTab === 'plugins' && sub[2]}
         {#key sub[2]}<PluginView name={sub[2]} back="/admin/server/room/plugins" />{/key}
       {:else if roomTab === 'plugins'}
@@ -527,6 +529,7 @@
       {@const tab = mainTabs.some((x) => x.id === (sub[0] ?? 'control')) ? (sub[0] ?? 'control') : mainTabs[0].id}
       <PageHead title={t('nav.serverMain')} />
       <PageTabs tabs={mainTabs} current={tab} />
+      {#if may.upgrade}<UpgradeTile {me} />{/if}
       {#if tab === 'performance'}
         <Health />
       {:else if tab === 'maintenance'}

@@ -6,12 +6,12 @@ Kommt eine neue Minecraft-Version, stellt MRadmin deinen Server auf Knopfdruck u
 > **Nichts passiert von selbst.** Du entscheidest, ob und wann. Willst du auf deiner Version bleiben, bleibst du darauf - MRadmin drängt nicht.
 
 ## Was du siehst
-Unter **Server → Hauptserver → Steuerung** erscheint eine Kachel **Neue Minecraft-Version**, sobald es etwas zu sagen gibt (MRadmin schaut 2 Minuten nach dem Start und dann alle 6 Stunden nach, **Neu prüfen** geht sofort):
+Über allen Seiten der Serververwaltung (**Server → Hauptserver** und **Warteraum**) erscheint eine schmale Leiste, sobald es etwas zu sagen gibt (MRadmin schaut 2 Minuten nach dem Start und dann alle 6 Stunden nach, ↻ prüft sofort):
 
 | Zustand | Bedeutung |
 |---|---|
-| **In Arbeit** | Paper hat die neue Version schon, aber noch nicht alles ist bereit. Die Kachel zählt auf, was fehlt: Paper erst Alpha, ein Plugin gibt es noch nicht für die neue Version, MRtechnology hat sie noch nicht freigegeben, Java zu alt. Du musst nichts tun. |
-| **Bereit** | Paper und alle deine MRtechnology-Plugins gibt es für die neue Version, MRtechnology hat sie freigegeben. Der Knopf **Upgrade auf …** erscheint. |
+| **In Arbeit** | Paper hat die neue Version schon, aber noch nicht alles ist bereit (z.B. Paper erst Alpha, ein Plugin fehlt noch, noch nicht freigegeben). Du musst nichts tun. |
+| **Bereit** | Paper und alle deine MRtechnology-Plugins gibt es für die neue Version, MRtechnology hat sie freigegeben. Der Knopf **Upgrade** erscheint. |
 | **Beta-Upgrade** | Wie „Bereit“, aber Paper oder ein Plugin gibt es erst als Beta. Fehler sind möglich - wer sicher gehen will, wartet, bis daraus ein normales Upgrade wird. |
 | **Supportende** | Paper aktualisiert deine Minecraft-Version nicht mehr. Dein Server läuft weiter, bekommt aber keine Paper-Updates (auch keine Sicherheits-Fixes). |
 
@@ -34,7 +34,7 @@ Dann lädt MRadmin alles herunter (nur aus den offiziellen Quellen, jede Datei m
 - **Der Warteraum** folgt von selbst, sobald der Hauptserver auf der neuen Version läuft: Er lädt seine Dateien selbst, bittet Wartende, sich mit der neuen Version neu zu verbinden, und stellt um, wenn niemand mehr wartet - ebenfalls mit Kopie. Dafür muss er unter dem Starter laufen.
 
 ## Zurück
-Solange die Kopie da ist, steht in der Kachel **Zurück auf …**: Nach erneuter Anmeldung und Countdown wird die Kopie wieder zum Server. Alles, was seit dem Upgrade passiert ist, geht dabei verloren; der umgestellte Server bleibt als Ordner `…-discarded-<zeit>` daneben liegen.
+Solange die Kopie da ist, steht in der Leiste **Zurück**: Nach erneuter Anmeldung und Countdown wird die Kopie wieder zum Server. Alles, was seit dem Upgrade passiert ist, geht dabei verloren; der umgestellte Server bleibt als Ordner `…-discarded-<zeit>` daneben liegen.
 
 Startet der Server nach dem Upgrade gar nicht, geht es auf dem Rechner: `./mrserver.sh rollback --yes` (Windows `mrserver rollback --yes`). Auf dem Warteraum genauso.
 
@@ -44,6 +44,6 @@ Die Kopie bleibt, bis du sie mit **Kopie löschen** entfernst - MRadmin erinnert
 Ohne den [Starter](starter.md) zeigt MRadmin nur den Zustand. Dann von Hand: Server stoppen, Ordner kopieren, Paper und alle MRtechnology-Plugins für die neue Version aus den [Downloads](https://mrtechnology.marcelr.at/download/mradmin/) holen, starten.
 
 ## Permission und Einstellungen
-- `mradmin.server.upgrade` (in `mradmin.groups.admin`): Kachel sehen, prüfen, upgraden, zurück, Kopie löschen.
+- `mradmin.server.upgrade` (in `mradmin.groups.admin`): Leiste sehen, prüfen, upgraden, zurück, Kopie löschen.
 - `server.upgrade.enabled` (Standard an): aus = keine Prüfung, keine Kachel, keine Meldungen.
 - `server.upgrade.proxy-address`: Adresse des Velocity-Proxys für die Versionsprüfung (leer = nicht prüfen).
