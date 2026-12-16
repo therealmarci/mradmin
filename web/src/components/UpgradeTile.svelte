@@ -160,7 +160,7 @@
     <span class="text">
       {#if s.preparing}{t('up.bar.preparing', { version })}
       {:else if s.prepareError}<span title={s.prepareError}>{t('up.bar.failed')}</span>
-      {:else if s.state === 'ready'}{t('up.bar.ready', { version })}{#if s.beta} <span class="chip">Beta</span>{/if}
+      {:else if s.state === 'ready'}{t('up.bar.ready', { version })}{#if s.beta} <span class="chip">Beta</span>{/if}{#if s.simulate} <span class="chip test">{t('up.bar.test')}</span>{/if}
       {:else if s.state === 'working'}{t('up.bar.working', { version })}
       {:else if s.eol}{t('up.bar.eol', { version: s.current })}
       {:else if s.copy}{t('up.bar.copy', { version: s.copy.from })}
@@ -341,6 +341,10 @@
     color: var(--warn);
     border: 1px solid var(--warn);
     font-weight: 600;
+  }
+  .chip.test {
+    color: var(--accent);
+    border-color: var(--accent);
   }
   .up .actions {
     display: flex;

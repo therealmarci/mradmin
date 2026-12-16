@@ -205,7 +205,7 @@ public final class Upgrade {
     }
 
     /** The plugin name in a JAR, null if it has none. */
-    static String pluginName(Path jar) {
+    public static String pluginName(Path jar) {
         try (ZipFile zip = new ZipFile(jar.toFile())) {
             for (String yml : List.of("paper-plugin.yml", "plugin.yml")) {
                 ZipEntry entry = zip.getEntry(yml);

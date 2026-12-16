@@ -268,6 +268,29 @@ public final class RemotePlugins {
         orders.put(id, new Order(id, name, json));
         return null;
     }
+    /** Test run of {@link #orderMcUpgrade}: same version, the remote plugin takes its JARs from its own test folder. */
+    public synchronized String orderMcUpgradeTestRun(String name, String from, String to, at.marcelr.mradmin.starter.Paper.Build paper) {
+        Report report = reports.get(name);
+        if (report == null || !report.online()) {
+            return "remote-offline";
+        }
+        orders.values().removeIf(o -> o.plugin().equals(name) && "mc-upgrade".equals(o.json().get("type")));
+        Map<String, Object> json = new LinkedHashMap<>();
+        String id = UUID.randomUUID().toString();
+        json.put("id", id);
+        json.put("plugin", name);
+        json.put("type", "mc-upgrade");
+        json.put("test", true);
+        json.put("from", from);
+        json.put("to", to);
+        json.put("paperUrl", paper.url());
+        json.put("paperSha256", paper.sha256());
+        json.put("paperFile", paper.file());
+        json.put("paperBuild", paper.id());
+        orders.put(id, new Order(id, name, json));
+        return null;
+    }
+
     // ------------------------------------------------------------- configuration
 
     /** Remote configs for the config editor, by plugin name (only those that reported a form). */

@@ -71,6 +71,7 @@ public final class UpgradeRoutes {
         m.put("preparing", upgrade().preparing());
         m.put("prepareError", upgrade().prepareError());
         m.put("starter", plugin.starter().active());
+        m.put("simulate", upgrade().simulating());
         m.put("current", org.bukkit.Bukkit.getMinecraftVersion());
         m.put("delays", plugin.settings().versions().restartDelays());
         m.put("countdown", plugin.restarts().running() ? plugin.restarts().endsAt() : 0);

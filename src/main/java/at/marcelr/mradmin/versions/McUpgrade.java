@@ -210,12 +210,14 @@ public final class McUpgrade {
                              RemotePlugins.Report room, List<String> exclude) throws Exception {
         Paper paper = new Paper(at.marcelr.mradmin.starter.Main.userAgent());
         String family = family(current);
+        Path sim = simulateFolder();
         Paper.VersionInfo own = paper.version(current);
         boolean eol = own != null && own.unsupported();
         String eolEnd = own == null ? "" : own.end();
         List<String> versions = paper.versions();
-        String target = nextFamily(family, versions);
-        String paperVersion = target == null ? null : newestIn(target, versions);
+        // test run: "the next version" is the running one, with the newest Paper build of it
+        String target = sim != null ? family : nextFamily(family, versions);
+        String paperVersion = sim != null ? current : target == null ? null : newestIn(target, versions);
         Paper.Build build = paperVersion == null ? null
                 : paper.latest(paperVersion, allowAlpha() ? Set.of("STABLE", "BETA", "ALPHA") : Set.of("STABLE", "BETA"));
         Paper.Build anyBuild = build != null || paperVersion == null ? build
@@ -232,8 +234,12 @@ public final class McUpgrade {
         // MRtechnology's release
         boolean released = false;
         Map<String, String> note = Map.of();
-        JsonObject entry = releaseEntry(family, target);
-        if (entry != null) {
+        JsonObject entry = sim != null ? null : releaseEntry(family, target);
+        if (sim != null) {
+            released = true;
+            note = Map.of("de", "Probelauf: gleiche Minecraft-Version, Plugins aus " + sim + ". Die Welten werden nicht umgewandelt.",
+                    "en", "Test run: same Minecraft version, plugins from " + sim + ". The worlds are not converted.");
+        } else if (entry != null) {
             released = entry.has("released") && entry.get("released").getAsBoolean();
             note = notes(entry);
         }
@@ -255,10 +261,12 @@ public final class McUpgrade {
             if (!e.isInstalled() || e.remote) {
                 continue;
             }
-            beta |= pluginLine(plugins, missing, e.name, e.installed, e.repository, target, feed, "main");
+            beta |= sim != null ? localLine(plugins, missing, e.name, e.installed, sim, "main")
+                    : pluginLine(plugins, missing, e.name, e.installed, e.repository, target, feed, "main");
         }
         if (room != null && room.online()) {
-            beta |= pluginLine(plugins, missing, room.name(), room.version(), room.repository(), target, feed, "room");
+            beta |= sim != null ? localLine(plugins, missing, room.name(), room.version(), sim, "room")
+                    : pluginLine(plugins, missing, room.name(), room.version(), room.repository(), target, feed, "room");
         }
         State state = missing.isEmpty() ? State.READY : State.WORKING;
 
@@ -286,6 +294,52 @@ public final class McUpgrade {
         return new Snapshot(now, state, beta, current, target, paperVersion, build == null ? String.valueOf(anyBuild.id())
                 : String.valueOf(build.id()), build == null ? anyBuild.channel() : build.channel(), released, note,
                 missing, checks, plugins, foreign, eolEnd, eol, bytes, free, null);
+    }
+
+    /** Test run: the plugin's JAR comes from the local folder. @return false (never a beta) */
+    private boolean localLine(List<Map<String, Object>> plugins, List<Check> missing, String name, String installed,
+                              Path folder, String server) {
+        Path jar = localJar(folder, name);
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("name", name);
+        m.put("server", server);
+        m.put("installed", installed);
+        m.put("version", jar == null ? null : jar.getFileName().toString());
+        m.put("beta", false);
+        plugins.add(m);
+        if (jar == null) {
+            missing.add(new Check("plugin", "bad", Map.of("plugin", name, "version", folder.toString())));
+        }
+        return false;
+    }
+
+    /** The JAR in the folder whose plugin.yml has this name, or null. */
+    static Path localJar(Path folder, String name) {
+        try (var list = Files.list(folder)) {
+            return list.filter(p -> p.getFileName().toString().endsWith(".jar"))
+                    .filter(p -> name.equals(at.marcelr.mradmin.starter.Upgrade.pluginName(p)))
+                    .findFirst().orElse(null);
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Only for test servers: a test run of the whole upgrade on the running Minecraft version. The plugins come from
+     * this folder (relative to MRadmin's folder or absolute) instead of their GitHub releases. Null = off.
+     */
+    private Path simulateFolder() {
+        String v = plugin.getConfig().getString("server.upgrade.simulate", "").strip();
+        if (v.isEmpty()) {
+            return null;
+        }
+        Path p = plugin.getDataFolder().toPath().resolve(v).toAbsolutePath().normalize();
+        return Files.isDirectory(p) ? p : null;
+    }
+
+    /** Whether a test run is set up (shown in the web interface). */
+    public boolean simulating() {
+        return simulateFolder() != null;
     }
 
     /** @return true if the plugin's newest release for the target is a beta */
@@ -382,6 +436,10 @@ public final class McUpgrade {
         }
         String roomVersion = String.valueOf(room.host().getOrDefault("minecraft", ""));
         String current = Bukkit.getMinecraftVersion();
+        if (simulating()) {
+            followRoomTestRun(remote, room, roomVersion, current);
+            return;
+        }
         if (roomVersion.isEmpty() || compare(family(roomVersion), family(current)) >= 0
                 || (roomVersion + "->" + current).equals(roomOrdered) || remote.openOrder("MRwaitroom", "mc-upgrade") != null) {
             return;
@@ -415,6 +473,40 @@ public final class McUpgrade {
             } catch (Exception e) {
                 plugin.getLogger().warning("Could not ask the waiting room to follow to Minecraft " + current + ": "
                         + e.getMessage() + " - it is tried again after the next restart.");
+            }
+        });
+    }
+
+    /**
+     * Test run: after this server was switched (copy newer than the start of the waiting room), the waiting room does
+     * the same once - with its own local JARs (it only takes part if it has its own test folder set).
+     */
+    private void followRoomTestRun(RemotePlugins remote, RemotePlugins.Report room, String roomVersion, String current) {
+        Properties copy = copy();
+        long copied = longNumber(copy.getProperty("time"));
+        Object started = room.host().get("startedAt");
+        long roomStarted = started instanceof Number n ? n.longValue() : 0;
+        if (copied == 0 || roomStarted == 0 || roomStarted > copied || ("test:" + copied).equals(roomOrdered)
+                || remote.openOrder("MRwaitroom", "mc-upgrade") != null) {
+            return;
+        }
+        roomOrdered = "test:" + copied;
+        Thread.ofVirtual().name("MRadmin-McUpgrade-room").start(() -> {
+            try {
+                Paper.Build build = new Paper(at.marcelr.mradmin.starter.Main.userAgent()).latest(current,
+                        Set.of("STABLE", "BETA"));
+                if (build == null) {
+                    throw new IOException("no Paper build for " + current);
+                }
+                String error = remote.orderMcUpgradeTestRun("MRwaitroom", roomVersion, current, build);
+                if (error != null) {
+                    throw new IOException(error);
+                }
+                plugin.getLogger().info("Test run: asked the waiting room to switch over as well (Paper build " + build.id() + ").");
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } catch (Exception e) {
+                plugin.getLogger().warning("Test run: could not ask the waiting room: " + e.getMessage());
             }
         });
     }
@@ -600,6 +692,23 @@ public final class McUpgrade {
                 continue;
             }
             preparing = e.name;
+            Path sim = simulateFolder();
+            if (sim != null) {
+                Path jar = localJar(sim, e.name);
+                if (jar == null) {
+                    throw new IOException("no JAR of " + e.name + " in " + sim);
+                }
+                String file = jar.getFileName().toString();
+                Files.copy(jar, dir.resolve(file), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                String sha = sha256(dir.resolve(file));
+                order.setProperty("plugin." + e.name + ".file", file);
+                order.setProperty("plugin." + e.name + ".sha256", sha);
+                if (e.name.equals("MRadmin")) {
+                    order.setProperty("starter.file", file);
+                    order.setProperty("starter.sha256", sha);
+                }
+                continue;
+            }
             ReleasePicker.Release r = ReleasePicker.pick(releases(feed, e.repository), e.name, s.target(), false, true);
             if (r == null || r.sha256() == null) {
                 throw new IOException("no release of " + e.name + " for Minecraft " + s.target());
@@ -618,6 +727,25 @@ public final class McUpgrade {
         StarterFiles.write(dir.resolve("order.properties"), order, "Upgrade ordered in MRadmin - carried out by the starter");
         plugin.getLogger().info("Upgrade to Minecraft " + s.paperVersion() + " prepared (Paper build " + build.id()
                 + ") - the starter carries it out on the restart.");
+    }
+
+    private static long longNumber(String s) {
+        try {
+            return s == null ? 0 : Long.parseLong(s.trim());
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    private static String sha256(Path file) throws Exception {
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        try (InputStream in = Files.newInputStream(file)) {
+            byte[] buffer = new byte[64 * 1024];
+            for (int n; (n = in.read(buffer)) > 0; ) {
+                digest.update(buffer, 0, n);
+            }
+        }
+        return HexFormat.of().formatHex(digest.digest());
     }
 
     /** Downloads a release JAR from the plugin's own GitHub releases and checks its SHA-256. */
